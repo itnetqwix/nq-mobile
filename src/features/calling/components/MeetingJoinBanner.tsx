@@ -19,6 +19,17 @@ export function MeetingJoinBanner({
   onDismiss,
   topOffset = 56,
 }: Props) {
+  // Warning sits on a light cream card — dark ink. Info/success sit on dark chrome — light ink.
+  const onLight = variant === "warning";
+  const ink = onLight ? meetingTheme.chromeIcon : meetingTheme.text;
+  const inkMuted = onLight ? meetingTheme.chromeTextMuted : meetingTheme.textMuted;
+  const iconColor =
+    variant === "success"
+      ? meetingTheme.success
+      : variant === "warning"
+        ? meetingTheme.joinBannerWarning
+        : meetingTheme.navy;
+
   return (
     <View style={[styles.wrap, { top: topOffset }]} pointerEvents="box-none">
       <View
@@ -27,11 +38,12 @@ export function MeetingJoinBanner({
           variant === "success" && styles.cardSuccess,
           variant === "warning" && styles.cardWarning,
         ]}
-        accessibilityRole="alert"
+        // Status notices (info) are not failures — keep alert for real warnings only.
+        accessibilityRole={variant === "warning" ? "alert" : "text"}
         accessibilityLiveRegion="polite"
       >
         {loading ? (
-          <ActivityIndicator size="small" color={meetingTheme.navy} />
+          <ActivityIndicator size="small" color={iconColor} />
         ) : (
           <Icon
             name={
@@ -42,19 +54,13 @@ export function MeetingJoinBanner({
                   : "people-outline"
             }
             size={18}
-            color={
-              variant === "success"
-                ? meetingTheme.success
-                : variant === "warning"
-                  ? meetingTheme.joinBannerWarning
-                  : meetingTheme.navy
-            }
+            color={iconColor}
           />
         )}
-        <Text style={styles.text}>{message}</Text>
+        <Text style={[styles.text, { color: ink }]}>{message}</Text>
         {onDismiss ? (
           <Pressable onPress={onDismiss} hitSlop={8} accessibilityLabel="Dismiss">
-            <Icon name="close" size={18} color={meetingTheme.textMuted} />
+            <Icon name="close" size={18} color={inkMuted} />
           </Pressable>
         ) : null}
       </View>
@@ -99,7 +105,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: 13,
     fontWeight: "600",
-    color: meetingTheme.text,
     lineHeight: 18,
   },
 });

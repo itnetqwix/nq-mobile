@@ -1268,13 +1268,28 @@ export function useInstantLessonRecording({
         if (nativeStart === "failed") {
           const failure = takeLastNativeRecordFailure();
           // eslint-disable-next-line no-console
-          console.warn("[recording] native start failed — using view-shot fallback", failure);
+          console.warn("[recording] native start failed — not using view-shot as a real take", failure);
           recordRecordingFailure({
             stage: "native_start",
             code: failure?.code,
             message: failure?.message,
             data: { platform: Platform.OS, os_version: String(Platform.Version) },
           });
+          // View-shot cannot capture WebRTC reliably — fail closed with clear UX.
+          startedRef.current = false;
+          clearIntentionalCapture(0);
+          if (insecureHoldActiveRef.current) {
+            releaseLessonCaptureInsecureHold();
+            insecureHoldActiveRef.current = false;
+          }
+          captureMetaRef.current = null;
+          if (manual) {
+            Alert.alert(
+              "Recording",
+              "Screen recording could not start. Check system permissions and try Record again."
+            );
+          }
+          return false;
         }
         if (nativeStart === "declined") {
           logRecordingEvent({

@@ -37,6 +37,8 @@ type Props = {
   paneLabels?: [string, string];
   clipsInteractive?: boolean;
   bufferedFraction?: number;
+  /** Bump to remount both players (annotation open heals scrub chase bindings). */
+  playerRemountKey?: number;
 };
 
 export function LockedDualClipStage({
@@ -57,6 +59,7 @@ export function LockedDualClipStage({
   paneLabels,
   clipsInteractive = true,
   bufferedFraction,
+  playerRemountKey = 0,
 }: Props) {
   const singlePaneFocus = focusPaneIndex === 0 || focusPaneIndex === 1;
 
@@ -69,7 +72,7 @@ export function LockedDualClipStage({
           const label = paneLabels?.[paneIndex];
           return (
             <View
-              key={paneIndex}
+              key={`${paneIndex}-r${playerRemountKey}`}
               style={[
                 styles.pane,
                 singlePaneFocus && styles.paneFocused,

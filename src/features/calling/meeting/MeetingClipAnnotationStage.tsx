@@ -226,6 +226,7 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
                     p.clipBufferedFractions?.[1] ?? 0
                   )
                 }
+                playerRemountKey={p.annotationLayerKey}
               />
             ) : p.dualClip && p.clipPaneUris[0] && p.clipPaneUris[1] ? (
               <UnlockedDualClipStage

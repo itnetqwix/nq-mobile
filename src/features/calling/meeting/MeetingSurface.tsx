@@ -904,6 +904,30 @@ export function MeetingSurface({
     setErrorBannerDismissed(false);
   }, [lastError]);
 
+  // Persist big-frame clip focus for LiveKit egress (web already emits on expand).
+  useEffect(() => {
+    if (!isTrainer) return;
+    const idx = clipSync.clipFocusIndex;
+    if (idx !== 0 && idx !== 1) {
+      lessonLive.setFocusedClip(null, null);
+      return;
+    }
+    const clip = clipSync.selectedClips[idx] as
+      | { _id?: string; id?: string; title?: string; file_name?: string }
+      | undefined;
+    const id = clip?._id != null ? String(clip._id) : clip?.id != null ? String(clip.id) : null;
+    if (!id) {
+      lessonLive.setFocusedClip(null, null);
+      return;
+    }
+    lessonLive.setFocusedClip(id, clip?.title ?? clip?.file_name ?? null);
+  }, [
+    isTrainer,
+    clipSync.clipFocusIndex,
+    clipSync.selectedClips,
+    lessonLive.setFocusedClip,
+  ]);
+
   useEffect(() => {
     if (!bothUsersForTimer) {
       lessonStartedNotifiedRef.current = false;

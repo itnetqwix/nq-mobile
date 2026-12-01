@@ -83,13 +83,18 @@ export function computeSeekTargetMsForPane(
 ): number | null {
   if (!hint || !Number.isFinite(hint.progress)) return null;
   const { progress, videoId, lockProgresses } = hint;
-  if (lockMode && lockProgresses) {
-    return Math.floor(lockProgresses[paneIndex] * 1000);
+  // Locked dual: each pane must always take its own lock snap when present.
+  if (lockMode && Array.isArray(lockProgresses)) {
+    const paneSec = lockProgresses[paneIndex];
+    if (typeof paneSec === "number" && Number.isFinite(paneSec)) {
+      return Math.floor(paneSec * 1000);
+    }
   }
-  if (!videoId || videoId === clipId || (lockMode && !videoId)) {
+  if (lockMode) {
+    // Shared timeline without snaps — both panes chase the same progress.
     return Math.floor(progress * 1000);
   }
-  if (videoId === clipId) {
+  if (!videoId || videoId === clipId) {
     return Math.floor(progress * 1000);
   }
   return null;

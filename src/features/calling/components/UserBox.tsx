@@ -31,7 +31,6 @@ import { getS3ImageUrl } from "../../../lib/imageUtils";
 import type { CallParticipant } from "../types";
 import { meetingTheme } from "../meetingTheme";
 import { RemoteVideoStateContext } from "./RemoteVideoStateContext";
-import { SpeakingRing } from "./SpeakingRing";
 import { StreamConnectingGlass } from "./StreamConnectingGlass";
 
 function resolveAvatarUri(profilePicture?: string | null): string | null {
@@ -91,9 +90,10 @@ export function UserBox({
   streamOffHint,
   compact = false,
   showConnectingLoader = true,
-  speakingLevel = 0,
+  speakingLevel: _speakingLevel = 0,
   onPress,
 }: UserBoxProps) {
+  void _speakingLevel;
   const remoteVideo = useContext(RemoteVideoStateContext);
   const streamId = (stream as any)?.toURL?.() ?? null;
   const videoTrackCount = stream?.getVideoTracks?.()?.length ?? 0;
@@ -185,13 +185,6 @@ export function UserBox({
     </View>
   );
 
-  const ring = (
-    <SpeakingRing
-      level={speakingLevel}
-      shape={hasVideo ? "rect" : "circle"}
-    />
-  );
-
   if (onPress) {
     return (
       <Pressable
@@ -201,17 +194,11 @@ export function UserBox({
         accessibilityLabel={shownName}
       >
         {media}
-        {ring}
       </Pressable>
     );
   }
 
-  return (
-    <View style={boxStyle}>
-      {media}
-      {ring}
-    </View>
-  );
+  return <View style={boxStyle}>{media}</View>;
 }
 
 export type UserBoxMiniProps = UserBoxProps & {

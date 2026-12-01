@@ -269,10 +269,22 @@ export class LiveKitCallEngine {
     try {
       // Single camera capture for preview + publish. Do NOT also call
       // setCameraEnabled(true) — that opens a second capture and blanks the phone preview.
-      this.localStream = (await mediaDevices.getUserMedia({
-        audio: true,
-        video: !this.cfg.startWithCameraOff,
-      })) as unknown as MediaStream;
+      const meetLikeAudio = {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      } as unknown as boolean;
+      try {
+        this.localStream = (await mediaDevices.getUserMedia({
+          audio: meetLikeAudio,
+          video: !this.cfg.startWithCameraOff,
+        })) as unknown as MediaStream;
+      } catch {
+        this.localStream = (await mediaDevices.getUserMedia({
+          audio: true,
+          video: !this.cfg.startWithCameraOff,
+        })) as unknown as MediaStream;
+      }
       if (this.cfg.startWithMicOff) {
         this.localStream.getAudioTracks().forEach((t) => {
           t.enabled = false;

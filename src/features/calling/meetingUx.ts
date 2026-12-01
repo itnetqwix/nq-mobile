@@ -44,7 +44,8 @@ export function resolveMeetingStatusBanner(input: BannerInput): MeetingStatusBan
   if (input.partnerReconnecting) {
     return {
       message: `${input.peerDisplayName} is reconnecting…`,
-      variant: "warning",
+      // Transient presence — not a hard failure (don't paint as error/warning).
+      variant: "info",
     };
   }
   if (
@@ -54,7 +55,8 @@ export function resolveMeetingStatusBanner(input: BannerInput): MeetingStatusBan
   ) {
     return {
       message: `${input.peerDisplayName} disconnected. Waiting for them to rejoin…`,
-      variant: "warning",
+      // Expected mid-lesson drop/rejoin path — status, not an error.
+      variant: "info",
     };
   }
   // "Connecting live video…" is no longer a banner: the stream tile itself shows a glass

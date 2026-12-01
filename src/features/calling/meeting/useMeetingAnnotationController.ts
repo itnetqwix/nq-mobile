@@ -227,6 +227,8 @@ export function useMeetingAnnotationController({
     setAnnotationArmed(true);
     setAnnotationToolbarOpen(true);
     drawingSync.setTrainerDrawingEnabled(true);
+    // Deliberate player remount — heals locked dual scrub chase without relying on layout churn.
+    setAnnotationLayerKey((k) => k + 1);
   }, [annotationArmed, annotationToolbarOpen, drawingSync, drawUnlocked]);
 
   const handleAnnotationToolbarDrawingToggle = useCallback(() => {

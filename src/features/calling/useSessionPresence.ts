@@ -274,7 +274,8 @@ export function useSessionPresence({
         setPresenceMessage(
           `${partnerLabel(peerDisplayName, role)} lost connection. Waiting for them to reconnect…`
         );
-        setPresenceVariant("warning");
+        // Mid-lesson drop/rejoin is expected status, not a hard failure.
+        setPresenceVariant("info");
         return;
       }
 
@@ -332,7 +333,7 @@ export function useSessionPresence({
       setPresenceMessage(
         `${peerDisplayName} may have lost connection. Waiting for them to reconnect…`
       );
-      setPresenceVariant("warning");
+      setPresenceVariant("info");
 
       clearStaleTimer();
       staleTimerRef.current = setTimeout(() => {

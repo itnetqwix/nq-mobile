@@ -288,6 +288,17 @@ describe("live lesson architecture", () => {
       /if \(serverEgressRef\.current\) \{\s*[\s\S]*?emitRecording\(false, false\);\s*return;/
     );
     expect(chrome).toContain("canStop={!instantRecording.serverEgress}");
+    // Native fail must not fall through to view-shot as a real take.
+    expect(rec).toContain("not using view-shot as a real take");
+    expect(rec).toMatch(
+      /nativeStart === "failed"[\s\S]*?return false;/
+    );
+  });
+
+  it("trainer expand emits LESSON_SET_FOCUSED_CLIP for egress focus", () => {
+    const surface = read("meeting/MeetingSurface.tsx");
+    expect(surface).toContain("lessonLive.setFocusedClip");
+    expect(surface).toContain("clipSync.clipFocusIndex");
   });
 
   it("locked dual-clip onLockMode publishes scrubbing false both panes", () => {

@@ -416,10 +416,24 @@ export class NativeCallEngine {
   }
 
   private async acquireLocalStream(tier: LessonNetworkTier = "normal") {
-    const stream = (await mediaDevices.getUserMedia({
-      audio: true,
-      video: this.videoConstraintsForTier(tier),
-    })) as unknown as MediaStream;
+    let stream: MediaStream;
+    const meetLikeAudio = {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    } as unknown as boolean;
+    try {
+      stream = (await mediaDevices.getUserMedia({
+        audio: meetLikeAudio,
+        video: this.videoConstraintsForTier(tier),
+      })) as unknown as MediaStream;
+    } catch {
+      // Some RN WebRTC builds reject nested audio constraints — fall back.
+      stream = (await mediaDevices.getUserMedia({
+        audio: true,
+        video: this.videoConstraintsForTier(tier),
+      })) as unknown as MediaStream;
+    }
     if (this.disposed) {
       stream.getTracks().forEach((t) => t.stop());
       return;
