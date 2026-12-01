@@ -1,5 +1,15 @@
 # nq-mobile decisions
 
+## 2026-12-01 — LiveKit signal connect: retries + connect-before-capture
+
+**Decision:** LiveKit join opens the SFU WebSocket first (with 3 retries, 25s websocket timeout, fresh token each attempt), then captures/publishes local tracks. `registerGlobals` runs at app boot. Signal-timeout errors are prefixed with `LiveKit` so the meeting Retry banner matches. Recovery remounts the engine when status is `failed` (socket rejoin alone cannot open a room that never connected).
+
+**Why:** TestFlight reported `couldn't establish signal connection: room connection has timed out!` while both parties sat in the meeting UI with no media. The Retry CTA only matched `/livekit/i`, so that exact SDK message left users stuck. Capture-before-connect also delayed the signal handshake.
+
+**Ops check if retries still fail:** confirm `LIVEKIT_URL=wss://livekit.netqwix.com` on production API, DNS-only (grey cloud) A record, SG 443/7881/7882/3478/5349 open — see backend `docs/LIVEKIT_HOST_SETUP.md`.
+
+**Affects:** `LiveKitCallEngine`, `CallContext`, `MeetingInlineBanners`, `index.ts`.
+
 ## 2026-12-01 — Expert signup submits complete application for admin review
 
 **Decision:** Mobile Expert signup matches web: collect photo, about, hourly rate, and weekly availability in the wizard; send `application_complete: true` on `POST /auth/signup`; upload photo after session; land in soft-gate with “application under review” copy instead of a mandatory profile-chase hub.

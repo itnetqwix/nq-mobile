@@ -9,6 +9,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useOverlaySheetStyles } from "../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { Icon } from "@/components/ui";
+import { formatMinor } from "../tips/tipsApi";
 
 export function InstantLessonTrainerModal() {
   const { t } = useAppTranslation();
@@ -177,6 +178,19 @@ export function InstantLessonTrainerModal() {
                   <Icon name="time-outline" size={14} color={c.brandNavy} />
                   <Text style={styles.factChipText}>
                     {t("instantLesson.durationChip", { minutes })}
+                  </Text>
+                </View>
+                <View style={styles.factChip}>
+                  <Icon name="cash-outline" size={14} color={c.brandNavy} />
+                  <Text style={styles.factChipText}>
+                    {t("instantLesson.youEarn")}{" "}
+                    {trainerIncoming.trainerNetMinor != null &&
+                    Number.isFinite(trainerIncoming.trainerNetMinor)
+                      ? formatMinor(
+                          trainerIncoming.trainerNetMinor,
+                          trainerIncoming.currency ?? "USD"
+                        )
+                      : "—"}
                   </Text>
                 </View>
                 <InstantLessonDeadlineChip

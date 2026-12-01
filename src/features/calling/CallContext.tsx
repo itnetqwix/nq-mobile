@@ -34,6 +34,7 @@ import { LiveKitCallEngine } from "./LiveKitCallEngine";
 import type { LessonNetworkTier } from "./lessonNetworkTier";
 import type { CallEngineStatus, CallParticipant, IceServer, SessionRole } from "./types";
 import { isBenignWebRtcSignalingError } from "./webrtcSignalingErrors";
+import { toLiveLessonUserError } from "./liveLessonUserError";
 
 const RECOVER_CONNECTION_COOLDOWN_MS = 4_000;
 
@@ -106,8 +107,10 @@ type CallContextValue = {
   }>;
   /** Imperatively dismiss the peer-joined modal. */
   acknowledgePeerJoined: () => void;
-  /** Last engine error, surfaced for toasts/banners. */
+  /** Last engine error, surfaced for toasts/banners (user-facing copy only). */
   lastError: string | null;
+  /** Whether Retry should show for lastError. */
+  lastErrorCanRetry: boolean;
   /** Dismiss a surfaced engine error (e.g. benign WebRTC races). */
   clearLastError: () => void;
   /** Remount the media engine (LiveKit hard-fail retry). */
@@ -155,6 +158,7 @@ const CallContext = createContext<CallContextValue>({
   }),
   acknowledgePeerJoined: noop,
   lastError: null,
+  lastErrorCanRetry: false,
   clearLastError: noop,
   retryEngine: noop,
   joinDeniedCanTakeOver: false,
@@ -213,6 +217,13 @@ export function CallProvider({
     useState<CameraOffReason>(null);
   const [userCameraOffIntent, setUserCameraOffIntent] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [lastErrorCanRetry, setLastErrorCanRetry] = useState(false);
+
+  const surfaceUserError = useCallback((raw: string | null | undefined) => {
+    const mapped = toLiveLessonUserError(raw);
+    setLastError(mapped.message);
+    setLastErrorCanRetry(mapped.canRetry);
+  }, []);
   const [joinDeniedCanTakeOver, setJoinDeniedCanTakeOver] = useState(false);
   const [engineEpoch, setEngineEpoch] = useState(0);
   const [speakingLevels, setSpeakingLevels] = useState<{
@@ -350,11 +361,15 @@ export function CallProvider({
         if (!active) return;
         const msg = err?.message ?? String(err);
         if (isBenignWebRtcSignalingError(msg)) return;
-        setLastError(msg);
+        if (__DEV__) {
+          // eslint-disable-next-line no-console
+          console.warn("[live-lesson] engine error", msg);
+        }
+        surfaceUserError(msg);
       },
       onJoinDenied: (payload) => {
         if (!active) return;
-        setLastError(
+        surfaceUserError(
           payload?.message ??
             "This lesson is already active on another device."
         );
@@ -368,7 +383,7 @@ export function CallProvider({
       onSlotTakenOver: (payload) => {
         if (!active) return;
         setJoinDeniedCanTakeOver(false);
-        setLastError(
+        surfaceUserError(
           payload?.message ??
             "This lesson was continued on another device."
         );
@@ -400,7 +415,12 @@ export function CallProvider({
       /* tests without sentry sink */
     }
     engine.start().catch((err) => {
-      setLastError(err?.message ?? "Failed to start call");
+      const msg = err?.message ?? "Failed to start call";
+      if (__DEV__) {
+        // eslint-disable-next-line no-console
+        console.warn("[live-lesson] start failed", msg);
+      }
+      surfaceUserError(msg);
     });
 
     if (startArgs.startWithCameraOff) {
@@ -417,7 +437,7 @@ export function CallProvider({
       engineRef.current = null;
       engine.dispose();
     };
-  }, [stableArgs, startArgs.media, engineEpoch]);
+  }, [stableArgs, startArgs.media, engineEpoch, surfaceUserError]);
 
   const recoverConnection = useCallback(() => {
     const engine = engineRef.current;
@@ -430,6 +450,16 @@ export function CallProvider({
     if (recoverInFlightRef.current) return;
 
     lastRecoverAtRef.current = now;
+
+    // LiveKit hard-fail: socket rejoin alone cannot open a room that never
+    // connected — remount the engine (fresh token + connect retries).
+    if (st === "failed" && startArgs.media === "livekit") {
+      setLastError(null);
+      setLastErrorCanRetry(false);
+      setEngineEpoch((n) => n + 1);
+      return;
+    }
+
     recoverInFlightRef.current = true;
 
     void (async () => {
@@ -454,6 +484,12 @@ export function CallProvider({
         if (currentSt === "idle" || currentSt === "ended" || currentSt === "preparing") {
           return;
         }
+        if (currentSt === "failed" && startArgs.media === "livekit") {
+          setLastError(null);
+          setLastErrorCanRetry(false);
+          setEngineEpoch((n) => n + 1);
+          return;
+        }
         if (currentSt === "reconnecting" || partnerDisconnectedRef.current) {
           engine.reconnectPeer();
         } else {
@@ -463,7 +499,7 @@ export function CallProvider({
         recoverInFlightRef.current = false;
       }
     })();
-  }, [startArgs.sessionId]);
+  }, [startArgs.sessionId, startArgs.media]);
 
   /** Re-announce call presence when the socket reconnects mid-lesson (web parity). */
   useEffect(() => {
@@ -624,16 +660,19 @@ export function CallProvider({
 
   const clearLastError = useCallback(() => {
     setLastError(null);
+    setLastErrorCanRetry(false);
   }, []);
 
   const retryEngine = useCallback(() => {
     setLastError(null);
+    setLastErrorCanRetry(false);
     setEngineEpoch((n) => n + 1);
   }, []);
 
   const requestCallTakeover = useCallback(() => {
     setJoinDeniedCanTakeOver(false);
     setLastError(null);
+    setLastErrorCanRetry(false);
     engineRef.current?.requestTakeover();
   }, []);
 
@@ -666,6 +705,7 @@ export function CallProvider({
       markPartnerCameraNetworkPaused,
       acknowledgePeerJoined,
       lastError,
+      lastErrorCanRetry,
       clearLastError,
       retryEngine,
       joinDeniedCanTakeOver,
@@ -700,6 +740,7 @@ export function CallProvider({
       markPartnerCameraNetworkPaused,
       acknowledgePeerJoined,
       lastError,
+      lastErrorCanRetry,
       clearLastError,
       retryEngine,
       joinDeniedCanTakeOver,

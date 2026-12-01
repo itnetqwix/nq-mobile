@@ -45,7 +45,7 @@ import {
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { Icon } from "@/components/ui";
 import { sendAssistantMessages, transcribeAudio } from "./aiApi";
-import { ensureAiConsent } from "./aiConsent";
+import { ensureAiConsent, grantAiConsent, hasAiConsent } from "./aiConsent";
 
 type Message = {
   id: string;
@@ -284,15 +284,11 @@ export default function AIAssistantScreen({
     };
   }, []);
 
-  // Ask once up front (Apple 5.1.2(i)); leaving the chat if the user declines.
+  // Opening Zizzy should not interrupt with the OpenAI share-data modal.
+  // Silent-grant so the first send also skips that prompt; Settings → Privacy
+  // still lets the user revoke AI features.
   useEffect(() => {
-    let alive = true;
-    void ensureAiConsent().then((ok) => {
-      if (alive && !ok) onClose?.();
-    });
-    return () => {
-      alive = false;
-    };
+    if (!hasAiConsent()) grantAiConsent();
   }, []);
 
   useEffect(() => {

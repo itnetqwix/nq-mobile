@@ -79,6 +79,8 @@ export async function presentInstantLessonIncomingCall(
           expiresAt: payload.expiresAt,
           duration: payload.duration,
           lessonType: payload.lessonType,
+          trainerNetMinor: payload.trainerNetMinor,
+          currency: payload.currency,
         },
       },
       trigger: null,
@@ -123,6 +125,7 @@ export function parseInstantLessonNotificationData(
       : expiresRaw
         ? new Date(String(expiresRaw)).getTime()
         : Date.now() + 60_000;
+  const netRaw = Number(data.trainerNetMinor);
   return {
     lessonId,
     coachId: String(data.coachId ?? ""),
@@ -135,5 +138,9 @@ export function parseInstantLessonNotificationData(
     expiresAt: Number.isFinite(expiresAt) ? expiresAt : Date.now() + 60_000,
     duration: typeof data.duration === "number" ? data.duration : undefined,
     lessonType: typeof data.lessonType === "string" ? data.lessonType : undefined,
+    ...(Number.isFinite(netRaw) ? { trainerNetMinor: netRaw } : {}),
+    ...(typeof data.currency === "string" && data.currency
+      ? { currency: data.currency }
+      : {}),
   };
 }

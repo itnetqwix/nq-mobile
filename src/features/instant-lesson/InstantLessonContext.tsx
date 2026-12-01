@@ -318,6 +318,8 @@ export function InstantLessonProvider({
         minimized: false,
         duration: payload.duration,
         lessonType: payload.lessonType,
+        trainerNetMinor: payload.trainerNetMinor,
+        currency: payload.currency,
       });
       haptics.heavy();
       scheduleExpiry(expiresAt, () => {
@@ -368,8 +370,18 @@ export function InstantLessonProvider({
     if (!socket) return;
 
     const handleRequest = (payload: any) => {
-      const { lessonId, coachId, traineeId, traineeInfo, expiresAt, duration, lessonType } =
-        payload;
+      const {
+        lessonId,
+        coachId,
+        traineeId,
+        traineeInfo,
+        expiresAt,
+        duration,
+        lessonType,
+        trainerNetMinor,
+        currency,
+      } = payload;
+      const net = Number(trainerNetMinor);
       applyIncomingRequest({
         lessonId: String(lessonId),
         coachId: String(coachId),
@@ -381,6 +393,8 @@ export function InstantLessonProvider({
         expiresAt: resolveIncomingExpiresAtMs(expiresAt),
         duration,
         lessonType,
+        ...(Number.isFinite(net) ? { trainerNetMinor: net } : {}),
+        ...(typeof currency === "string" && currency ? { currency } : {}),
       });
     };
 
@@ -848,6 +862,10 @@ export function InstantLessonProvider({
       const coachId = String(
         session.trainer_id ?? session.coach_id ?? session.coachId ?? userId
       );
+      const snap = session.pricing_snapshot as
+        | { trainer_net_minor?: number; currency?: string | null }
+        | undefined;
+      const net = Number(snap?.trainer_net_minor);
       const base = {
         lessonId,
         coachId,
@@ -860,6 +878,8 @@ export function InstantLessonProvider({
         duration: Number(session.duration_minutes) || 30,
         lessonType: `Instant Lesson - ${Number(session.duration_minutes) || 30} min`,
         minimized: false,
+        ...(Number.isFinite(net) ? { trainerNetMinor: net } : {}),
+        ...(snap?.currency ? { currency: String(snap.currency) } : {}),
       };
 
       const status = normalizeSessionStatus(session.status as string);
@@ -986,6 +1006,10 @@ export function InstantLessonProvider({
       const acceptMs = acceptRaw
         ? new Date(String(acceptRaw)).getTime()
         : Date.now() + INSTANT_ACCEPT_WINDOW_MS;
+      const snap = session.pricing_snapshot as
+        | { trainer_net_minor?: number; currency?: string | null }
+        | undefined;
+      const net = Number(snap?.trainer_net_minor);
       return {
         lessonId,
         coachId: String(session.trainer_id ?? session.coach_id ?? userId),
@@ -998,6 +1022,8 @@ export function InstantLessonProvider({
         expiresAt: Number.isFinite(acceptMs) ? acceptMs : Date.now() + INSTANT_ACCEPT_WINDOW_MS,
         duration: Number(session.duration_minutes) || 30,
         lessonType: `Instant Lesson - ${Number(session.duration_minutes) || 30} min`,
+        ...(Number.isFinite(net) ? { trainerNetMinor: net } : {}),
+        ...(snap?.currency ? { currency: String(snap.currency) } : {}),
       };
     },
     [userId]
@@ -1301,6 +1327,8 @@ export function InstantLessonProvider({
         minimized: false,
         duration: payload.duration,
         lessonType: payload.lessonType,
+        trainerNetMinor: payload.trainerNetMinor,
+        currency: payload.currency,
       });
       await declineInstantSession({
         _id: payload.lessonId,

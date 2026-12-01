@@ -15,6 +15,7 @@ type MeetingEndOverlaysProps = React.ComponentProps<typeof MeetingSessionModals>
   handleReconnectFailedRejoin: () => void;
   handleReconnectFailedLeave: () => void;
   lastError: string | null;
+  lastErrorCanRetry?: boolean;
   errorBannerDismissed: boolean;
   chromeTop: number;
   joinDeniedCanTakeOver: boolean;
@@ -49,6 +50,7 @@ export function MeetingEndOverlays({
   handleReconnectFailedRejoin,
   handleReconnectFailedLeave,
   lastError,
+  lastErrorCanRetry,
   errorBannerDismissed,
   chromeTop,
   joinDeniedCanTakeOver,
@@ -84,6 +86,7 @@ export function MeetingEndOverlays({
           top={chromeTop + (reconnectFailed ? 56 : 8)}
           lastError={lastError}
           joinDeniedCanTakeOver={!!joinDeniedCanTakeOver}
+          canRetry={!!lastErrorCanRetry}
           onTakeOver={requestCallTakeover}
           onRetry={retryEngine}
           onDismiss={() => {

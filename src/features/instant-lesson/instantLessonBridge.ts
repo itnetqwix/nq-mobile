@@ -22,6 +22,9 @@ export type InstantLessonIncomingPayload = {
   expiresAt: number;
   duration?: number;
   lessonType?: string;
+  /** Net payout after commission (minor units). */
+  trainerNetMinor?: number;
+  currency?: string;
 };
 
 type Handlers = {

@@ -9,6 +9,9 @@ export type TrainerIncoming = {
   minimized?: boolean;
   duration?: number;
   lessonType?: string;
+  /** Net payout after commission (minor units). */
+  trainerNetMinor?: number;
+  currency?: string;
 };
 
 export type TraineeBooking = {

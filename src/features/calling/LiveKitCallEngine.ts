@@ -12,6 +12,29 @@ import type { LessonNetworkTier } from "./lessonNetworkTier";
 const LIVEKIT_FAIL =
   "LiveKit is unavailable. Retry join — this lesson does not fall back to P2P.";
 
+const SIGNAL_RETRYABLE =
+  /timed out|signal connection|network request failed|websocket|could not establish/i;
+
+const CONNECT_ATTEMPTS = 3;
+const CONNECT_OPTS = {
+  autoSubscribe: true,
+  /** Default 15s is tight on cellular / first DNS after cold start. */
+  websocketTimeout: 25_000,
+  peerConnectionTimeout: 25_000,
+} as const;
+
+function sleep(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
+function livekitHost(url: string): string {
+  try {
+    return new URL(url.replace(/^ws/i, "http")).host || url;
+  } catch {
+    return url;
+  }
+}
+
 type LkLocalParticipant = {
   publishTrack: (
     track: MediaStreamTrack,
@@ -22,7 +45,15 @@ type LkLocalParticipant = {
 };
 
 type LkRoom = {
-  connect: (url: string, token: string) => Promise<void>;
+  connect: (
+    url: string,
+    token: string,
+    opts?: {
+      autoSubscribe?: boolean;
+      websocketTimeout?: number;
+      peerConnectionTimeout?: number;
+    }
+  ) => Promise<void>;
   disconnect: () => Promise<void> | void;
   on: (ev: string, cb: (...args: unknown[]) => void) => void;
   localParticipant: LkLocalParticipant;
@@ -112,17 +143,17 @@ export class LiveKitCallEngine {
     if (this.disposed) throw new Error("Engine already disposed");
     this.setStatus("preparing");
     this.attachSocketHandlers();
-    const creds = await fetchLivekitToken(this.cfg.sessionId);
-    if (!creds?.token || !creds.url) {
-      const err = new Error(LIVEKIT_FAIL);
-      this.events.onError?.(err);
-      this.setStatus("failed");
-      throw err;
-    }
     let RoomCtor: new () => LkRoom;
     let TrackSource: { Camera: string; Microphone: string } | null = null;
+    let AudioSession: {
+      startAudioSession?: () => Promise<void>;
+      configureAudio?: (opts: Record<string, unknown>) => Promise<void>;
+    } | null = null;
     try {
+      // Idempotent — also called from index.ts at boot.
       require("@livekit/react-native").registerGlobals();
+      const rn = require("@livekit/react-native");
+      AudioSession = rn.AudioSession ?? null;
       const lk = require("livekit-client");
       RoomCtor = lk.Room;
       TrackSource = lk.Track?.Source ?? null;
@@ -135,23 +166,19 @@ export class LiveKitCallEngine {
       throw err;
     }
     try {
-      // Single camera capture for preview + publish. Do NOT also call
-      // setCameraEnabled(true) — that opens a second capture and blanks the phone preview.
-      this.localStream = (await mediaDevices.getUserMedia({
-        audio: true,
-        video: !this.cfg.startWithCameraOff,
-      })) as unknown as MediaStream;
-      if (this.cfg.startWithMicOff) {
-        this.localStream.getAudioTracks().forEach((t) => {
-          t.enabled = false;
-        });
-      }
-      this.events.onLocalStream?.(this.localStream);
-    } catch (err) {
-      this.events.onError?.(err as Error);
-      this.setStatus("failed");
-      throw err;
+      await AudioSession?.configureAudio?.({
+        android: {
+          preferredOutputList: ["speaker", "earpiece", "headset", "bluetooth"],
+        },
+        ios: {
+          defaultOutput: "speaker",
+        },
+      });
+      await AudioSession?.startAudioSession?.();
+    } catch {
+      /* preview still works without AudioSession on some builds */
     }
+
     const room = new RoomCtor();
     this.room = room;
     room.on("trackSubscribed", (...args: unknown[]) => {
@@ -195,22 +222,75 @@ export class LiveKitCallEngine {
       }
       this.events.onSpeakingLevels?.({ local, remote });
     });
-    try {
-      await room.connect(creds.url, creds.token);
-      const local = this.localStream;
-      if (local) {
-        for (const track of local.getTracks()) {
-          const source =
-            track.kind === "video"
-              ? TrackSource?.Camera ?? "camera"
-              : TrackSource?.Microphone ?? "microphone";
-          await room.localParticipant.publishTrack(track as MediaStreamTrack, {
-            source,
-            name: track.kind === "video" ? "camera" : "mic",
-          });
-        }
-        this.publishedLocalTracks = true;
+
+    let lastConnectErr: Error | null = null;
+    let connectedUrl = "";
+    for (let attempt = 1; attempt <= CONNECT_ATTEMPTS; attempt++) {
+      if (this.disposed) throw new Error("Engine already disposed");
+      const creds = await fetchLivekitToken(this.cfg.sessionId);
+      if (!creds?.token || !creds.url) {
+        const err = new Error(LIVEKIT_FAIL);
+        this.events.onError?.(err);
+        this.setStatus("failed");
+        throw err;
       }
+      connectedUrl = creds.url;
+      try {
+        // Signal first (web parity). Camera capture after — never block WSS on getUserMedia.
+        await room.connect(creds.url, creds.token, { ...CONNECT_OPTS });
+        lastConnectErr = null;
+        break;
+      } catch (err) {
+        lastConnectErr = err instanceof Error ? err : new Error(String(err));
+        try {
+          await room.disconnect();
+        } catch {
+          /* reset for next attempt */
+        }
+        if (
+          attempt >= CONNECT_ATTEMPTS ||
+          !SIGNAL_RETRYABLE.test(lastConnectErr.message)
+        ) {
+          break;
+        }
+        await sleep(800 * attempt);
+      }
+    }
+    if (lastConnectErr) {
+      const host = livekitHost(connectedUrl);
+      const wrapped = new Error(
+        `LiveKit could not reach media server (${host}): ${lastConnectErr.message}`
+      );
+      this.events.onError?.(wrapped);
+      this.setStatus("failed");
+      throw wrapped;
+    }
+
+    try {
+      // Single camera capture for preview + publish. Do NOT also call
+      // setCameraEnabled(true) — that opens a second capture and blanks the phone preview.
+      this.localStream = (await mediaDevices.getUserMedia({
+        audio: true,
+        video: !this.cfg.startWithCameraOff,
+      })) as unknown as MediaStream;
+      if (this.cfg.startWithMicOff) {
+        this.localStream.getAudioTracks().forEach((t) => {
+          t.enabled = false;
+        });
+      }
+      this.events.onLocalStream?.(this.localStream);
+      const local = this.localStream;
+      for (const track of local.getTracks()) {
+        const source =
+          track.kind === "video"
+            ? TrackSource?.Camera ?? "camera"
+            : TrackSource?.Microphone ?? "microphone";
+        await room.localParticipant.publishTrack(track as MediaStreamTrack, {
+          source,
+          name: track.kind === "video" ? "camera" : "mic",
+        });
+      }
+      this.publishedLocalTracks = true;
     } catch (err) {
       const wrapped = err instanceof Error ? err : new Error(LIVEKIT_FAIL);
       this.events.onError?.(wrapped);

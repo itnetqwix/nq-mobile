@@ -5,6 +5,14 @@ import { registerRootComponent } from "expo";
 
 import App from "./App";
 
+// LiveKit RN: patch WebRTC/WebSocket globals once at boot (before any Room).
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require("@livekit/react-native").registerGlobals();
+} catch {
+  /* native module absent in Jest / some Expo Go shells */
+}
+
 // Third-party deps still import deprecated RN APIs; hush in Metro (we don't own those packages).
 const IGNORED_LOG_SUBSTR = [
   "forwardRef render functions accept exactly two parameters",

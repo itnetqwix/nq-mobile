@@ -23,10 +23,20 @@ describe("livekit webcam stability + recording pip icon", () => {
     const eng = read("LiveKitCallEngine.ts");
     expect(eng).toContain("publishTrack");
     expect(eng).toContain("publishedLocalTracks");
-    // After connect we must not call setCameraEnabled(true) for a second capture.
+    // Signal connect before capture; never open a second camera via setCameraEnabled(true).
+    expect(eng).toMatch(
+      /room\.connect[\s\S]+getUserMedia[\s\S]+publishTrack/
+    );
     expect(eng).not.toMatch(
       /await room\.connect[\s\S]{0,400}setCameraEnabled\(!this\.cfg\.startWithCameraOff\)/
     );
+  });
+
+  it("retries signal connect and prefixes LiveKit in the error", () => {
+    const eng = read("LiveKitCallEngine.ts");
+    expect(eng).toContain("CONNECT_ATTEMPTS");
+    expect(eng).toContain("websocketTimeout");
+    expect(eng).toMatch(/LiveKit could not reach media server/);
   });
 
   it("keeps last remote stream across null churn in CallContext", () => {

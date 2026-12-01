@@ -248,6 +248,7 @@ export function MeetingSurface({
     recoverConnection,
     getNetworkStats,
     lastError,
+    lastErrorCanRetry,
     clearLastError,
     retryEngine,
     joinDeniedCanTakeOver,
@@ -2028,6 +2029,7 @@ export function MeetingSurface({
         handleReconnectFailedRejoin={handleReconnectFailedRejoin}
         handleReconnectFailedLeave={handleReconnectFailedLeave}
         lastError={lastError}
+        lastErrorCanRetry={lastErrorCanRetry}
         errorBannerDismissed={errorBannerDismissed}
         chromeTop={chrome.insets.top}
         joinDeniedCanTakeOver={!!joinDeniedCanTakeOver}
