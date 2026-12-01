@@ -54,7 +54,7 @@ export function listViewerRecordingTakes<T extends ViewerRecordingTake>(
     const owner = String(take.owner_id || "");
     byOwner.set(owner, [...(byOwner.get(owner) || []), take]);
   }
-  return [...byOwner.values()].flatMap((ownerTakes) => {
+  const expanded = [...byOwner.values()].flatMap((ownerTakes) => {
     const latest = (predicate: (take: T) => boolean) =>
       [...ownerTakes].reverse().find(predicate);
     const merged =
@@ -69,10 +69,29 @@ export function listViewerRecordingTakes<T extends ViewerRecordingTake>(
           !!take.is_merged &&
           (take.status === "processing" || take.status === "uploading")
       );
+    // Exclude the merged take from the share-alias append so the same `_id`
+    // cannot appear twice when a merged row is also flagged as share alias.
     return merged
-      ? [merged, ...ownerTakes.filter((take) => take.is_share_alias)]
+      ? [
+          merged,
+          ...ownerTakes.filter(
+            (take) => take.is_share_alias && take !== merged && take._id !== merged._id
+          ),
+        ]
       : ownerTakes;
   });
+  // Last line of defense against duplicate `_id`s from API / merge logic.
+  const seen = new Set<string>();
+  const deduped: T[] = [];
+  for (const take of expanded) {
+    const id = take._id != null ? String(take._id) : "";
+    if (id) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+    }
+    deduped.push(take);
+  }
+  return deduped;
 }
 
 export function pickViewerRecordingTake<T extends ViewerRecordingTake>(

@@ -64,6 +64,8 @@ export type MeetingCaptureVideoOverlaysProps = {
   pipAvoidBands?: readonly PipAvoidBand[];
   localSpeakingLevel?: number;
   remoteSpeakingLevel?: number;
+  /** Pulsing recording icon on the self PiP (trainer + trainee). */
+  showRecordingBadge?: boolean;
 };
 
 /**
@@ -129,6 +131,8 @@ export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps)
             ? (p.remoteSpeakingLevel ?? 0)
             : (p.localSpeakingLevel ?? 0)
         }
+        // Badge on the self tile when that tile is the PiP (focused = partner).
+        showRecordingBadge={!p.focusedIsLocal && !!p.showRecordingBadge}
       />
     );
   }
@@ -201,6 +205,7 @@ export function MeetingCaptureVideoOverlays(p: MeetingCaptureVideoOverlaysProps)
         pipAvoidBands={p.pipAvoidBands}
         localSpeakingLevel={p.localSpeakingLevel}
         remoteSpeakingLevel={p.remoteSpeakingLevel}
+        showRecordingBadge={!!p.showRecordingBadge}
       />
     );
   }

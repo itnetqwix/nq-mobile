@@ -18,6 +18,7 @@ import type { MediaStream } from "react-native-webrtc";
 import type { CallParticipant } from "../types";
 import { meetingTheme } from "../meetingTheme";
 import { UserBox } from "./UserBox";
+import { RecordingPipBadge } from "./RecordingPipBadge";
 import { Icon } from "@/components/ui";
 import {
   clampPipPosition,
@@ -82,6 +83,8 @@ export type DraggableVideoPipProps = {
   avoidBands?: readonly PipAvoidBand[];
   /** 0–1 Meet-style speaking level for the pulsing ring. */
   speakingLevel?: number;
+  /** Pulsing recording icon on this small tile (no REC text). */
+  showRecordingBadge?: boolean;
 };
 
 function readAnimatedXY(
@@ -138,6 +141,7 @@ export function DraggableVideoPip({
   rtcZOrder = 2,
   avoidBands,
   speakingLevel = 0,
+  showRecordingBadge = false,
 }: DraggableVideoPipProps) {
   const reservedBottom = pipReservedBottom ?? safeBottom + 80;
   const pan = useRef(new Animated.ValueXY(position)).current;
@@ -455,6 +459,7 @@ export function DraggableVideoPip({
         zOrder={rtcZOrder}
         speakingLevel={speakingLevel}
       />
+      <RecordingPipBadge visible={showRecordingBadge} />
       {onToggleHidden ? (
         <Pressable
           style={styles.hideBtn}

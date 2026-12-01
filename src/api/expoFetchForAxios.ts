@@ -147,7 +147,9 @@ export async function expoFetchForAxios(
     base.body = serialized as BodyInit;
   } else if (__DEV__) {
     const method = (req.method || "GET").toUpperCase();
-    if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+    // DELETE/GET/HEAD/OPTIONS commonly have no body — warn only when a body
+    // was expected (PUT/POST/PATCH) and Hermes likely dropped it.
+    if (method === "PUT" || method === "POST" || method === "PATCH") {
       // eslint-disable-next-line no-console
       console.warn("[expoFetch] empty body for", method, req.url);
     }

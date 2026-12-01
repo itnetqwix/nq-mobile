@@ -19,6 +19,7 @@ import type { MediaStream } from "react-native-webrtc";
 import { meetingTheme } from "../meetingTheme";
 import type { CallParticipant } from "../types";
 import { UserBox } from "./UserBox";
+import { RecordingPipBadge } from "./RecordingPipBadge";
 import {
   DraggableVideoPip,
   midStagePipY,
@@ -67,6 +68,8 @@ type Props = {
    * self PiP so the take is partner-only (center).
    */
   omitPipForCapture?: boolean;
+  /** Pulsing recording icon on the self PiP (both roles). */
+  showRecordingBadge?: boolean;
 };
 
 export function DualLiveStage({
@@ -98,6 +101,7 @@ export function DualLiveStage({
   localSpeakingLevel = 0,
   remoteSpeakingLevel = 0,
   omitPipForCapture = false,
+  showRecordingBadge = false,
 }: Props) {
   const { width: winW, height: winH } = useWindowDimensions();
   // Never skip self PIP — layout may not have measured meetingBounds yet.
@@ -170,6 +174,7 @@ export function DualLiveStage({
             zIndex={46}
             rtcZOrder={2}
             speakingLevel={localSpeakingLevel}
+            showRecordingBadge={showRecordingBadge}
           />
         ) : null}
         {freezePeerVisuals ? (
@@ -201,6 +206,10 @@ export function DualLiveStage({
         />
       </Pressable>
       <Text style={styles.nameTag}>{localLabel}</Text>
+      <RecordingPipBadge
+        visible={showRecordingBadge}
+        style={styles.stackedRecordBadge}
+      />
     </View>
   );
   const remoteTile = (
@@ -284,5 +293,10 @@ const styles = StyleSheet.create({
     textShadowColor: "rgba(0,0,0,0.7)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
+  },
+  stackedRecordBadge: {
+    top: 10,
+    left: 10,
+    bottom: undefined,
   },
 });

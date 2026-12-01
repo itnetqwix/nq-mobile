@@ -1278,6 +1278,7 @@ export class NativeCallEngine {
     const pc = this.pc;
     const gen = this.pcGeneration;
     if (pc.localDescription) return;
+    if (pc.connectionState === "closed" || pc.signalingState === "closed") return;
 
     this.offerInFlight = true;
     try {

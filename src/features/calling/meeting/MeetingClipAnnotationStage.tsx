@@ -104,6 +104,8 @@ export type MeetingClipAnnotationStageProps = {
   liveCameraStacked?: boolean;
   localSpeakingLevel?: number;
   remoteSpeakingLevel?: number;
+  /** Pulsing recording icon on the self PiP (trainer + trainee). */
+  showRecordingBadge?: boolean;
   localStreamOffHint: string | undefined;
   canDraw: boolean;
   annotationLayerKey: number;
@@ -364,6 +366,7 @@ export function MeetingClipAnnotationStage(p: MeetingClipAnnotationStageProps) {
               stacked={!!p.liveCameraStacked}
               localSpeakingLevel={p.localSpeakingLevel}
               remoteSpeakingLevel={p.remoteSpeakingLevel}
+              showRecordingBadge={!!p.showRecordingBadge}
               omitPipForCapture={!!p.capturing || !!p.hideCaptureChrome}
               onSelectLocal={
                 p.isTrainer ? () => p.focusStream(p.myId) : undefined

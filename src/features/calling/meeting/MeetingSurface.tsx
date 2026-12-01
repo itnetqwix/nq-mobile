@@ -1721,6 +1721,10 @@ export function MeetingSurface({
     (instantRecording.recordingUiState === "recording" ||
       instantRecording.recordingUiState === "paused");
 
+  // Icon-only on the self PiP for both roles — no REC / 00:00 / "They're recording" copy.
+  const showRecordingBadge =
+    !!instantRecording.localRecordingLive || !!instantRecording.peerRecordingLive;
+
   const captureVideoOverlays =
     !hidePipsForNativeScreen &&
     (inLiveFocus || (inClipMode && !annotationToolbarOpen)) ? (
@@ -1761,6 +1765,7 @@ export function MeetingSurface({
         authUser={authUser}
         localSpeakingLevel={speakingLevels.local}
         remoteSpeakingLevel={speakingLevels.remote}
+        showRecordingBadge={showRecordingBadge}
         networkHideLocalPip={networkHideLocalPip}
         freezePeerVisuals={instantRecording.freezeRemoteForCapture}
         pipAvoidBands={pipAvoidBands}
@@ -1898,6 +1903,7 @@ export function MeetingSurface({
             liveCameraStacked: meetingLayout.liveCameraStacked,
             localSpeakingLevel: speakingLevels.local,
             remoteSpeakingLevel: speakingLevels.remote,
+            showRecordingBadge,
           },
           {
             // Capture mode hides the clip stage's controls and mounts a heavy 1080×720 live
@@ -1961,6 +1967,7 @@ export function MeetingSurface({
         authUser={authUser}
         localSpeakingLevel={speakingLevels.local}
         remoteSpeakingLevel={speakingLevels.remote}
+        showRecordingBadge={showRecordingBadge}
         networkHideLocalPip={networkHideLocalPip}
         freezePeerVisuals={instantRecording.freezeRemoteForCapture}
       />

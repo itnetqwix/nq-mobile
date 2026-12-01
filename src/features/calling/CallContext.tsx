@@ -291,15 +291,16 @@ export function CallProvider({
       onLocalStream: (stream) => active && setLocalStream(stream),
       onRemoteStream: (stream) => {
         if (!active) return;
+        // Keep the last remote MediaStream across PC rebuild / track churn so
+        // RTCView does not flash blank → connecting loader mid-lesson.
+        if (!stream) return;
         setRemoteStream(stream);
-        if (stream) {
-          // Remote media arrived: ensure stale "camera off" / "muted" flags
-          // from previous reconnect phases do not keep the UI on avatar fallback.
-          setRemoteCameraOff(false);
-          setRemoteMicMuted(false);
-          setPartnerDisconnected(false);
-          setBothJoined(true);
-        }
+        // Remote media arrived: ensure stale "camera off" / "muted" flags
+        // from previous reconnect phases do not keep the UI on avatar fallback.
+        setRemoteCameraOff(false);
+        setRemoteMicMuted(false);
+        setPartnerDisconnected(false);
+        setBothJoined(true);
       },
       onStatus: (s) => active && setStatus(s),
       onPeerJoined: (info) => {
@@ -341,6 +342,7 @@ export function CallProvider({
       },
       onClose: () => {
         if (!active) return;
+        setRemoteStream(null);
         setStatus("ended");
         onEndedRef.current?.();
       },

@@ -315,7 +315,11 @@ export function MeetingChrome(props: {
 
   return (
     <>
-      {instantRecording.traineeNoticeOpen ? (
+      {/* Peer-recording copy removed — lasting cue is the self-PiP recording icon. */}
+      {instantRecording.traineeNoticeOpen &&
+      !(
+        instantRecording.localRecordingLive || instantRecording.peerRecordingLive
+      ) ? (
         <MeetingRecordingTraineeNotice
           top={chrome.insets.top + 100}
           onDismiss={instantRecording.dismissTraineeNotice}

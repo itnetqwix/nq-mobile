@@ -76,6 +76,7 @@ export type MeetingStageStreamProps = Pick<
   | "liveCameraStacked"
   | "localSpeakingLevel"
   | "remoteSpeakingLevel"
+  | "showRecordingBadge"
 >;
 
 export type MeetingStageCaptureProps = Pick<

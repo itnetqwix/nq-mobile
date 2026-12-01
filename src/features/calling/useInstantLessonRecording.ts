@@ -1173,6 +1173,9 @@ export function useInstantLessonRecording({
       if (serverEgressRef.current) {
         // Server egress is the locker take — never start ReplayKit / view-shot.
         startedRef.current = true;
+        segmentStartedAtRef.current = Date.now();
+        accumulatedMsRef.current = 0;
+        setElapsedSeconds(0);
         setLocalRecordingLive(true);
         setRecordingUiState("recording");
         setHadRecordingThisSession(true);

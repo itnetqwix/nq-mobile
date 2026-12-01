@@ -462,32 +462,38 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
 
   const totalPlans = paginationTotal || reportSections.reduce((n, s) => n + s.data.length, 0);
 
-  const flatPlans = useMemo(
-    () =>
-      reportSections.flatMap((section) =>
-        section.data.flatMap((item) => {
-          if (mode !== "recordings") {
-            return [{ item, sectionDate: section.date, take: null as SessionRecordingTake | null }];
-          }
-          const takes = visibleTakes(item, myId);
-          if (!takes.length) {
-            return [
-              {
-                item,
-                sectionDate: section.date,
-                take: visibleTake(item, myId),
-              },
-            ];
-          }
-          return takes.map((take) => ({
-            item,
-            sectionDate: section.date,
-            take,
-          }));
-        })
-      ),
-    [reportSections, mode, myId]
-  );
+  const flatPlans = useMemo(() => {
+    const rows = reportSections.flatMap((section) =>
+      section.data.flatMap((item) => {
+        if (mode !== "recordings") {
+          return [{ item, sectionDate: section.date, take: null as SessionRecordingTake | null }];
+        }
+        const takes = visibleTakes(item, myId);
+        if (!takes.length) {
+          return [
+            {
+              item,
+              sectionDate: section.date,
+              take: visibleTake(item, myId),
+            },
+          ];
+        }
+        return takes.map((take) => ({
+          item,
+          sectionDate: section.date,
+          take,
+        }));
+      })
+    );
+    // Dedupe pagination / date-group overlaps so React keys stay unique.
+    const seen = new Set<string>();
+    return rows.filter(({ item, take }) => {
+      const key = `${String(item._id ?? "")}:${String(take?._id ?? take?.take_index ?? "none")}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [reportSections, mode, myId]);
 
   const filteredPlans = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
@@ -836,7 +842,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
 
                   return (
                     <View
-                      key={`plan-${String(item._id ?? "row")}-${take?._id || take?.take_index || index}`}
+                      key={`plan-${String(item._id ?? "row")}-${String(take?._id ?? take?.take_index ?? "none")}-${groupIndex}-${index}`}
                       style={[styles.planCard, { width: cardWidth }]}
                     >
                       <Pressable

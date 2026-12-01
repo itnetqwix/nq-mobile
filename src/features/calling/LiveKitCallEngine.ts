@@ -12,14 +12,25 @@ import type { LessonNetworkTier } from "./lessonNetworkTier";
 const LIVEKIT_FAIL =
   "LiveKit is unavailable. Retry join — this lesson does not fall back to P2P.";
 
+type LkLocalParticipant = {
+  publishTrack: (
+    track: MediaStreamTrack,
+    opts?: { source?: string; name?: string }
+  ) => Promise<unknown>;
+  setMicrophoneEnabled: (on: boolean) => Promise<unknown>;
+  setCameraEnabled: (on: boolean) => Promise<unknown>;
+};
+
 type LkRoom = {
   connect: (url: string, token: string) => Promise<void>;
   disconnect: () => Promise<void> | void;
   on: (ev: string, cb: (...args: unknown[]) => void) => void;
-  localParticipant: {
-    setMicrophoneEnabled: (on: boolean) => Promise<unknown>;
-    setCameraEnabled: (on: boolean) => Promise<unknown>;
-  };
+  localParticipant: LkLocalParticipant;
+};
+
+type LkRemoteTrack = {
+  mediaStreamTrack?: MediaStreamTrack;
+  kind?: string;
 };
 
 /**
@@ -31,7 +42,12 @@ export class LiveKitCallEngine {
   private status: CallEngineStatus = "idle";
   private room: LkRoom | null = null;
   private localStream: MediaStream | null = null;
+  /** One persistent remote MediaStream — audio/video subscribe separately. */
+  private remoteStream: MediaStream | null = null;
+  private remoteTrackIds = new Set<string>();
   private socketBindings: Array<() => void> = [];
+  /** True when local preview tracks were published (not LiveKit's second camera). */
+  private publishedLocalTracks = false;
 
   constructor(
     private cfg: NativeCallEngineConfig,
@@ -47,6 +63,51 @@ export class LiveKitCallEngine {
     this.events.onStatus?.(s);
   }
 
+  private upsertRemoteTrack(mst: MediaStreamTrack) {
+    if (this.disposed) return;
+    if (!this.remoteStream) {
+      this.remoteStream = new MediaStream();
+    }
+    if (this.remoteTrackIds.has(mst.id)) {
+      this.events.onRemoteStream?.(this.remoteStream);
+      return;
+    }
+    try {
+      const endedSameKind = this.remoteStream
+        .getTracks()
+        .filter((t) => t.kind === mst.kind && t.readyState === "ended");
+      for (const ended of endedSameKind) {
+        try {
+          this.remoteStream.removeTrack(ended);
+          this.remoteTrackIds.delete(ended.id);
+        } catch {
+          /* ignore */
+        }
+      }
+      this.remoteStream.addTrack(mst as never);
+      this.remoteTrackIds.add(mst.id);
+    } catch {
+      /* addTrack can throw if the track is already attached */
+    }
+    this.events.onRemoteStream?.(this.remoteStream);
+    if (this.remoteStream.getVideoTracks().length > 0) {
+      this.setStatus("connected");
+      this.events.onBothJoined?.();
+    }
+  }
+
+  private removeRemoteTrack(mst: MediaStreamTrack | undefined) {
+    if (this.disposed || !mst || !this.remoteStream) return;
+    this.remoteTrackIds.delete(mst.id);
+    try {
+      this.remoteStream.removeTrack(mst as never);
+    } catch {
+      /* already detached */
+    }
+    // Keep the MediaStream object so RTCView does not remount to a loader.
+    this.events.onRemoteStream?.(this.remoteStream);
+  }
+
   async start(): Promise<void> {
     if (this.disposed) throw new Error("Engine already disposed");
     this.setStatus("preparing");
@@ -59,9 +120,12 @@ export class LiveKitCallEngine {
       throw err;
     }
     let RoomCtor: new () => LkRoom;
+    let TrackSource: { Camera: string; Microphone: string } | null = null;
     try {
       require("@livekit/react-native").registerGlobals();
-      RoomCtor = require("livekit-client").Room;
+      const lk = require("livekit-client");
+      RoomCtor = lk.Room;
+      TrackSource = lk.Track?.Source ?? null;
     } catch {
       const err = new Error(
         "LiveKit SDK is not in this app build. This lesson cannot fall back to P2P."
@@ -71,10 +135,17 @@ export class LiveKitCallEngine {
       throw err;
     }
     try {
+      // Single camera capture for preview + publish. Do NOT also call
+      // setCameraEnabled(true) — that opens a second capture and blanks the phone preview.
       this.localStream = (await mediaDevices.getUserMedia({
         audio: true,
         video: !this.cfg.startWithCameraOff,
       })) as unknown as MediaStream;
+      if (this.cfg.startWithMicOff) {
+        this.localStream.getAudioTracks().forEach((t) => {
+          t.enabled = false;
+        });
+      }
       this.events.onLocalStream?.(this.localStream);
     } catch (err) {
       this.events.onError?.(err as Error);
@@ -84,13 +155,14 @@ export class LiveKitCallEngine {
     const room = new RoomCtor();
     this.room = room;
     room.on("trackSubscribed", (...args: unknown[]) => {
-      const track = args[0] as { mediaStreamTrack?: MediaStreamTrack } | undefined;
-      if (!track?.mediaStreamTrack) return;
-      const remote = new MediaStream();
-      remote.addTrack(track.mediaStreamTrack as never);
-      this.events.onRemoteStream?.(remote);
-      this.setStatus("connected");
-      this.events.onBothJoined?.();
+      const track = args[0] as LkRemoteTrack | undefined;
+      const mst = track?.mediaStreamTrack;
+      if (!mst) return;
+      this.upsertRemoteTrack(mst);
+    });
+    room.on("trackUnsubscribed", (...args: unknown[]) => {
+      const track = args[0] as LkRemoteTrack | undefined;
+      this.removeRemoteTrack(track?.mediaStreamTrack);
     });
     room.on("participantConnected", () => {
       this.events.onPeerJoined?.({
@@ -125,8 +197,20 @@ export class LiveKitCallEngine {
     });
     try {
       await room.connect(creds.url, creds.token);
-      await room.localParticipant.setMicrophoneEnabled(!this.cfg.startWithMicOff);
-      await room.localParticipant.setCameraEnabled(!this.cfg.startWithCameraOff);
+      const local = this.localStream;
+      if (local) {
+        for (const track of local.getTracks()) {
+          const source =
+            track.kind === "video"
+              ? TrackSource?.Camera ?? "camera"
+              : TrackSource?.Microphone ?? "microphone";
+          await room.localParticipant.publishTrack(track as MediaStreamTrack, {
+            source,
+            name: track.kind === "video" ? "camera" : "mic",
+          });
+        }
+        this.publishedLocalTracks = true;
+      }
     } catch (err) {
       const wrapped = err instanceof Error ? err : new Error(LIVEKIT_FAIL);
       this.events.onError?.(wrapped);
@@ -217,10 +301,13 @@ export class LiveKitCallEngine {
   }
 
   setMicEnabled(enabled: boolean): boolean {
-    void this.room?.localParticipant.setMicrophoneEnabled(enabled);
     this.localStream?.getAudioTracks().forEach((t) => {
       t.enabled = enabled;
     });
+    // Only use LiveKit's capture helper when we did not publish our own tracks.
+    if (!this.publishedLocalTracks) {
+      void this.room?.localParticipant.setMicrophoneEnabled(enabled);
+    }
     this.cfg.socket.emit(CALL_EVENTS.MUTE_ME, {
       isMuted: !enabled,
       muteStatus: !enabled,
@@ -234,10 +321,12 @@ export class LiveKitCallEngine {
   }
 
   setCameraEnabled(enabled: boolean): boolean {
-    void this.room?.localParticipant.setCameraEnabled(enabled);
     this.localStream?.getVideoTracks().forEach((t) => {
       t.enabled = enabled;
     });
+    if (!this.publishedLocalTracks) {
+      void this.room?.localParticipant.setCameraEnabled(enabled);
+    }
     this.cfg.socket.emit(CALL_EVENTS.STOP_FEED, {
       feedStatus: enabled,
       userInfo: {
@@ -317,10 +406,35 @@ export class LiveKitCallEngine {
     this.disposed = true;
     this.socketBindings.forEach((off) => off());
     this.socketBindings = [];
-    void this.room?.disconnect();
+    const room = this.room;
     this.room = null;
-    this.localStream?.getTracks().forEach((t) => t.stop());
+    const local = this.localStream;
     this.localStream = null;
+    this.remoteStream = null;
+    this.remoteTrackIds.clear();
+    // LiveKit only logs "data channel closed unexpectedly" when the engine is
+    // still open and the publisher PC is connected — so mute → disconnect first,
+    // then stop our preview MediaStream. Never stop tracks while room is live.
+    void (async () => {
+      try {
+        if (!this.publishedLocalTracks) {
+          await room?.localParticipant.setCameraEnabled(false);
+          await room?.localParticipant.setMicrophoneEnabled(false);
+        }
+      } catch {
+        /* already tearing down */
+      }
+      try {
+        await room?.disconnect();
+      } catch {
+        /* already closed */
+      }
+      try {
+        local?.getTracks().forEach((t) => t.stop());
+      } catch {
+        /* noop */
+      }
+    })();
     this.setStatus("ended");
   }
 }

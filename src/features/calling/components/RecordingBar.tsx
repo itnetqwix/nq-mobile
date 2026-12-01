@@ -37,12 +37,6 @@ type Props = {
   failed?: boolean;
 };
 
-function formatElapsed(total: number) {
-  const mins = Math.floor(Math.max(0, total) / 60);
-  const secs = Math.max(0, total) % 60;
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
-
 export function tierLabel(tier: RecordingQualityTiers): string {
   return tier === "2k" ? "2K" : tier;
 }
@@ -50,7 +44,7 @@ export function tierLabel(tier: RecordingQualityTiers): string {
 export function RecordingBar({
   visible,
   uiState,
-  elapsedSeconds,
+  elapsedSeconds: _elapsedSeconds,
   disabled = false,
   qualityOptions = [],
   selectedQuality = null,
@@ -106,12 +100,22 @@ export function RecordingBar({
 
   if (!visible) return null;
 
-  const time = formatElapsed(elapsedSeconds);
   const showQualityPicker =
     visible &&
     uiState === "idle" &&
     qualityOptions.length > 1 &&
     !!onSelectQuality;
+  const showStart = visible && uiState === "idle";
+  const showStarting = visible && uiState === "starting";
+  const showLiveControls =
+    visible &&
+    (uiState === "recording" || uiState === "paused") &&
+    (canPause || canStop);
+
+  // LiveKit server egress: indicator is the PiP badge only — nothing in top chrome.
+  if (!showQualityPicker && !showStart && !showStarting && !showLiveControls) {
+    return null;
+  }
 
   return (
     <View style={styles.wrap} pointerEvents="box-none">
@@ -137,7 +141,7 @@ export function RecordingBar({
         </Pressable>
       ) : null}
 
-      {visible && uiState === "idle" ? (
+      {showStart ? (
         <Pressable
           onPress={onStart}
           disabled={disabled}
@@ -153,7 +157,7 @@ export function RecordingBar({
       ) : null}
 
       {/* Saving is background work: nothing is shown for it mid-lesson. */}
-      {visible && uiState === "starting" ? (
+      {showStarting ? (
         <View
           style={styles.busyChip}
           accessibilityRole="progressbar"
@@ -167,7 +171,9 @@ export function RecordingBar({
         </View>
       ) : null}
 
-      {visible && (uiState === "recording" || uiState === "paused") ? (
+      {/* Live indicator lives on the self PiP (recording icon only). Top chrome
+          keeps pause/stop for legacy client capture — never REC/00:00 text. */}
+      {showLiveControls ? (
         <View
           style={[styles.liveChip, uiState === "paused" ? styles.livePaused : null]}
           accessibilityLabel={
@@ -181,9 +187,6 @@ export function RecordingBar({
               uiState === "recording" ? { opacity: pulse } : null,
             ]}
           />
-          <Text style={styles.timerLabel} maxFontSizeMultiplier={1.2}>
-            {uiState === "paused" ? `REC paused ${time}` : `REC ${time}`}
-          </Text>
           {uiState === "recording" && canPause ? (
             <Pressable
               onPress={onPause}
@@ -206,15 +209,15 @@ export function RecordingBar({
             </Pressable>
           ) : null}
           {canStop ? (
-          <Pressable
-            onPress={onStop}
-            hitSlop={6}
-            style={[styles.iconBtn, styles.stopBtn]}
-            accessibilityRole="button"
-            accessibilityLabel="Stop recording"
-          >
-            <Icon name="stop" size={11} color={meetingTheme.white} />
-          </Pressable>
+            <Pressable
+              onPress={onStop}
+              hitSlop={6}
+              style={[styles.iconBtn, styles.stopBtn]}
+              accessibilityRole="button"
+              accessibilityLabel="Stop recording"
+            >
+              <Icon name="stop" size={11} color={meetingTheme.white} />
+            </Pressable>
           ) : null}
         </View>
       ) : null}

@@ -11,7 +11,7 @@
  * mini box behaviour.
  */
 
-import React, { useContext, useMemo, useRef } from "react";
+import React, { useContext, useEffect, useMemo, useRef } from "react";
 import {
   Animated,
   Image,
@@ -97,7 +97,11 @@ export function UserBox({
   const remoteVideo = useContext(RemoteVideoStateContext);
   const streamId = (stream as any)?.toURL?.() ?? null;
   const videoTrackCount = stream?.getVideoTracks?.()?.length ?? 0;
-  const rtcViewKey = streamId ?? "no-stream";
+  const liveVideoTracks =
+    stream
+      ?.getVideoTracks?.()
+      ?.filter((t) => (t as MediaStreamTrack).readyState !== "ended") ?? [];
+  const hasLiveVideo = liveVideoTracks.length > 0;
   const displayName =
     user?.fullname || user?.fullName || fallbackLabel || "Waiting…";
   const shownName = compact ? pipFirstName(displayName) : displayName;
@@ -106,8 +110,23 @@ export function UserBox({
     [user?.profile_picture]
   );
 
+  // Latch the last good stream URL so brief track churn (audio/video subscribe
+  // order, ICE restart) does not tear down RTCView into the connecting glass.
+  const lastGoodStreamIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (isStreamOff) {
+      lastGoodStreamIdRef.current = null;
+      return;
+    }
+    if (streamId && hasLiveVideo) {
+      lastGoodStreamIdRef.current = streamId;
+    }
+  }, [isStreamOff, streamId, hasLiveVideo, videoTrackCount]);
+
   const boxStyle = [styles.box, style];
-  const hasVideo = !isStreamOff && !!streamId && videoTrackCount > 0;
+  const stickyStreamId =
+    !isStreamOff && (hasLiveVideo ? streamId : lastGoodStreamIdRef.current);
+  const hasVideo = !!stickyStreamId;
   // "Connecting" = we expect video (not explicitly toggled off) but the
   // remote/local track hasn't arrived yet. Mirrors web's
   // `remoteVideoOn && !remoteHasVideo` spinner overlay in MeetingLiveStage —
@@ -124,8 +143,9 @@ export function UserBox({
 
   const media = hasVideo ? (
     <RTCView
-      key={rtcViewKey}
-      streamURL={streamId}
+      // Stable key while sticky — remounting on every streamURL churn blanks the tile.
+      key={stickyStreamId ?? "no-stream"}
+      streamURL={stickyStreamId!}
       objectFit="cover"
       mirror={mirrorPreview && muted}
       zOrder={zOrder}

@@ -58,6 +58,7 @@ type Props = {
   pipAvoidBands?: readonly PipAvoidBand[];
   localSpeakingLevel?: number;
   remoteSpeakingLevel?: number;
+  showRecordingBadge?: boolean;
 };
 
 export function DualVideoStrip({
@@ -86,6 +87,7 @@ export function DualVideoStrip({
   pipAvoidBands,
   localSpeakingLevel = 0,
   remoteSpeakingLevel = 0,
+  showRecordingBadge = false,
 }: Props) {
   const { width: winW, height: winH } = useWindowDimensions();
   const pipBounds = useMemo(
@@ -174,6 +176,7 @@ export function DualVideoStrip({
         rtcZOrder={3}
         avoidBands={pipAvoidBands}
         speakingLevel={localSpeakingLevel}
+        showRecordingBadge={showRecordingBadge}
       />
 
     </View>

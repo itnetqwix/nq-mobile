@@ -25,16 +25,16 @@ export function MeetingRecordingTraineeNotice({
   top: number;
   onDismiss: () => void;
 }) {
+  // Icon only — copy lives in a11y; the lasting indicator is the PiP recording badge.
   return (
     <View style={[styles.recordNotice, { top }]} pointerEvents="box-none">
       <Pressable
         onPress={onDismiss}
-        style={styles.peerRecordPill}
+        style={styles.peerRecordIconOnly}
         accessibilityRole="alert"
         accessibilityLabel="They're recording this session"
       >
         <View style={styles.peerRecordDot} />
-        <Text style={styles.peerRecordText}>They're recording</Text>
       </Pressable>
     </View>
   );
@@ -296,6 +296,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,
+    backgroundColor: meetingTheme.recordNoticeBg,
+    borderWidth: 1,
+    borderColor: meetingTheme.recordNoticeBorder,
+  },
+  peerRecordIconOnly: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: meetingTheme.recordNoticeBg,
     borderWidth: 1,
     borderColor: meetingTheme.recordNoticeBorder,
