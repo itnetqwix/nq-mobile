@@ -8,6 +8,7 @@ import {
 import { ActionButtons } from "../components/ActionButtons";
 import { MeetingExtendChip } from "../components/MeetingExtendChip";
 import { RecordingBar } from "../components/RecordingBar";
+import { VoiceChip } from "../components/VoiceChip";
 import { TimeRemaining } from "../components/TimeRemaining";
 import {
   MeetingTrainerOverflowMenu,
@@ -37,6 +38,8 @@ type ChromeInsets = {
 };
 
 type InstantRecordingChrome = {
+  /** LiveKit server recording confirmed live (webhook / readiness). */
+  serverEgressLive?: boolean;
   showRecordingBar: boolean;
   stopTrainerRecording: () => void;
   stopRecording: () => void;
@@ -102,6 +105,14 @@ export function MeetingChrome(props: {
   audioRoute: { routeLabel: string; toggleAudioRoute: () => void };
   openAudioOutputPicker: () => void;
   instantRecording: InstantRecordingChrome;
+  /** Who is speaking / muted. Omit to hide the chip. */
+  voice?: {
+    localMuted: boolean;
+    remoteMuted: boolean;
+    localLevel: number;
+    remoteLevel: number;
+    peerLabel: string;
+  };
   lessonTimer: LessonTimerChrome;
   bothUsersForTimer: boolean;
   timerStatusHint?: string | null;
@@ -150,6 +161,7 @@ export function MeetingChrome(props: {
     audioRoute,
     openAudioOutputPicker,
     instantRecording,
+    voice,
     lessonTimer,
     bothUsersForTimer,
     timerStatusHint,
@@ -236,8 +248,9 @@ export function MeetingChrome(props: {
     recordingUiState === "finalizing";
 
   const serverEgressFailed = !!instantRecording.serverEgressFailed;
+  const serverEgressLive = !!instantRecording.serverEgressLive && !serverEgressFailed;
   const showRecordingControls =
-    showRecordingOptIn || showRecordingActive || serverEgressFailed;
+    showRecordingOptIn || showRecordingActive || serverEgressFailed || serverEgressLive;
 
   const recordingBar = (
     <RecordingBar
@@ -270,11 +283,13 @@ export function MeetingChrome(props: {
       }
       canStop={!instantRecording.serverEgress}
       failed={serverEgressFailed}
+      serverLive={serverEgressLive}
     />
   );
 
   const topToolbar = (
     <>
+      {voice ? <VoiceChip {...voice} /> : null}
       {showRecordingControls ? recordingBar : null}
       {showTraineeExtend ? (
         <MeetingExtendChip

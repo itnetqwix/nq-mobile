@@ -129,6 +129,8 @@ export const SESSION_RECORDING_SOCKET_EVENTS = {
   UPDATED: "SESSION_RECORDING_UPDATED",
   /** LiveKit server recording died or produced no file. */
   FAILED: "LESSON_RECORDING_FAILED",
+  /** LiveKit server recording confirmed live — drives the top-bar REC chip. */
+  STARTED: "LESSON_RECORDING_STARTED",
 } as const;
 
 export const PARTICIPANT_SOCKET_EVENTS = {

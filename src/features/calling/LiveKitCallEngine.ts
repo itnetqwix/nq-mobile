@@ -59,6 +59,14 @@ type LkRoom = {
   localParticipant: LkLocalParticipant;
 };
 
+/** LocalTrackPublication — mute()/unmute() signal the SFU, so peers learn the real state. */
+type LkPublication = {
+  isMuted?: boolean;
+  kind?: string;
+  mute?: () => Promise<unknown> | void;
+  unmute?: () => Promise<unknown> | void;
+};
+
 type LkRemoteTrack = {
   mediaStreamTrack?: MediaStreamTrack;
   kind?: string;
@@ -79,6 +87,8 @@ export class LiveKitCallEngine {
   private socketBindings: Array<() => void> = [];
   /** True when local preview tracks were published (not LiveKit's second camera). */
   private publishedLocalTracks = false;
+  /** Mic publication, so mute goes through LiveKit (SFU + peer events), not just the raw track. */
+  private micPublication: LkPublication | null = null;
 
   constructor(
     private cfg: NativeCallEngineConfig,
@@ -183,10 +193,23 @@ export class LiveKitCallEngine {
     this.room = room;
     room.on("trackSubscribed", (...args: unknown[]) => {
       const track = args[0] as LkRemoteTrack | undefined;
+      const publication = args[1] as LkPublication | undefined;
       const mst = track?.mediaStreamTrack;
       if (!mst) return;
       this.upsertRemoteTrack(mst);
+      // LiveKit's mute flag is the truth for "can they be heard"; the socket event is a hint.
+      if (track?.kind === "audio") {
+        this.events.onRemoteMute?.(!!publication?.isMuted);
+      }
     });
+    const onRemoteTrackMute = (muted: boolean) => (...args: unknown[]) => {
+      const publication = args[0] as LkPublication | undefined;
+      const participant = args[1] as { isLocal?: boolean } | undefined;
+      if (participant?.isLocal) return;
+      if (publication?.kind === "audio") this.events.onRemoteMute?.(muted);
+    };
+    room.on("trackMuted", onRemoteTrackMute(true));
+    room.on("trackUnmuted", onRemoteTrackMute(false));
     room.on("trackUnsubscribed", (...args: unknown[]) => {
       const track = args[0] as LkRemoteTrack | undefined;
       this.removeRemoteTrack(track?.mediaStreamTrack);
@@ -297,10 +320,18 @@ export class LiveKitCallEngine {
           track.kind === "video"
             ? TrackSource?.Camera ?? "camera"
             : TrackSource?.Microphone ?? "microphone";
-        await room.localParticipant.publishTrack(track as MediaStreamTrack, {
-          source,
-          name: track.kind === "video" ? "camera" : "mic",
-        });
+        const pub = (await room.localParticipant.publishTrack(
+          track as MediaStreamTrack,
+          {
+            source,
+            name: track.kind === "video" ? "camera" : "mic",
+          }
+        )) as LkPublication | undefined;
+        if (track.kind === "audio" && pub) this.micPublication = pub;
+      }
+      if (this.cfg.startWithMicOff) {
+        // Tell the SFU too — a raw track.enabled=false alone leaves the publication "unmuted".
+        void Promise.resolve(this.micPublication?.mute?.()).catch(() => undefined);
       }
       this.publishedLocalTracks = true;
     } catch (err) {
@@ -399,6 +430,19 @@ export class LiveKitCallEngine {
     // Only use LiveKit's capture helper when we did not publish our own tracks.
     if (!this.publishedLocalTracks) {
       void this.room?.localParticipant.setMicrophoneEnabled(enabled);
+    } else if (this.micPublication) {
+      // Signal the real state to the SFU so the peer's mute badge and audio match.
+      const op = enabled
+        ? this.micPublication.unmute?.()
+        : this.micPublication.mute?.();
+      void Promise.resolve(op)
+        .then(() => {
+          // mute()/unmute() own the raw track too; re-assert after they settle.
+          this.localStream?.getAudioTracks().forEach((t) => {
+            t.enabled = enabled;
+          });
+        })
+        .catch(() => undefined);
     }
     this.cfg.socket.emit(CALL_EVENTS.MUTE_ME, {
       isMuted: !enabled,

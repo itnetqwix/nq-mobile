@@ -35,6 +35,8 @@ type Props = {
   canStop?: boolean;
   /** LiveKit egress failed — nothing is being saved. */
   failed?: boolean;
+  /** LiveKit server recording confirmed live — chip for trainer and trainee. */
+  serverLive?: boolean;
 };
 
 export function tierLabel(tier: RecordingQualityTiers): string {
@@ -56,11 +58,12 @@ export function RecordingBar({
   canPause = true,
   canStop = true,
   failed = false,
+  serverLive = false,
 }: Props) {
   const pulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    if (uiState !== "recording") {
+    if (uiState !== "recording" && !serverLive) {
       pulse.setValue(1);
       return;
     }
@@ -80,7 +83,7 @@ export function RecordingBar({
     );
     loop.start();
     return () => loop.stop();
-  }, [pulse, uiState]);
+  }, [pulse, uiState, serverLive]);
 
   if (failed) {
     return (
@@ -92,6 +95,24 @@ export function RecordingBar({
         >
           <Text style={styles.timerLabel} maxFontSizeMultiplier={1.2}>
             Recording failed
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (serverLive) {
+    return (
+      <View style={styles.wrap} pointerEvents="box-none">
+        <View
+          style={styles.liveChip}
+          accessibilityRole="text"
+          accessibilityLabel="This lesson is being recorded"
+          accessibilityLiveRegion="polite"
+        >
+          <Animated.View style={[styles.dot, { opacity: pulse }]} />
+          <Text style={styles.timerLabel} maxFontSizeMultiplier={1.2}>
+            Recording
           </Text>
         </View>
       </View>

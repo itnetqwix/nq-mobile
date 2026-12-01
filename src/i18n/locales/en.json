@@ -973,6 +973,7 @@
       "savedTitle": "Saved",
       "savedBody": "The video was saved to your photo library.",
       "downloadFailedTitle": "Download failed",
+      "downloadRequiresPro": "Downloading session recordings requires Pro or Max. Upgrade your locker plan.",
       "deleteClipTitle": "Delete video",
       "deleteClipBody": "Delete this video? This cannot be undone.",
       "removeFromLockerTitle": "Remove from locker",

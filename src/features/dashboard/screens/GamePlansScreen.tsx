@@ -151,6 +151,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     recordingQuality?: RecordingQuality | null;
     recordingTakeId?: string | null;
     recordingTake?: SessionRecordingTake | null;
+    recordingSharePassword?: string | null;
   } | null>(null);
 
   const [passwordFlow, setPasswordFlow] = useState<{
@@ -226,6 +227,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
       recordingQuality: playback.quality,
       recordingTakeId: takeId,
       recordingTake: take ?? null,
+      recordingSharePassword: sharePassword ?? null,
     });
   };
 
@@ -1168,6 +1170,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         recordingRenditions={viewer?.recordingRenditions}
         recordingQuality={viewer?.recordingQuality}
         recordingTakeId={viewer?.recordingTakeId}
+        recordingSharePassword={viewer?.recordingSharePassword}
         onShareExternal={
           viewer?.recordingSessionId &&
           viewer.recordingTake?.status === "ready" &&

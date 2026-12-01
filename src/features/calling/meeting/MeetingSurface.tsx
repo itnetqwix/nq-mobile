@@ -2007,6 +2007,17 @@ export function MeetingSurface({
         audioRoute={audioRoute}
         openAudioOutputPicker={openAudioOutputPicker}
         instantRecording={instantRecording}
+        voice={
+          partnerInSession
+            ? {
+                localMuted: !micEnabled,
+                remoteMuted: !!remoteMicMuted,
+                localLevel: speakingLevels.local,
+                remoteLevel: speakingLevels.remote,
+                peerLabel: peerDisplayName || "Partner",
+              }
+            : undefined
+        }
         lessonTimer={lessonTimer}
         bothUsersForTimer={bothUsersForTimer}
         timerStatusHint={timerStatusHint}

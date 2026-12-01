@@ -33,10 +33,13 @@ import { CaptureBlackoutOverlay } from "../../../capture/components/CaptureBlack
 import { useScreenCaptureSecure } from "../../../capture/hooks/useScreenCaptureSecure";
 import { nextViewerPlaybackRate } from "../../../../components/media/NetQwixVideoControls";
 import {
+  resolveSessionRecordingDownloadUrl,
   resolveSessionRecordingPlaybackUrl,
   type RecordingQuality,
   type RecordingRendition,
 } from "../../../calling/sessionRecordingApi";
+import { fetchStorageInfo } from "../../../home/api/homeApi";
+import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Icon } from "@/components/ui";
@@ -92,12 +95,14 @@ type Props = {
   planId?: string;
   /** Capture library: require explicit play tap instead of auto-playing on open. */
   videoStartPaused?: boolean;
-  /** Session id for recording quality switch API (no on-screen watermark). */
+  /** Session id for recording quality switch / download API (no on-screen watermark). */
   recordingSessionId?: string | null;
   /** Session recording quality picker — omitted/empty hides the quality button. */
   recordingRenditions?: RecordingRendition[];
   recordingQuality?: RecordingQuality | null;
   recordingTakeId?: string | null;
+  /** Password for shared recordings (needed for attachment download). */
+  recordingSharePassword?: string | null;
 };
 
 type LockerVideoSurfaceProps = Omit<NativeMediaSurfaceProps, "mode" | "onError"> & {
@@ -161,6 +166,7 @@ export function LockerViewerModal({
   recordingRenditions,
   recordingQuality,
   recordingTakeId = null,
+  recordingSharePassword = null,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -225,6 +231,10 @@ export function LockerViewerModal({
   const [error, setError] = useState(false);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  /** null = not a session recording (clips stay downloadable). */
+  const [canDownloadRecording, setCanDownloadRecording] = useState<boolean | null>(
+    null
+  );
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [pdfLocalUri, setPdfLocalUri] = useState<string | null>(null);
   const [pdfAccessUrl, setPdfAccessUrl] = useState<string | null>(null);
@@ -267,6 +277,21 @@ export function LockerViewerModal({
   }, [visible, resolvedMode]);
 
   useScreenCaptureSecure(visible && resolvedMode === "video", setScreenCaptured);
+
+  useEffect(() => {
+    if (!visible || !recordingSessionId) {
+      setCanDownloadRecording(null);
+      return;
+    }
+    void fetchStorageInfo()
+      .then((info) => {
+        setCanDownloadRecording(
+          (info.entitlements as { recordingDownloadEnabled?: boolean } | undefined)
+            ?.recordingDownloadEnabled === true
+        );
+      })
+      .catch(() => setCanDownloadRecording(false));
+  }, [visible, recordingSessionId]);
 
   const nativeMode = resolvedMode === "video" ? "video" : "image";
   // PDFs scroll vertically inside a web view, so a downward drag must stay with the document.
@@ -481,6 +506,17 @@ export function LockerViewerModal({
   ]);
 
   const confirmDownload = useCallback(() => {
+    if (recordingSessionId && canDownloadRecording === false) {
+      Alert.alert(
+        t("locker.viewer.downloadFailedTitle"),
+        t("locker.viewer.downloadRequiresPro", {
+          defaultValue:
+            "Downloading session recordings requires Pro or Max. Upgrade your locker plan.",
+        })
+      );
+      return;
+    }
+
     Alert.alert(
       t("locker.viewer.saveToLibraryTitle"),
       t("locker.viewer.saveToLibraryBody"),
@@ -490,24 +526,60 @@ export function LockerViewerModal({
           text: t("locker.viewer.download"),
           onPress: () => {
             setDownloading(true);
-            void downloadVideoToLibrary({
-              uri: currentUri,
-              title: currentTitle,
-              onSuccess: () => {
+            void (async () => {
+              let uri = currentUri;
+              try {
+                if (recordingSessionId) {
+                  uri = await resolveSessionRecordingDownloadUrl(
+                    recordingSessionId,
+                    {
+                      ...(recordingTakeId ? { takeId: recordingTakeId } : {}),
+                      ...(recordingSharePassword
+                        ? { sharePassword: recordingSharePassword }
+                        : {}),
+                    }
+                  );
+                }
+              } catch (e: unknown) {
                 Alert.alert(
-                  t("locker.viewer.savedTitle"),
-                  t("locker.viewer.savedBody")
+                  t("locker.viewer.downloadFailedTitle"),
+                  getApiErrorMessage(
+                    e,
+                    t("locker.viewer.downloadRequiresPro", {
+                      defaultValue:
+                        "Downloading session recordings requires Pro or Max. Upgrade your locker plan.",
+                    })
+                  )
                 );
-              },
-              onError: (message) => {
-                Alert.alert(t("locker.viewer.downloadFailedTitle"), message);
-              },
-            }).finally(() => setDownloading(false));
+                return;
+              }
+              await downloadVideoToLibrary({
+                uri,
+                title: currentTitle,
+                onSuccess: () => {
+                  Alert.alert(
+                    t("locker.viewer.savedTitle"),
+                    t("locker.viewer.savedBody")
+                  );
+                },
+                onError: (message) => {
+                  Alert.alert(t("locker.viewer.downloadFailedTitle"), message);
+                },
+              });
+            })().finally(() => setDownloading(false));
           },
         },
       ]
     );
-  }, [currentUri, currentTitle, t]);
+  }, [
+    currentUri,
+    currentTitle,
+    t,
+    recordingSessionId,
+    recordingTakeId,
+    recordingSharePassword,
+    canDownloadRecording,
+  ]);
 
   const confirmDelete = useCallback(() => {
     if (!onDeleteClip) return;

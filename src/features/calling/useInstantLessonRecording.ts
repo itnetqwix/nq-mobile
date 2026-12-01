@@ -212,6 +212,8 @@ export function useInstantLessonRecording({
   const serverEgressRef = useRef(false);
   const [serverEgress, setServerEgress] = useState(false);
   const [serverEgressFailed, setServerEgressFailed] = useState(false);
+  /** Server recording confirmed live (webhook) — drives the top-bar REC chip. */
+  const [serverEgressLive, setServerEgressLive] = useState(false);
   // Synchronous re-entrancy guard: beginRecording awaits the gate before
   // startedRef flips, and a second native start discards the take in progress.
   const beginningRef = useRef(false);
@@ -288,6 +290,15 @@ export function useInstantLessonRecording({
       const egress = readiness?.media === "livekit";
       serverEgressRef.current = egress;
       setServerEgress(egress);
+      // Late join / reconnect missed LESSON_RECORDING_STARTED: seed from stored status.
+      const srv = (readiness as { server_recording?: string | null } | null)
+        ?.server_recording;
+      if (srv === "started") {
+        setServerEgressLive(true);
+        setServerEgressFailed(false);
+      } else if (srv === "failed" || srv === "complete") {
+        setServerEgressLive(false);
+      }
       const rec = readiness?.recording as
         | {
             can_record?: boolean;
@@ -1793,14 +1804,22 @@ export function useInstantLessonRecording({
     const onFailed = (p: { sessionId?: string }) => {
       if (String(p?.sessionId || "") !== String(sessionId)) return;
       setServerEgressFailed(true);
+      setServerEgressLive(false);
       Alert.alert(
         "Recording failed",
         "Your lesson continues, but this session is not being saved."
       );
     };
+    const onStarted = (p: { sessionId?: string }) => {
+      if (String(p?.sessionId || "") !== String(sessionId)) return;
+      setServerEgressFailed(false);
+      setServerEgressLive(true);
+    };
     socket.on(SESSION_RECORDING_SOCKET_EVENTS.FAILED, onFailed);
+    socket.on(SESSION_RECORDING_SOCKET_EVENTS.STARTED, onStarted);
     return () => {
       socket.off(SESSION_RECORDING_SOCKET_EVENTS.FAILED, onFailed);
+      socket.off(SESSION_RECORDING_SOCKET_EVENTS.STARTED, onStarted);
     };
   }, [socket, sessionId]);
 
@@ -1811,6 +1830,7 @@ export function useInstantLessonRecording({
   return {
     serverEgress,
     serverEgressFailed,
+    serverEgressLive,
     showRecordingBar,
     showRecordingOptIn,
     showTrainerRecordingOptIn: showRecordingOptIn,
