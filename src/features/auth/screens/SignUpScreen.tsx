@@ -30,6 +30,21 @@ import { AuthModalChrome } from "../components/AuthModalChrome";
 import { SignupInlineOtp } from "../components/SignupInlineOtp";
 import { checkSignupContact } from "../api/signupOtpApi";
 import {
+  emptyExpertProfileDraft,
+  SignupExpertProfileStep,
+  type ExpertProfileDraft,
+} from "../components/SignupExpertProfileStep";
+import {
+  countDraftSlots,
+  draftToAvailableSlots,
+  emptyExpertAvailabilityDraft,
+  SignupExpertAvailabilityStep,
+  type ExpertAvailabilityDraft,
+} from "../components/SignupExpertAvailabilityStep";
+import { uploadSignupProfilePhoto } from "../lib/uploadSignupProfilePhoto";
+import { postTrainerSlots } from "../../home/api/homeApi";
+import { markExpertApplicationJustSubmitted } from "../lib/expertApplicationSubmittedFlag";
+import {
   PhoneCountryInput,
   DEFAULT_PHONE_COUNTRY,
   formatE164Phone,
@@ -62,9 +77,24 @@ import { useSignUpStyles } from "./signUpStyles";
 
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
-type SignUpStep = "accountType" | "category" | "profile" | "verify" | "password";
+type SignUpStep =
+  | "accountType"
+  | "category"
+  | "profile"
+  | "expertProfile"
+  | "availability"
+  | "verify"
+  | "password";
 
-const STEP_ORDER: SignUpStep[] = ["accountType", "category", "profile", "verify", "password"];
+const STEP_ORDER: SignUpStep[] = [
+  "accountType",
+  "category",
+  "profile",
+  "expertProfile",
+  "availability",
+  "verify",
+  "password",
+];
 
 export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   const { t } = useAppTranslation();
@@ -100,6 +130,14 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   const [category, setCategory] = useState<string | null>(null);
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [tcpa, setTcpa] = useState(false);
+  const [emailAvailable, setEmailAvailable] = useState<boolean | null>(
+    isSsoSignup ? true : null
+  );
+  const [expertProfile, setExpertProfile] = useState<ExpertProfileDraft>(
+    emptyExpertProfileDraft
+  );
+  const [expertAvailability, setExpertAvailability] =
+    useState<ExpertAvailabilityDraft>(emptyExpertAvailabilityDraft);
   const acceptedTermsAndPrivacy = true;
   const deepReferral = useReferralSignupParams();
   const referralCodeParam = (
@@ -128,23 +166,34 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   }, [suggestedInviteType, t]);
 
   useEffect(() => {
+    if (isSsoSignup) {
+      setEmailAvailable(true);
+      return;
+    }
     const trimmed = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return;
+    if (!EMAIL_RE.test(trimmed)) {
+      setEmailAvailable(trimmed ? false : null);
+      return;
+    }
     let cancelled = false;
+    setEmailAvailable(null);
     const timer = setTimeout(() => {
       void (async () => {
         try {
           const res = await checkSignupContact("email", { email: trimmed });
           if (cancelled) return;
+          setEmailAvailable(Boolean(res.available));
           if (res.available && res.pendingInvite?.hasInvite) {
             setInviteNotice(
               res.pendingInvite.message?.trim() || t("auth.signupPendingInviteNotice")
             );
+          } else if (!res.available) {
+            if (!suggestedInviteTypeRef.current) setInviteNotice(null);
           } else if (!suggestedInviteTypeRef.current) {
             setInviteNotice(null);
           }
         } catch {
-          /* verify step surfaces contact errors */
+          if (!cancelled) setEmailAvailable(false);
         }
       })();
     }, 450);
@@ -152,7 +201,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [email, t]);
+  }, [email, t, isSsoSignup]);
 
   const referralResolveQuery = useQuery({
     queryKey: queryKeys.referral.resolve(referralCodeParam, referrerIdParam),
@@ -168,6 +217,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     if (route.params?.prefillEmail && isSsoSignup) {
       setEmail(route.params.prefillEmail);
       setEmailVerified(true);
+      setEmailAvailable(true);
     }
     if (route.params?.prefillName) {
       setFullname((prev) => prev || route.params?.prefillName || "");
@@ -244,8 +294,13 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   const confirmPasswordRef = useRef<TextInputInstance>(null);
 
   const visibleSteps = useMemo(() => {
-    const base = isSsoSignup ? STEP_ORDER.filter((s) => s !== "password") : STEP_ORDER;
-    return isTrainerAccount ? base : base.filter((s) => s !== "category");
+    let base = isSsoSignup ? STEP_ORDER.filter((s) => s !== "password") : [...STEP_ORDER];
+    if (!isTrainerAccount) {
+      base = base.filter(
+        (s) => s !== "category" && s !== "expertProfile" && s !== "availability"
+      );
+    }
+    return base;
   }, [isSsoSignup, isTrainerAccount]);
 
   const goBack = () => {
@@ -301,14 +356,49 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     loginPassword?: string
   ) => {
     setSubmitting(true);
-    showLoader(t("auth.creatingAccount"));
+    const wasTrainer = payload.account_type === AccountType.TRAINER;
+    showLoader(
+      wasTrainer ? t("auth.submittingApplication") : t("auth.creatingAccount")
+    );
     try {
       if (mode === "sso") {
         await signInAfterSsoSignup(payload);
       } else if (loginPassword) {
         await signInAfterSignup(payload, loginPassword);
       }
+
+      if (wasTrainer) {
+        const localPhoto = expertProfile.photoUri;
+        if (localPhoto) {
+          try {
+            await uploadSignupProfilePhoto({
+              uri: localPhoto,
+              mimeType: expertProfile.photoMime ?? undefined,
+              fileSize: expertProfile.photoSize,
+            });
+          } catch {
+            Alert.alert(
+              t("auth.applicationSubmittedTitle"),
+              t("auth.photoUploadFailedAfterSignup")
+            );
+          }
+        }
+        try {
+          const slots = payload.available_slots ?? [];
+          if (slots.length) await postTrainerSlots(slots);
+        } catch {
+          /* inventory already created at signup */
+        }
+        await markExpertApplicationJustSubmitted();
+      }
+
       await clearSignupDraft();
+      if (wasTrainer) {
+        Alert.alert(
+          t("auth.applicationSubmittedTitle"),
+          t("auth.applicationSubmittedBody")
+        );
+      }
     } catch (err) {
       Alert.alert(t("auth.signUpFailed"), getApiErrorMessage(err));
       return;
@@ -327,12 +417,33 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       return t("auth.fullNameInvalid");
     }
     if (!EMAIL_RE.test(email.trim())) return t("auth.emailInvalidShort");
+    if (!isSsoSignup && emailAvailable === false) {
+      return t("auth.emailAlreadyRegistered");
+    }
     if (!isValidNationalPhone(phoneCountry, phoneNational)) {
       return t("auth.phoneInvalid");
     }
     const ageErr = validateSignupDateOfBirth(dateOfBirth, accountType);
     if (ageErr) {
       return t("auth.agePolicyError", { defaultValue: ageErr });
+    }
+    return null;
+  };
+
+  const expertProfileError = (): string | null => {
+    if (!isTrainerAccount) return null;
+    const hasPhoto = Boolean(expertProfile.photoUri || ssoPicture);
+    if (!hasPhoto) return t("auth.profilePhotoRequired");
+    if (expertProfile.about.trim().length < 20) return t("auth.aboutMinError");
+    const rate = Number(expertProfile.hourlyRate);
+    if (!Number.isFinite(rate) || rate <= 0) return t("auth.hourlyRateInvalid");
+    return null;
+  };
+
+  const expertAvailabilityError = (): string | null => {
+    if (!isTrainerAccount) return null;
+    if (countDraftSlots(expertAvailability) <= 0) {
+      return t("auth.availabilityRequired");
     }
     return null;
   };
@@ -359,6 +470,8 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
 
   const buildPayload = (usePassword: string, sso?: boolean): SignUpPayload => {
     const seat = accountType;
+    const isTrainer = seat === AccountType.TRAINER;
+    const rateNum = Number(expertProfile.hourlyRate);
     return {
       fullname: fullname.trim(),
       email: email.trim(),
@@ -366,7 +479,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       mobile_no: mobile,
       account_type: seat,
       date_of_birth: dateOfBirth.trim(),
-      category: seat === AccountType.TRAINER ? (category ?? undefined) : undefined,
+      category: isTrainer ? (category ?? undefined) : undefined,
       tcpa,
       accepted_terms_and_privacy: acceptedTermsAndPrivacy,
       isGoogleRegister: Boolean(sso && route.params?.ssoProvider === "google"),
@@ -374,6 +487,15 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       sso_signup_token: sso ? route.params?.ssoSignupToken : undefined,
       ...(referralCodeParam ? { referral_code: referralCodeParam } : {}),
       ...(referrerIdParam ? { referrer_id: referrerIdParam } : {}),
+      ...(isTrainer
+        ? {
+            application_complete: true,
+            about: expertProfile.about.trim(),
+            hourly_rate: rateNum,
+            time_zone: expertAvailability.timeZone,
+            available_slots: draftToAvailableSlots(expertAvailability),
+          }
+        : {}),
     };
   };
 
@@ -396,6 +518,24 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       Alert.alert(t("auth.checkFormTitle"), err);
       return;
     }
+    setStep(isTrainerAccount ? "expertProfile" : "verify");
+  };
+
+  const onContinueFromExpertProfile = () => {
+    const err = expertProfileError();
+    if (err) {
+      Alert.alert(t("auth.checkFormTitle"), err);
+      return;
+    }
+    setStep("availability");
+  };
+
+  const onContinueFromAvailability = () => {
+    const err = expertAvailabilityError();
+    if (err) {
+      Alert.alert(t("auth.checkFormTitle"), err);
+      return;
+    }
     setStep("verify");
   };
 
@@ -404,6 +544,13 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     if (err) {
       Alert.alert(t("auth.checkFormTitle"), err);
       return;
+    }
+    if (isTrainerAccount) {
+      const expertErr = expertProfileError() || expertAvailabilityError();
+      if (expertErr) {
+        Alert.alert(t("auth.checkFormTitle"), expertErr);
+        return;
+      }
     }
     if (isSsoSignup) {
       void runSignup(buildPayload("*****", true), "sso");
@@ -417,6 +564,13 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     if (err) {
       Alert.alert(t("auth.checkPasswordTitle"), err);
       return;
+    }
+    if (isTrainerAccount) {
+      const expertErr = expertProfileError() || expertAvailabilityError();
+      if (expertErr) {
+        Alert.alert(t("auth.checkFormTitle"), expertErr);
+        return;
+      }
     }
     void runSignup(buildPayload(password, false), "password", password);
   };
@@ -447,7 +601,9 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
         </FadeInView>
         <FadeInView index={1}>
           <Text style={[typography.titleLg, { color: c.text, marginTop: space.sm }]}>
-            {t("auth.createAccount")}
+            {isTrainerAccount
+              ? t("auth.applyAsExpert")
+              : t("auth.createAccount")}
           </Text>
         </FadeInView>
         {referralResolveQuery.data?.referrerName ? (
@@ -610,6 +766,11 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
                 </Text>
               </View>
             ) : null}
+            {!isSsoSignup && emailAvailable === false ? (
+              <Text style={[styles.categoryHint, { color: c.danger }]}>
+                {t("auth.emailAlreadyRegistered")}
+              </Text>
+            ) : null}
             <PhoneCountryInput
               label={t("auth.phone")}
               country={phoneCountry}
@@ -640,7 +801,42 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               label={t("auth.continue")}
               size="lg"
               onPress={onContinueFromProfile}
-              disabled={Boolean(profileError())}
+              disabled={Boolean(profileError()) || (!isSsoSignup && emailAvailable !== true)}
+            />
+          </Stack>
+        ) : null}
+
+        {step === "expertProfile" && isTrainerAccount ? (
+          <Stack gap="md">
+            <SignupExpertProfileStep
+              value={expertProfile}
+              onChange={(patch) =>
+                setExpertProfile((prev) => ({ ...prev, ...patch }))
+              }
+              ssoPicture={ssoPicture}
+            />
+            <Button
+              label={t("auth.continue")}
+              size="lg"
+              onPress={onContinueFromExpertProfile}
+              disabled={Boolean(expertProfileError())}
+            />
+          </Stack>
+        ) : null}
+
+        {step === "availability" && isTrainerAccount ? (
+          <Stack gap="md">
+            <SignupExpertAvailabilityStep
+              value={expertAvailability}
+              onChange={(patch) =>
+                setExpertAvailability((prev) => ({ ...prev, ...patch }))
+              }
+            />
+            <Button
+              label={t("auth.continue")}
+              size="lg"
+              onPress={onContinueFromAvailability}
+              disabled={Boolean(expertAvailabilityError())}
             />
           </Stack>
         ) : null}
@@ -695,7 +891,13 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               </Text>
             </View>
             <Button
-              label={isSsoSignup ? t("auth.createAccount") : t("auth.continue")}
+              label={
+                isSsoSignup
+                  ? isTrainerAccount
+                    ? t("auth.submitApplication")
+                    : t("auth.createAccount")
+                  : t("auth.continue")
+              }
               size="lg"
               loading={submitting && isSsoSignup}
               onPress={onContinueFromVerify}
@@ -759,7 +961,11 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               </Text>
             </View>
             <Button
-              label={t("auth.createAccount")}
+              label={
+                isTrainerAccount
+                  ? t("auth.submitApplication")
+                  : t("auth.createAccount")
+              }
               loading={submitting}
               onPress={onSubmit}
               size="lg"
@@ -794,6 +1000,10 @@ function stepLabel(
       return t("auth.stepCategory");
     case "profile":
       return t("auth.stepProfile");
+    case "expertProfile":
+      return t("auth.stepExpertProfile");
+    case "availability":
+      return t("auth.stepAvailability");
     case "verify":
       return t("auth.stepVerify");
     case "password":

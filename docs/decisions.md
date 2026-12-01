@@ -1,5 +1,11 @@
 # nq-mobile decisions
 
+## 2026-12-01 — Expert signup submits complete application for admin review
+
+**Decision:** Mobile Expert signup matches web: collect photo, about, hourly rate, and weekly availability in the wizard; send `application_complete: true` on `POST /auth/signup`; upload photo after session; land in soft-gate with “application under review” copy instead of a mandatory profile-chase hub.
+
+**Affects:** `SignUpScreen`, `SignupExpertProfileStep`, `SignupExpertAvailabilityStep`, soft-gate Locker copy; pairs with backend signup application fields.
+
 ## 2026-11-27 — TestFlight builds point at production (not staging)
 
 **Decision:** Revert the 2026-11-21 staging split. The `testflight` EAS profile now uses production API (`https://api-netqwix.com`), web origin `https://netqwix.com`, `EXPO_PUBLIC_APP_ENV=production`, and EAS `"environment": "production"`. `ota:testflight` uses `--environment production`.

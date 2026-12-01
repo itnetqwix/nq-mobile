@@ -102,12 +102,12 @@ export function TrainerReviewHubCard() {
       ) : (
         <>
           <Text style={[typography.titleMd, { color: c.text, marginTop: space.sm }]}>
-            Profile under review
+            Application under review
           </Text>
           <Text style={[typography.body, { color: c.textSecondary, marginTop: space.xs }]}>
-            We’re reviewing your profile. You’ll usually hear back within 24–48 hours. Meanwhile, finish
-            your profile below: Schedule and bookings unlock when you’re confirmed. After edits, notify
-            admin so they pull the latest version.
+            Thanks for submitting. Our team typically reviews Expert applications within 24–48 hours.
+            Schedule and bookings unlock when you’re confirmed. If you edit anything, notify admin so
+            they pull the latest version.
           </Text>
           <Button
             label="Open Settings"

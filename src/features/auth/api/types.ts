@@ -8,6 +8,11 @@ export type LoginResponse = {
   };
 };
 
+export type SignUpAvailabilityDay = {
+  day: string;
+  slots: Array<{ start_time: string; end_time: string }>;
+};
+
 export type SignUpPayload = {
   fullname: string;
   email: string;
@@ -27,6 +32,15 @@ export type SignUpPayload = {
   referral_code?: string;
   /** Legacy inviter user id from ?ref= */
   referrer_id?: string;
+  /**
+   * Expert application: when true, backend requires about + rate + weekly slots
+   * so admin Confirm can succeed without a post-signup profile chase.
+   */
+  application_complete?: boolean;
+  about?: string;
+  hourly_rate?: number;
+  time_zone?: string;
+  available_slots?: SignUpAvailabilityDay[];
 };
 
 export type MasterRow = {

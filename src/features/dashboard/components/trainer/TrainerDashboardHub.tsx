@@ -81,13 +81,13 @@ function SoftGateLockerBody({
         }}
       >
         <Text style={[typography.caption, { color: c.textSecondary, fontWeight: "700", letterSpacing: 0.6 }]}>
-          YOUR PROFILE
+          {t("softGate.yourApplication", { defaultValue: "YOUR APPLICATION" })}
         </Text>
         <Pressable
           onPress={() => onOpenSurface("editProfile")}
           style={{ flexDirection: "row", alignItems: "center", gap: space.md }}
           accessibilityRole="button"
-          accessibilityLabel="Edit your profile"
+          accessibilityLabel={t("softGate.viewProfileA11y", { defaultValue: "View your profile" })}
         >
           <HomeUserAvatar uri={profilePicture} name={name} size={72} onlineStatus="offline" />
           <View style={{ flex: 1, gap: 4 }}>
@@ -96,7 +96,7 @@ function SoftGateLockerBody({
               {t("trainerDashboard.roleTrainer")}
             </Text>
             <Text style={[typography.caption, { color: c.primary, fontWeight: "600" }]}>
-              Complete your profile →
+              {t("softGate.reviewInProgress", { defaultValue: "Review in progress" })}
             </Text>
           </View>
           <Icon name="chevron-forward" size={20} color={c.textSecondary} />
@@ -104,15 +104,24 @@ function SoftGateLockerBody({
 
         <View style={{ height: 1, backgroundColor: c.border }} />
 
+        <Text style={[typography.body, { color: c.textSecondary }]}>
+          {t("softGate.applicationSubmittedLockerHint", {
+            defaultValue:
+              "Your Expert application is with our team. You can still tweak Settings or Schedule while you wait — booking stays locked until you’re confirmed.",
+          })}
+        </Text>
+
         <Pressable
           onPress={() => onOpenSurface("editProfile")}
           style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: 4 }}
         >
           <Icon name="cash-outline" size={20} color={c.primary} />
           <View style={{ flex: 1 }}>
-            <Text style={[typography.body, { color: c.text, fontWeight: "600" }]}>Set hourly rate</Text>
+            <Text style={[typography.body, { color: c.text, fontWeight: "600" }]}>
+              {t("softGate.editRate", { defaultValue: "Hourly rate" })}
+            </Text>
             <Text style={[typography.caption, { color: c.textSecondary }]}>
-              You choose your rate, nothing is set for you
+              {t("softGate.editRateHint", { defaultValue: "Update anytime before confirmation" })}
             </Text>
           </View>
           <Icon name="chevron-forward" size={18} color={c.textSecondary} />
@@ -124,9 +133,11 @@ function SoftGateLockerBody({
         >
           <Icon name="calendar-outline" size={20} color={c.primary} />
           <View style={{ flex: 1 }}>
-            <Text style={[typography.body, { color: c.text, fontWeight: "600" }]}>Set availability</Text>
+            <Text style={[typography.body, { color: c.text, fontWeight: "600" }]}>
+              {t("softGate.editSchedule", { defaultValue: "Availability" })}
+            </Text>
             <Text style={[typography.caption, { color: c.textSecondary }]}>
-              Add the hours you want to coach
+              {t("softGate.editScheduleHint", { defaultValue: "Fine-tune your weekly hours" })}
             </Text>
           </View>
           <Icon name="chevron-forward" size={18} color={c.textSecondary} />
@@ -139,10 +150,12 @@ function SoftGateLockerBody({
           <Icon name="ribbon-outline" size={20} color={c.primary} />
           <View style={{ flex: 1 }}>
             <Text style={[typography.body, { color: c.text, fontWeight: "600" }]}>
-              Credentials & experience
+              {t("softGate.editCredentials", { defaultValue: "Credentials & experience" })}
             </Text>
             <Text style={[typography.caption, { color: c.textSecondary }]}>
-              Bio, certificates, teaching style
+              {t("softGate.editCredentialsHint", {
+                defaultValue: "Optional extras for your public profile",
+              })}
             </Text>
           </View>
           <Icon name="chevron-forward" size={18} color={c.textSecondary} />

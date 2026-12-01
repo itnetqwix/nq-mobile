@@ -142,8 +142,12 @@ function baseApiErrorMessage(error: unknown, fallback: string): string {
       error?: string;
       message?: string;
       reason?: string;
+      reason_code?: string;
       status?: string;
     } | undefined;
+    if (data?.reason_code === "email_already_registered") {
+      return "This email is already registered. Sign in instead.";
+    }
     if (isIpRestrictedApiKeyMessage(data?.error) || isIpRestrictedApiKeyMessage(data?.message)) {
       return keyIpHint;
     }
