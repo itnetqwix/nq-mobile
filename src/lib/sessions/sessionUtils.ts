@@ -13,7 +13,9 @@ export function normalizeSessionStatus(status?: string | null): string {
   const s = (status ?? "").toLowerCase();
   if (s === "confirm" || s === "confirmed") return "confirmed";
   if (s === "booked") return "booked";
-  if (s === "cancel" || s === "cancelled" || s === "canceled") return "cancelled";
+  if (s === "cancel" || s === "cancelled" || s === "canceled" || s === "declined") {
+    return "cancelled";
+  }
   if (s === "completed") return "completed";
   if (s === "upcoming") return "upcoming";
   return s || "booked";
@@ -757,10 +759,15 @@ export function filterSessionsForStatusTab(
   return sessions.filter((session) => {
     const status = normalizeSessionStatus(session?.status);
     const phase = String(session?.instant_phase ?? "").toLowerCase();
+    const isCancelledRow = status === "cancelled" || phase === "cancelled";
 
     if (tab === "cancelled") {
-      return status === "cancelled" || phase === "cancelled";
+      return isCancelledRow;
     }
+
+    // Defense in depth: never keep cancelled/declined rows on active tabs
+    // even if a stale upcoming API response still includes them.
+    if (isCancelledRow) return false;
 
     if (tab === "completed") {
       if (isEarlyEndedWithinBookedWindow(session, now)) return false;
@@ -778,7 +785,7 @@ export function filterSessionsForStatusTab(
 
     if (isLessonEffectivelyEnded(session, now)) return false;
 
-    if (status === "cancelled" || status === "completed" || phase === "cancelled" || phase === "completed") {
+    if (status === "completed" || phase === "completed") {
       return false;
     }
 

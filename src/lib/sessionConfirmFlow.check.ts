@@ -24,6 +24,17 @@ assert.match(modal, /removeSessionFromQueryCaches/);
 assert.match(modal, /cancelSessionListQueries/);
 assert.match(modal, /prevStatus === "confirmed"/);
 
+const instantCtx = fs.readFileSync(
+  path.join(__dirname, "../features/instant-lesson/InstantLessonContext.tsx"),
+  "utf8"
+);
+assert.match(instantCtx, /removeSessionFromQueryCaches/);
+assert.match(instantCtx, /cancelSessionListQueries/);
+assert.match(instantCtx, /declineInstantLessonRest/);
+
+assert.match(inv, /isTerminalCancel/);
+assert.match(inv, /BOOKING_STATUS_UPDATED/);
+
 const friend = fs.readFileSync(
   path.join(__dirname, "../features/friends/screens/FriendDetailScreen.tsx"),
   "utf8"

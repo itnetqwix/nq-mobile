@@ -15,6 +15,7 @@ import {
   isSessionInProgress,
   isWithinBookedLessonWindow,
   countOverlappingPendingSessions,
+  normalizeSessionStatus,
   shouldShowInDashboardPending,
   shouldShowInDashboardRequests,
 } from "../sessionUtils";
@@ -117,6 +118,34 @@ describe("sessionUtils", () => {
     const now = new Date("2026-06-15T12:00:00.000Z");
     expect(filterSessionsForStatusTab([pending], "upcoming", now)).toHaveLength(1);
     expect(filterSessionsForStatusTab([pending], "confirmed", now)).toHaveLength(0);
+  });
+
+  it("excludes declined/canceled rows from upcoming and keeps them on cancelled", () => {
+    const now = new Date("2026-06-15T12:00:00.000Z");
+    const declined = {
+      is_instant: false,
+      status: "declined",
+      booked_date: "2026-06-20",
+      session_start_time: "14:00",
+      session_end_time: "15:00",
+      start_time: "2026-06-20T18:00:00.000Z",
+      end_time: "2026-06-20T19:00:00.000Z",
+    };
+    const canceled = {
+      ...declined,
+      status: "canceled",
+    };
+    const instantCancelled = {
+      is_instant: true,
+      status: "booked",
+      instant_phase: "cancelled",
+      booked_date: "2026-06-15",
+    };
+    expect(normalizeSessionStatus("declined")).toBe("cancelled");
+    expect(filterSessionsForStatusTab([declined, canceled], "upcoming", now)).toHaveLength(0);
+    expect(filterSessionsForStatusTab([declined, canceled], "cancelled", now)).toHaveLength(2);
+    expect(filterSessionsForStatusTab([instantCancelled], "upcoming", now)).toHaveLength(0);
+    expect(filterSessionsForStatusTab([instantCancelled], "cancelled", now)).toHaveLength(1);
   });
 
   it("dedupes sessions by id", () => {

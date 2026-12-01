@@ -351,6 +351,23 @@ export function invalidateForSocketEvent(
   const presenceEvents = ["userStatus", "onlineUser"];
 
   if (sessionEvents.includes(event)) {
+    // Optimistic drop when status/phase is already terminal so Upcoming
+    // cannot keep a declined row while the refetch is in flight.
+    const p =
+      payload && typeof payload === "object"
+        ? (payload as Record<string, unknown>)
+        : null;
+    const bookingId = String(p?.bookingId ?? p?.lessonId ?? p?._id ?? "");
+    const status = String(p?.status ?? "").toLowerCase();
+    const phase = String(p?.phase ?? p?.instant_phase ?? "").toLowerCase();
+    const isTerminalCancel =
+      status === "canceled" ||
+      status === "cancelled" ||
+      status === "cancel" ||
+      phase === "cancelled";
+    if (bookingId && isTerminalCancel) {
+      removeSessionFromQueryCaches(queryClient, bookingId);
+    }
     invalidateOnBookingSocketEvent(queryClient);
   }
   if (walletEvents.includes(event)) {

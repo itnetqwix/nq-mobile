@@ -3445,8 +3445,8 @@
     "semantic_hash": ""
   },
   "src/features/instant-lesson/InstantLessonContext.tsx": {
-    "mtime": 1795251072.9118078,
-    "ast_hash": "8a84601f0b91e3a2e3297705df79b9c5",
+    "mtime": 1796108076.2559984,
+    "ast_hash": "c9e8b5034881ecf57371660d37654651",
     "semantic_hash": ""
   },
   "src/features/instant-lesson/InstantLessonStatusBanner.tsx": {
@@ -4095,8 +4095,8 @@
     "semantic_hash": ""
   },
   "src/features/sessions/screens/UpcomingSessionsScreen.tsx": {
-    "mtime": 1793429475.2414145,
-    "ast_hash": "7ec526e76810f1af3bbc2b86bd1711b8",
+    "mtime": 1796040786.3883219,
+    "ast_hash": "420e72e2575ce514d71352b59b7d434a",
     "semantic_hash": ""
   },
   "src/features/settings/__tests__/privacyReaders.test.ts": {
@@ -5220,8 +5220,8 @@
     "semantic_hash": ""
   },
   "src/lib/queryInvalidation.ts": {
-    "mtime": 1795235360.167136,
-    "ast_hash": "c4eaa8c8745ae53b4afe65e3260afcf6",
+    "mtime": 1796040600.882815,
+    "ast_hash": "64ff2aa068f4d693c2e3831e02586bf5",
     "semantic_hash": ""
   },
   "src/lib/queryKeys.ts": {
@@ -5295,8 +5295,8 @@
     "semantic_hash": ""
   },
   "src/lib/sessionConfirmFlow.check.ts": {
-    "mtime": 1786609305.6251748,
-    "ast_hash": "3940bd30d64ce10821ed1bfe7aecd763",
+    "mtime": 1796040827.3104465,
+    "ast_hash": "7fe088a813dd8f3f60a4d362094296f2",
     "semantic_hash": ""
   },
   "src/lib/sessions/__tests__/crossClientContract.test.ts": {
@@ -5305,8 +5305,8 @@
     "semantic_hash": ""
   },
   "src/lib/sessions/__tests__/sessionUtils.test.ts": {
-    "mtime": 1789129133.367194,
-    "ast_hash": "4195a11f791663afdc5fc58b729ca129",
+    "mtime": 1796040788.9188504,
+    "ast_hash": "850606c47e82766d071be0be7ea101e5",
     "semantic_hash": ""
   },
   "src/lib/sessions/formatDualTimezone.ts": {
@@ -5350,8 +5350,8 @@
     "semantic_hash": ""
   },
   "src/lib/sessions/sessionUtils.ts": {
-    "mtime": 1792993322.1096852,
-    "ast_hash": "dd90bbce0bc650b9dcfa711306a46328",
+    "mtime": 1796040600.8828263,
+    "ast_hash": "09034a53612c7536cd5975ac66932c03",
     "semantic_hash": ""
   },
   "src/lib/sessions/shouldOfferSessionRating.ts": {

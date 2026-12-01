@@ -9,7 +9,12 @@ import React, {
 } from "react";
 import { Alert, AppState } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
-import { invalidateSessionsNow, patchSessionInQueryCaches } from "../../lib/queryInvalidation";
+import {
+  cancelSessionListQueries,
+  invalidateSessionsNow,
+  patchSessionInQueryCaches,
+  removeSessionFromQueryCaches,
+} from "../../lib/queryInvalidation";
 import { queryKeys } from "../../lib/queryKeys";
 import { haptics } from "../../lib/haptics";
 import { useSocket } from "../socket/SocketContext";
@@ -32,7 +37,6 @@ import {
   type InstantLessonPhasePayload,
 } from "./instantLessonBridge";
 import {
-  dismissInstantLessonCallUi,
   endAllInstantLessonCalls,
   endInstantLessonCall,
   shouldUseNativeIncomingCallUi,
@@ -325,24 +329,15 @@ export function InstantLessonProvider({
       });
 
       void (async () => {
-        // App already open: confirmation modal owns accept/decline. CallKit is background only.
-        if (AppState.currentState === "active") {
-          void stopRinging();
-          return;
-        }
+        // Always try the system call UI (CallKit / ConnectionService). Docs: foreground
+        // socket + native CallKeep/ringtone — skipping when active silenced trainers.
         const nativeShown = await presentNativeInstantLessonIncoming(payload);
-        // Re-read after await — AppState may have changed while CallKit presented.
-        // Cast: TS narrows `AppState.currentState` from the early return above.
-        const appStateAfter = AppState.currentState as string;
-        if (appStateAfter === "active") {
-          void dismissInstantLessonIncomingCall(payload.lessonId);
-          void dismissInstantLessonCallUi(payload.lessonId);
-          void stopRinging();
-          return;
-        }
         if (!nativeShown) {
           void startRinging();
-          void presentInstantLessonIncomingCall(payload);
+          // High-priority notification is for background / lock screen only.
+          if (AppState.currentState !== "active") {
+            void presentInstantLessonIncomingCall(payload);
+          }
         } else {
           void stopRinging();
         }
@@ -590,38 +585,29 @@ export function InstantLessonProvider({
   ]);
 
   useEffect(() => {
-    const incomingVisible =
-      trainerIncoming?.step === "incoming" && !trainerIncoming.minimized;
-
-    const syncRing = (state: string) => {
-      if (
-        !incomingVisible ||
-        state === "active" ||
-        shouldUseNativeIncomingCallUi()
-      ) {
-        void stopRinging();
-        return;
-      }
+    // Ring in-app when CallKeep isn't owning the incoming UI (e.g. Android flag off).
+    if (
+      trainerIncoming?.step === "incoming" &&
+      !trainerIncoming.minimized &&
+      !shouldUseNativeIncomingCallUi()
+    ) {
       void startRinging();
-    };
-
-    syncRing(AppState.currentState ?? "active");
-    const sub = AppState.addEventListener("change", syncRing);
-    return () => sub.remove();
+      return;
+    }
+    void stopRinging();
   }, [trainerIncoming?.step, trainerIncoming?.minimized, startRinging, stopRinging]);
 
-  // Opening the app replaces an already-up CallKit card with the confirmation modal.
+  // Opening the app from background: drop lock-screen notification; keep CallKit until
+  // accept/decline so the system call UI stays the primary incoming surface.
   useEffect(() => {
     if (trainerIncoming?.step !== "incoming") return;
     const lessonId = trainerIncoming.lessonId;
     const sub = AppState.addEventListener("change", (next) => {
       if (next !== "active") return;
       void dismissInstantLessonIncomingCall(lessonId);
-      void dismissInstantLessonCallUi(lessonId);
-      void stopRinging();
     });
     return () => sub.remove();
-  }, [trainerIncoming?.step, trainerIncoming?.lessonId, stopRinging]);
+  }, [trainerIncoming?.step, trainerIncoming?.lessonId]);
 
   const emitAccept = useCallback(
     (
@@ -1227,6 +1213,9 @@ export function InstantLessonProvider({
       };
       void stopRinging();
       markLessonDismissed(lessonId);
+      // Drop from Upcoming immediately — same pattern as scheduled SessionActionModal decline.
+      void cancelSessionListQueries(queryClient);
+      removeSessionFromQueryCaches(queryClient, lessonId);
       try {
         await declineInstantLessonRest({ lessonId, traineeId });
       } catch {
@@ -1240,7 +1229,16 @@ export function InstantLessonProvider({
       setTrainerIncoming(null);
       invalidateSessionLists();
     },
-    [socket, userId, accountType, stopRinging, clearExpiryTimer, markLessonDismissed, invalidateSessionLists]
+    [
+      socket,
+      userId,
+      accountType,
+      queryClient,
+      stopRinging,
+      clearExpiryTimer,
+      markLessonDismissed,
+      invalidateSessionLists,
+    ]
   );
 
   const acceptRequest = useCallback(async () => {

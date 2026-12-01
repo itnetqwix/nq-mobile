@@ -290,20 +290,22 @@ function SessionCard({
         accessibilityLabel={`${name}, ${instant ? t("sessions.instantLesson") : dateLabel}${timeLabel ? `, ${timeLabel}` : ""}`}
       >
       <View style={styles.agendaRow}>
-        {timeTile ? (
-          <View style={[styles.timeTile, joinEnabled && styles.timeTileActive]}>
-            <AppText variant="captionStrong" style={[styles.timeTileClock, !joinEnabled && styles.timeTileMuted]}>
-              {timeTile.clock}
-            </AppText>
-            {timeTile.period ? (
-              <AppText variant="titleSm" style={[styles.timeTilePeriod, !joinEnabled && styles.timeTileMuted]}>
-                {timeTile.period}
+        <View style={[styles.leftRail, timeTile && joinEnabled && styles.timeTileActive]}>
+          {timeTile ? (
+            <>
+              <AppText variant="captionStrong" style={[styles.timeTileClock, !joinEnabled && styles.timeTileMuted]}>
+                {timeTile.clock}
               </AppText>
-            ) : null}
-          </View>
-        ) : (
-          <Avatar user={other} uri={other?.profile_picture} name={name} size="lg" />
-        )}
+              {timeTile.period ? (
+                <AppText variant="titleSm" style={[styles.timeTilePeriod, !joinEnabled && styles.timeTileMuted]}>
+                  {timeTile.period}
+                </AppText>
+              ) : null}
+            </>
+          ) : (
+            <Avatar user={other} uri={other?.profile_picture} name={name} size="md" />
+          )}
+        </View>
         <View style={styles.cardInfo}>
           <View style={styles.nameRow}>
             {timeTile ? <Avatar user={other} uri={other?.profile_picture} name={name} size="sm" /> : null}
@@ -484,25 +486,42 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
 
   const todayKey = useMemo(() => localDayKey(new Date()), []);
 
-  /** Backend `upcoming` = booked + confirmed in one query, so both active tabs share it. */
-  const { data: rawSessions = [], isLoading, isError, refetch } = useQuery({
-    queryKey: queryKeys.sessions.list(activeTab),
-    queryFn: () =>
-      fetchScheduledMeetings(
-        activeTab === "upcoming" ? "upcoming" : activeTab
-      ),
+  /** Keep all three tabs warm so badges and empty states stay accurate. */
+  const upcomingQuery = useQuery({
+    queryKey: queryKeys.sessions.list("upcoming"),
+    queryFn: () => fetchScheduledMeetings("upcoming"),
     staleTime: 60_000,
   });
-
-  const { data: completedSessions = [] } = useQuery({
+  const completedQuery = useQuery({
     queryKey: queryKeys.sessions.completed,
     queryFn: () => fetchScheduledMeetings("completed"),
     staleTime: 120_000,
   });
+  const cancelledQuery = useQuery({
+    queryKey: queryKeys.sessions.list("cancelled"),
+    queryFn: () => fetchScheduledMeetings("cancelled"),
+    staleTime: 60_000,
+  });
+
+  const activeQuery =
+    activeTab === "upcoming"
+      ? upcomingQuery
+      : activeTab === "completed"
+        ? completedQuery
+        : cancelledQuery;
+
+  const rawSessions = activeQuery.data ?? [];
+  const completedSessions = completedQuery.data ?? [];
+  const isLoading = activeQuery.isLoading;
+  const isError = activeQuery.isError;
+  const refetch = activeQuery.refetch;
 
   const activeSessions = useMemo(
-    () => rawSessions.filter((s: Record<string, unknown>) => isSessionInProgress(s)),
-    [rawSessions]
+    () =>
+      (upcomingQuery.data ?? []).filter((s: Record<string, unknown>) =>
+        isSessionInProgress(s)
+      ),
+    [upcomingQuery.data]
   );
 
   const [, setTick] = useState(0);
@@ -510,6 +529,11 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
     const id = setInterval(() => setTick((n) => n + 1), 30_000);
     return () => clearInterval(id);
   }, []);
+
+  /** Reset scroll when switching tabs so a tall prior offset doesn't leave a blank area. */
+  useEffect(() => {
+    listScrollRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [activeTab]);
 
   /** Pull-to-refresh haptics — tick on trigger, success/error on resolve. */
   const { refreshing: isRefetching, onRefresh: onRefreshSessions } = useHapticRefresh(refetch);
@@ -537,11 +561,17 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
 
   const tabCounts = useMemo(
     () => ({
-      upcoming: dedupeSessionsById(filterSessionsForStatusTab(rawSessions, "upcoming")).length,
-      completed: dedupeSessionsById(filterSessionsForStatusTab(rawSessions, "completed")).length,
-      cancelled: dedupeSessionsById(filterSessionsForStatusTab(rawSessions, "cancelled")).length,
+      upcoming: dedupeSessionsById(
+        filterSessionsForStatusTab(upcomingQuery.data ?? [], "upcoming")
+      ).length,
+      completed: dedupeSessionsById(
+        filterSessionsForStatusTab(completedQuery.data ?? [], "completed")
+      ).length,
+      cancelled: dedupeSessionsById(
+        filterSessionsForStatusTab(cancelledQuery.data ?? [], "cancelled")
+      ).length,
     }),
-    [rawSessions]
+    [upcomingQuery.data, completedQuery.data, cancelledQuery.data]
   );
 
   const listBottomPad = useFloatingTabBarBottomInset(space.md);
@@ -814,23 +844,27 @@ function useScreenStyles() {
         borderRadius: radii.xl ?? 16,
         padding: space.md,
         paddingBottom: space.sm,
+        minHeight: 112,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
         ...themedShadow("sm", isDark),
       },
-      cardBody: { paddingBottom: space.sm },
+      cardBody: { paddingBottom: space.sm, minHeight: 64 },
       agendaRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: space.md,
+        minHeight: 56,
       },
-      timeTile: {
+      /** Fixed left rail so time tiles and avatars share the same footprint. */
+      leftRail: {
         width: 56,
         height: 56,
         borderRadius: radii.lg,
         backgroundColor: palette.surfaceMuted ?? palette.surface,
         alignItems: "center",
         justifyContent: "center",
+        overflow: "hidden",
       },
       timeTileActive: {
         backgroundColor: palette.brandSubtle ?? palette.surfaceMuted,
@@ -843,6 +877,7 @@ function useScreenStyles() {
         alignItems: "center",
         gap: space.sm,
         marginBottom: space.xxs,
+        minHeight: 28,
       },
       cardInfo: { flex: 1, minWidth: 0 },
       cardName: { color: palette.textHeading, flexShrink: 1 },
@@ -868,10 +903,12 @@ function useScreenStyles() {
       cardFooter: {
         marginTop: space.sm,
         paddingTop: space.sm,
+        minHeight: layout.minTapTarget,
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: palette.border,
         gap: space.sm,
         alignItems: "stretch",
+        justifyContent: "center",
       },
       footerRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
       footerPrimary: { flex: 1 },
