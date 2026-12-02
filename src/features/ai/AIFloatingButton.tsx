@@ -50,7 +50,7 @@ export default function AIFloatingButton({
     : t("ai.fabA11y");
 
   const sideStyle =
-    slot === "call-left" ? { left: 12, right: undefined } : { right: 16, left: undefined };
+    slot === "call-left" || slot === "tab-left" ? { left: 12, right: undefined } : { right: 16, left: undefined };
 
   return (
     <Animated.View

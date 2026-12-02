@@ -43,6 +43,7 @@ import {
   type TwoFactorStatus,
 } from "../api/privacyApi";
 import { OtpCodeInput } from "../components/OtpCodeInput";
+import { settingsSwitchColors } from "../components/settingsSwitch";
 import { TwoFactorMethodPicker, type TwoFactorMethod } from "../components/TwoFactorMethodPicker";
 
 const STATUS_KEY = ["settings", "twoFactor", "status"] as const;
@@ -241,8 +242,7 @@ export function TwoFactorScreen() {
                   <Switch
                     value={rememberDevice}
                     onValueChange={setRememberDevice}
-                    trackColor={{ false: c.neutral200, true: c.brandAccentSubtle }}
-                    thumbColor={rememberDevice ? c.brandAccent : c.neutral100}
+                    {...settingsSwitchColors(c)}
                     accessibilityLabel={t("twoFactor.trustDeviceA11y", {
                       defaultValue: "Remember this device for 30 days",
                     })}

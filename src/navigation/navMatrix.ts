@@ -251,8 +251,7 @@ export const NAV_MATRIX: readonly NavMatrixEntry[] = [
     label: "Saved Sessions",
     icon: "bookmark-outline",
     target: { kind: "shell", surfaceId: "savedLessons" },
-    surfaces: ["drawer", "more"],
-    drawerSection: "content",
+    surfaces: ["more"],
     group: "tools",
   },
   {

@@ -23,7 +23,7 @@ import { haptics } from "../../lib/haptics";
 import { durations, radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { Card } from "./Card";
 import { Icon, type IconName } from "./Icon";
-import { IconTile } from "./IconTile";
+import { ICON_TILE_SIZES, IconTile } from "./IconTile";
 import { SettingsToneContext, settingsToneColors, type SettingsTone } from "./settingsTone";
 
 type Props = {
@@ -48,7 +48,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-const DEFAULT_INSET = space.md + 30 + space.sm;
+const DEFAULT_INSET = space.md + ICON_TILE_SIZES.row.box + space.md;
 const MAX_STAGGER_STEPS = 8;
 const STAGGER_MS = 45;
 
@@ -191,12 +191,12 @@ export function SettingsAccordion({
 function useStyles() {
   return useThemedStyles(() =>
     StyleSheet.create({
-      wrap: { marginTop: space.lg },
+      wrap: { marginTop: space.md },
       header: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        paddingBottom: space.sm,
+        paddingBottom: space.smd,
         paddingHorizontal: space.xs,
         minHeight: 44,
         gap: space.sm,

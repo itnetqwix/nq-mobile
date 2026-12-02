@@ -10,7 +10,17 @@ export type ProductEvent =
   | "lesson_joined"
   | "rebook_clicked"
   | "waitlist_joined"
-  | "package_viewed";
+  | "package_viewed"
+  | "store_review_prompt_shown"
+  | "store_review_prompt_rate_tapped"
+  | "store_review_prompt_snoozed"
+  | "plan_nudge_shown"
+  | "plan_nudge_clicked"
+  | "plan_nudge_dismissed"
+  | "plan_sheet_opened"
+  | "plan_continue_shown"
+  | "plan_continue_clicked"
+  | "plan_continue_dismissed";
 
 type QueuedEvent = {
   event: ProductEvent;

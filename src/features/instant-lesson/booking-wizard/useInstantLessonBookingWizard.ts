@@ -57,9 +57,11 @@ type UseWizardArgs = {
   visible: boolean;
   trainer: WizardTrainer;
   onDismiss: () => void;
+  /** Videos pre-selected via the "Book" button on a clip. */
+  initialClipIds?: readonly string[];
 };
 
-export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: UseWizardArgs) {
+export function useInstantLessonBookingWizard({ visible, trainer, onDismiss, initialClipIds }: UseWizardArgs) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { startBooking, restoreBooking } = useInstantLesson();
@@ -139,7 +141,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss }: U
   const requiresPayment = trainerHourlyRate > 0 && expectedPrice > 0;
 
   const { selectedClipIds, clipsQuery, flatClips, selectedClips, toggleClip, resetClips } =
-    useBookingClips(visible);
+    useBookingClips(visible, initialClipIds);
 
   const {
     couponCode,

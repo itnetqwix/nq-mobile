@@ -11,12 +11,14 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Avatar, EmptyState, GamePlanCardSkeleton, ImageWithSkeleton, Pill } from "../../../components/ui";
+import { Avatar, EmptyState, GamePlanCardSkeleton, ImageWithSkeleton, ListRow, Pill, Sheet } from "../../../components/ui";
 import { MediaLoadingOverlay } from "../../../components/media";
 import { radii, space, typography, useThemeColors } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { isLikelyPdf } from "../../../lib/clipMediaUrl";
 import { postReportsGetAll, fetchStorageInfo } from "../../home/api/homeApi";
+import { PlanNudgeCard } from "../../plans/components/PlanNudgeCard";
+import { PlanSummaryCard } from "../../plans/components/PlanSummaryCard";
 import { LockerListShell } from "../components/locker/LockerListShell";
 import { LockerBrandFooter } from "../components/locker/LockerBrandFooter";
 import { LockerRegionLabel } from "../components/locker/LockerRegionLabel";
@@ -48,6 +50,7 @@ import {
 } from "../../../lib/sessions/sessionContract";
 
 type PlanFilter = "all" | "draft" | "published" | "pending";
+type SortKey = "newest" | "oldest" | "name" | "longest" | "partner";
 
 import { SessionRecordingTake, formatReportDate, KindType, getKindMeta, formatLessonDate, formatRelativeUpdated, isRecentlyUpdated, SessionPlanMeta, visibleTake, visibleTakes, hasSessionRecording, isPdfPlanItem, recordingDurationLabel } from "../lib/gamePlanItems";
 import { PLAN_HERO_HEIGHT, useStyles } from "./gamePlansStyles";
@@ -77,6 +80,8 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [planFilter, setPlanFilter] = useState<PlanFilter>("all");
+  const [sortKey, setSortKey] = useState<SortKey>("newest");
+  const [sortOpen, setSortOpen] = useState(false);
   const [canPasswordShare, setCanPasswordShare] = useState(false);
   const debouncedSearch = useDebouncedValue(searchQuery, SEARCH_LOCAL_DEBOUNCE_MS);
 
@@ -200,6 +205,26 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     reportsQ.data?.pages?.[0]?.pagination?.total ??
     reportSections.reduce((n, s) => n + s.data.length, 0);
 
+  /** "Lesson with Sarah" — says who the recording is with instead of one generic name for every card. */
+  const recordingTitleFor = (
+    item: Record<string, unknown>,
+    take?: SessionRecordingTake | null
+  ): string => {
+    const person = (isTrainer ? item.trainee : item.trainer) as
+      | { fullname?: string; fullName?: string }
+      | undefined;
+    const partner = String(person?.fullname ?? person?.fullName ?? "").trim();
+    const session = item.session as SessionPlanMeta | undefined;
+    const base = partner
+      ? t("sessionRecordings.lessonWith", { defaultValue: "Lesson with {{name}}", name: partner })
+      : session?.is_instant
+        ? t("gamePlans.instantLesson", { defaultValue: "Instant lesson" })
+        : t("gamePlans.scheduledLesson", { defaultValue: "Scheduled lesson" });
+    return take?.is_share_alias
+      ? `${base} · ${t("sessionRecordings.sharedOriginal", { defaultValue: "Shared original" })}`
+      : base;
+  };
+
   const openRecordingWithPassword = async (
     sessionId: string,
     item: Record<string, unknown>,
@@ -216,10 +241,9 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         ...(takeId ? { takeId } : {}),
       }
     );
-    const takeTag = take ? recordingTakeLabel(take) : null;
     setViewer({
       uri: playback.url,
-      title: takeTag ? `${title} · ${takeTag}` : title,
+      title,
       mode: "video",
       planId: String(item._id ?? "").trim() || undefined,
       recordingSessionId: sessionId,
@@ -237,15 +261,15 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
   ) => {
     const reportData = (item.reportData as { imageUrl?: string; title?: string }[] | undefined)?.[0];
     const img = reportData?.imageUrl;
-    const title =
-      mode === "recordings"
-        ? t("sessionRecordings.cardTitle", { defaultValue: "Session recording" })
-        : reportData?.title ??
-          String(item.title ?? t("gamePlans.planDefault", { defaultValue: "Game Plan" }));
     const session = item.session as SessionPlanMeta | undefined;
     const pdfName = session?.report;
     const sessionId = String(session?._id ?? item.sessions ?? item.session_id ?? "").trim();
     const take = takeOverride ?? visibleTake(item, myId);
+    const title =
+      mode === "recordings"
+        ? recordingTitleFor(item, take)
+        : reportData?.title ??
+          String(item.title ?? t("gamePlans.planDefault", { defaultValue: "Game Plan" }));
 
     if (mode === "recordings") {
       if (take && take.status !== "ready") {
@@ -547,15 +571,75 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     };
   }, [flatPlans]);
 
+  const sortOptions: SortKey[] =
+    mode === "recordings"
+      ? ["newest", "oldest", "longest", "partner"]
+      : ["newest", "oldest", "name", "partner"];
+  const sortLabel = (k: SortKey) =>
+    ({
+      newest: t("gamePlans.sortNewest", { defaultValue: "Newest first" }),
+      oldest: t("gamePlans.sortOldest", { defaultValue: "Oldest first" }),
+      name: t("gamePlans.sortName", { defaultValue: "Title A–Z" }),
+      longest: t("gamePlans.sortLongest", { defaultValue: "Longest first" }),
+      partner: t("gamePlans.sortPartner", { defaultValue: "Name A–Z" }),
+    })[k];
+  /** Date sorts keep the day headings; every other sort is one flat list. */
+  const dateSort = sortKey === "newest" || sortKey === "oldest";
+
+  const sortedPlans = useMemo(() => {
+    const when = (item: Record<string, unknown>) => {
+      const raw = (item.session as SessionPlanMeta | undefined)?.start_time ?? item.updatedAt;
+      const ms = raw ? new Date(String(raw)).getTime() : 0;
+      return Number.isFinite(ms) ? ms : 0;
+    };
+    const partner = (item: Record<string, unknown>) => {
+      const person = (isTrainer ? item.trainee : item.trainer) as
+        | { fullname?: string; fullName?: string }
+        | undefined;
+      return String(person?.fullname ?? person?.fullName ?? "").toLowerCase();
+    };
+    const secs = (item: Record<string, unknown>, take: SessionRecordingTake | null) => {
+      const s2 = item.session as SessionPlanMeta | undefined;
+      const fromTake = Number(take?.duration_seconds ?? 0);
+      if (fromTake > 0) return fromTake;
+      return (Number(s2?.duration_minutes ?? 0) + Number(s2?.total_extended_minutes ?? 0)) * 60;
+    };
+    const titleOf = (item: Record<string, unknown>) =>
+      String(
+        (item.reportData as { title?: string }[] | undefined)?.[0]?.title ?? item.title ?? ""
+      ).toLowerCase();
+    const list = [...filteredPlans];
+    switch (sortKey) {
+      case "oldest":
+        return list.sort((a, b) => when(a.item) - when(b.item));
+      case "name":
+        return list.sort(
+          (a, b) => titleOf(a.item).localeCompare(titleOf(b.item)) || when(b.item) - when(a.item)
+        );
+      case "partner":
+        return list.sort(
+          (a, b) => partner(a.item).localeCompare(partner(b.item)) || when(b.item) - when(a.item)
+        );
+      case "longest":
+        return list.sort((a, b) => secs(b.item, b.take) - secs(a.item, a.take));
+      default:
+        return list;
+    }
+  }, [filteredPlans, sortKey, isTrainer]);
+
   const groupedPlans = useMemo(() => {
     const groups: { date: string; items: typeof filteredPlans }[] = [];
-    for (const row of filteredPlans) {
+    if (!dateSort) {
+      return sortedPlans.length ? [{ date: sortLabel(sortKey), items: sortedPlans }] : groups;
+    }
+    for (const row of sortedPlans) {
       const last = groups[groups.length - 1];
       if (last && last.date === row.sectionDate) last.items.push(row);
       else groups.push({ date: row.sectionDate, items: [row] });
     }
     return groups;
-  }, [filteredPlans]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sortLabel only reads t
+  }, [sortedPlans, dateSort, sortKey]);
 
   const isFiltering =
     debouncedSearch.trim().length > 0 || (isTrainer && planFilter !== "all");
@@ -619,6 +703,8 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
           </View>
         }
       >
+        {mode === "recordings" ? <PlanSummaryCard compact /> : null}
+        {mode === "recordings" ? <PlanNudgeCard surface="locker" hideMeter /> : null}
         {reportSections.length === 0 ? (
           <EmptyState
             icon={mode === "recordings" ? "videocam-outline" : "document-text-outline"}
@@ -642,7 +728,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
           <>
             <View style={styles.listHeader}>
               <Icon name="folder-open-outline" size={18} color={c.brandNavy} />
-              <Text style={styles.listHeaderText}>
+              <Text style={[styles.listHeaderText, { flex: 1 }]} numberOfLines={1}>
                 {isFiltering && filteredPlans.length !== totalPlans
                   ? mode === "recordings"
                     ? t("sessionRecordings.totalFiltered", {
@@ -665,6 +751,24 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                       count: filteredPlans.length,
                     })}
               </Text>
+              <Pressable
+                onPress={() => setSortOpen(true)}
+                style={({ pressed }) => [
+                  styles.sortPill,
+                  { borderColor: c.border, backgroundColor: c.surfaceElevated },
+                  pressed && { opacity: 0.85 },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={t("gamePlans.sortA11y", {
+                  defaultValue: "Sort by, currently {{label}}",
+                  label: sortLabel(sortKey),
+                })}
+              >
+                <Icon name="filter-outline" size={16} color={c.brandNavy} />
+                <Text style={[styles.sortPillText, { color: c.brandNavy }]} numberOfLines={1}>
+                  {sortLabel(sortKey)}
+                </Text>
+              </Pressable>
             </View>
 
             <View
@@ -749,7 +853,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
             ) : (
               <View style={styles.planList}>
                 {groupedPlans.map((group, groupIndex) => (
-                  <View key={`${group.date}-${groupIndex}`}>
+                  <View key={`${group.date}-${groupIndex}`} style={styles.planGroup}>
                     <LockerRegionLabel
                       variant="part"
                       label={group.date}
@@ -763,7 +867,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                   const takeTag = mode === "recordings" && take ? recordingTakeLabel(take) : null;
                   const title =
                     mode === "recordings"
-                      ? `${t("sessionRecordings.cardTitle", { defaultValue: "Session recording" })}${takeTag ? ` · ${takeTag}` : ""}`
+                      ? recordingTitleFor(item, take)
                       : reportData?.title ?? String(item.title ?? t("gamePlans.planDefault", { defaultValue: "Game Plan" }));
                   const pdfPending = session?.game_plan_pdf_status === "pending";
                   const isDraft = item.publish_status === "draft";
@@ -996,7 +1100,11 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                             size="xs"
                           />
                           <View style={styles.peopleMeta}>
-                            {isTrainer ? (
+                            {mode === "recordings" ? (
+                              <Text style={styles.peopleText} numberOfLines={1}>
+                                {lessonDate ?? sectionDate}
+                              </Text>
+                            ) : isTrainer ? (
                               traineeLabel ? (
                                 <Text style={styles.peopleText} numberOfLines={1}>
                                   {t("gamePlans.withTrainee", {
@@ -1013,7 +1121,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                                 })}
                               </Text>
                             ) : null}
-                            {lessonDate || sectionDate ? (
+                            {mode !== "recordings" && (lessonDate || sectionDate) ? (
                               <Text style={styles.peopleDate} numberOfLines={1}>
                                 {lessonDate ?? sectionDate}
                               </Text>
@@ -1028,7 +1136,14 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                               ? t("gamePlans.instantLesson", { defaultValue: "Instant lesson" })
                               : t("gamePlans.scheduledLesson", { defaultValue: "Scheduled lesson" });
                             return (
-                              <View style={styles.chipRow}>
+                              <View
+                                style={[
+                                  styles.chipRow,
+                                  showOwnerShareActions && {
+                                    paddingRight: take?.public_share_url ? 136 : 88,
+                                  },
+                                ]}
+                              >
                                 {isRecordingProcessing ? (
                                   <Pill
                                     label={t("sessionRecordings.processingShort", {
@@ -1083,53 +1198,46 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
                       </View>
                       </Pressable>
                       {showOwnerShareActions ? (
-                        <View style={styles.recordingShareFooter}>
-                          <View style={styles.shareRow}>
+                        <View style={styles.shareCorner} pointerEvents="box-none">
+                          <Pressable
+                            onPress={() => shareRecording(item, take)}
+                            hitSlop={6}
+                            style={({ pressed }) => [styles.shareIconBtn, pressed && { opacity: 0.8 }]}
+                            accessibilityRole="button"
+                            accessibilityLabel={t("sessionRecordings.shareWithPartner", {
+                              defaultValue: "Share with lesson partner",
+                            })}
+                          >
+                            <Icon name="people-outline" size={20} color={c.brand} />
+                          </Pressable>
+                          <Pressable
+                            onPress={() => sharePublicLink(sessionId, take)}
+                            hitSlop={6}
+                            style={({ pressed }) => [styles.shareIconBtn, pressed && { opacity: 0.8 }]}
+                            accessibilityRole="button"
+                            accessibilityLabel={t("sessionRecordings.publicLinkA11y", {
+                              defaultValue: "Share a public link anyone can watch",
+                            })}
+                          >
+                            <Icon name="link-outline" size={20} color={c.brand} />
+                          </Pressable>
+                          {take?.public_share_url ? (
                             <Pressable
-                              onPress={() => shareRecording(item, take)}
-                              hitSlop={8}
-                              style={styles.shareLink}
+                              onPress={() => revokePublicLink(sessionId, take)}
+                              hitSlop={6}
+                              style={({ pressed }) => [
+                                styles.shareIconBtn,
+                                styles.shareIconBtnOn,
+                                pressed && { opacity: 0.8 },
+                              ]}
                               accessibilityRole="button"
-                              accessibilityLabel="Share with lesson partner"
-                            >
-                              <Icon name="people-outline" size={13} color={c.brand} />
-                              <Text style={styles.shareLinkText}>
-                                {t("sessionRecordings.shareWithPartner", {
-                                  defaultValue: "Share with lesson partner",
-                                })}
-                              </Text>
-                            </Pressable>
-                            <Pressable
-                              onPress={() => sharePublicLink(sessionId, take)}
-                              hitSlop={8}
-                              style={styles.shareLink}
-                              accessibilityRole="button"
-                              accessibilityLabel={t("sessionRecordings.publicLinkA11y", {
-                                defaultValue: "Share a public link anyone can watch",
+                              accessibilityLabel={t("sessionRecordings.publicLinkRevokeTitle", {
+                                defaultValue: "Turn off public link?",
                               })}
                             >
-                              <Icon name="link-outline" size={13} color={c.brand} />
-                              <Text style={styles.shareLinkText}>
-                                {t("sessionRecordings.shareLink", { defaultValue: "Share link" })}
-                              </Text>
+                              <Icon name="close-circle-outline" size={20} color={c.danger} />
                             </Pressable>
-                            {take?.public_share_url ? (
-                              <Pressable
-                                onPress={() => revokePublicLink(sessionId, take)}
-                                hitSlop={8}
-                                style={styles.shareLink}
-                                accessibilityRole="button"
-                                accessibilityLabel={t("sessionRecordings.publicLinkRevokeTitle", {
-                                  defaultValue: "Turn off public link?",
-                                })}
-                              >
-                                <Icon name="close-circle-outline" size={13} color={c.textMuted} />
-                                <Text style={[styles.shareLinkText, { color: c.textMuted }]}>
-                                  {t("sessionRecordings.linkOn", { defaultValue: "Link on · Turn off" })}
-                                </Text>
-                              </Pressable>
-                            ) : null}
-                          </View>
+                          ) : null}
                         </View>
                       ) : null}
                     </View>
@@ -1142,6 +1250,27 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
           </>
         )}
       </LockerListShell>
+
+      <Sheet
+        visible={sortOpen}
+        onClose={() => setSortOpen(false)}
+        title={t("gamePlans.sortTitle", { defaultValue: "Sort by" })}
+      >
+        {sortOptions.map((k) => (
+          <ListRow
+            key={k}
+            title={sortLabel(k)}
+            hideChevron
+            rightAdornment={
+              sortKey === k ? <Icon name="checkmark" size={20} color={c.brandNavy} /> : undefined
+            }
+            onPress={() => {
+              setSortKey(k);
+              setSortOpen(false);
+            }}
+          />
+        ))}
+      </Sheet>
 
       {editPlan ? (
         <SessionGamePlanModal

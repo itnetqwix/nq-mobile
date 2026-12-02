@@ -52,12 +52,12 @@ export function ListRow({
       row: {
         flexDirection: "row",
         alignItems: "center",
-        minHeight: compact ? 40 : layout.minTapTarget,
+        minHeight: compact ? 56 : layout.minTapTarget,
         paddingHorizontal: space.md,
-        paddingVertical: compact ? 6 : space.smd,
-        gap: compact ? space.sm : space.md,
+        paddingVertical: compact ? space.smd : space.smd,
+        gap: space.md,
       },
-      text: { flex: 1, gap: compact ? 0 : 2 },
+      text: { flex: 1, gap: 2 },
       right: { marginLeft: "auto", flexShrink: 0 },
     })
   );
@@ -72,7 +72,7 @@ export function ListRow({
       {icon ? (
         <IconTile
           name={icon}
-          size={compact ? "sm" : "md"}
+          size={compact ? "row" : "md"}
           fg={tint}
           bg={destructive ? c.dangerSubtle : (sectionTone?.bg ?? c.brandSubtle)}
         />
@@ -88,7 +88,7 @@ export function ListRow({
         {subtitle ? (
           <Text
             style={[subtitleStyle, { color: c.textMuted, flexShrink: 1 }]}
-            numberOfLines={compact ? 1 : 2}
+            numberOfLines={2}
             ellipsizeMode="tail"
           >
             {subtitle}
@@ -98,7 +98,7 @@ export function ListRow({
       {rightAdornment ? (
         <View style={styles.right}>{rightAdornment}</View>
       ) : onPress && !hideChevron ? (
-        <Icon name="chevron-forward" size={compact ? 14 : 16} color={c.textMuted} />
+        <Icon name="chevron-forward" size={compact ? 16 : 16} color={c.textMuted} />
       ) : null}
     </>
   );
@@ -115,10 +115,7 @@ export function ListRow({
         accessibilityLabel={accessibilityLabel ?? title}
         style={({ pressed }) => [
           styles.row,
-          pressed && {
-            backgroundColor: c.surface,
-            transform: [{ scale: 0.985 }],
-          },
+          pressed && { backgroundColor: c.surface },
         ]}
       >
         {content}

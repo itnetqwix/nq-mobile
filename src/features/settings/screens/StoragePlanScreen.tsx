@@ -18,6 +18,7 @@ import { PlanCard } from "../components/storage/PlanCard";
 import { PlanComparisonTable } from "../components/storage/PlanComparisonTable";
 import { PlanDetailsSheet } from "../components/storage/PlanDetailsSheet";
 import { StorageUsageCard } from "../components/storage/StorageUsageCard";
+import { ManagePlanCard } from "../components/storage/ManagePlanCard";
 
 function formatPeriod(value?: string | null): string | null {
   if (!value) return null;
@@ -122,6 +123,16 @@ export function StoragePlanScreen() {
             onUpdateCard={() => openShellSurface(navigation as any, { surfaceId: "wallet" })}
           />
         )}
+
+        <ManagePlanCard info={info} />
+
+        {!canBuy ? (
+          <AppText variant="bodySm" tone="muted" style={{ marginBottom: space.md }}>
+            {t("plans.summary.manageOnWeb", {
+              defaultValue: "To change your plan, sign in at netqwix.com.",
+            })}
+          </AppText>
+        ) : null}
 
         {/* iOS: usage only. No prices, plan cards, or purchase path (Guideline 3.1.1). */}
         {canBuy && allPlans.length > 0 ? (

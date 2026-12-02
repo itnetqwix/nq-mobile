@@ -24,7 +24,7 @@ export function NotificationsSection({ prefs, navigation, onLayout, enterIndex }
     <SettingsAccordion
       onLayout={onLayout}
       enterIndex={enterIndex}
-      tone="orange"
+      tone="blue"
       icon="notifications-outline"
       label={t("settings.notificationsHeader", { defaultValue: "Notifications" })}
     >

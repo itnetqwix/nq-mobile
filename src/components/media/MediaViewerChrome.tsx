@@ -9,6 +9,8 @@ type Props = {
   onClose: () => void;
   onOpenExternal?: () => void;
   rightSlot?: React.ReactNode;
+  /** Put the title on its own full-width row under the action icons. */
+  titleBelow?: boolean;
   style?: ViewStyle;
 };
 
@@ -19,12 +21,29 @@ export function MediaViewerChrome({
   onClose,
   onOpenExternal,
   rightSlot,
+  titleBelow,
   style,
 }: Props) {
   const styles = useStyles();
 
+  const titleBlock = (
+    <View style={titleBelow ? styles.titleBelow : styles.titleCol}>
+      {title ? (
+        <Text style={styles.title} numberOfLines={titleBelow ? 2 : 1}>
+          {title}
+        </Text>
+      ) : null}
+      {subtitle ? (
+        <Text style={styles.subtitle} numberOfLines={1}>
+          {subtitle}
+        </Text>
+      ) : null}
+    </View>
+  );
+
   return (
-    <View style={[styles.bar, style]}>
+    <View style={[titleBelow ? styles.barCol : null, style]}>
+    <View style={[styles.bar, titleBelow ? styles.barRow : null]}>
       <Pressable
         onPress={onClose}
         style={styles.iconBtn}
@@ -35,18 +54,7 @@ export function MediaViewerChrome({
         <Icon name="chevron-down" size={28} color={immersiveMediaColors.brandTextOn} />
       </Pressable>
 
-      <View style={styles.titleCol}>
-        {title ? (
-          <Text style={styles.title} numberOfLines={1}>
-            {title}
-          </Text>
-        ) : null}
-        {subtitle ? (
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
+      {titleBelow ? <View style={{ flex: 1 }} /> : titleBlock}
 
       {rightSlot ? (
         <View style={styles.rightSlot}>{rightSlot}</View>
@@ -65,6 +73,8 @@ export function MediaViewerChrome({
         <View style={styles.iconSpacer} />
       ) : null}
     </View>
+    {titleBelow ? titleBlock : null}
+    </View>
   );
 }
 
@@ -79,6 +89,9 @@ function useStyles() {
         paddingBottom: space.sm,
         backgroundColor: "rgba(0,0,0,0.92)",
       },
+      barCol: { backgroundColor: "rgba(0,0,0,0.92)" },
+      barRow: { paddingBottom: 0 },
+      titleBelow: { paddingHorizontal: space.md, paddingBottom: space.sm, paddingTop: 2 },
       titleCol: { flex: 1, minWidth: 0 },
       title: { ...typography.titleSm, color: immersiveMediaColors.brandTextOn },
       subtitle: { ...typography.caption, color: "rgba(255,255,255,0.72)", marginTop: 2 },

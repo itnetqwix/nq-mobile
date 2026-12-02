@@ -85,6 +85,8 @@ type Args = {
   /** Rebook: open on this start (ISO) and pre-pick it if still free. */
   preferredStartIso?: string | null;
   preferredDurationMinutes?: number | null;
+  /** Videos pre-selected via the "Book" button on a clip. */
+  initialClipIds?: readonly string[];
 };
 
 export function useScheduledBookingWizard({
@@ -94,6 +96,7 @@ export function useScheduledBookingWizard({
   onBooked,
   preferredStartIso,
   preferredDurationMinutes,
+  initialClipIds,
 }: Args) {
   const { user } = useAuth();
   const { t } = useAppTranslation();
@@ -414,7 +417,7 @@ export function useScheduledBookingWizard({
   );
 
   const { selectedClipIds, clipsQuery, flatClips, selectedClips, toggleClip, resetClips } =
-    useBookingClips(visible);
+    useBookingClips(visible, initialClipIds);
 
   const {
     couponCode,

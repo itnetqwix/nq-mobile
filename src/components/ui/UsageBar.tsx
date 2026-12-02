@@ -19,7 +19,8 @@ export function UsageBar({ pct, color, height = 10 }: Props) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    const target = Math.max(0, Math.min(100, pct));
+    // Any real usage gets a visible sliver so a small-but-nonzero bar never reads as "empty".
+    const target = pct > 0 ? Math.max(3, Math.min(100, pct)) : 0;
     progress.value = reduceMotion
       ? target
       : withTiming(target, { duration: durations.slow * 2, easing: Easing.out(Easing.cubic) });

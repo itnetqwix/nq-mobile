@@ -148,6 +148,21 @@ export async function reapplyAccount(): Promise<void> {
   await apiClient.post(API_ROUTES.clips.accountReapply, {});
 }
 
+export type LockerClipUpdate = {
+  title?: string;
+  category_id?: string;
+  subcategory_id?: string | null;
+};
+
+/** Owner edit of a personal clip: name and taxonomy (experts can't change the sport). */
+export async function updateLockerClip(
+  clipId: string,
+  payload: LockerClipUpdate
+): Promise<LockerClip> {
+  const res = await apiClient.put(API_ROUTES.clips.update(clipId), payload);
+  return extractData<LockerClip>(res);
+}
+
 export async function deleteLockerClip(clipId: string): Promise<void> {
   const res = await apiClient.delete(API_ROUTES.common.deleteClip(clipId));
   const body = res.data as {

@@ -134,7 +134,6 @@ type Args = {
   lessonTimerStatus: string;
   bothInLesson?: boolean;
   captureStageFrame?: (opts?: StageFrameCaptureOpts) => Promise<string | null>;
-  ensureMicOn?: () => void;
 };
 
 /** Safety-net sampler cadence while the native recorder owns the take. */
@@ -157,7 +156,6 @@ export function useInstantLessonRecording({
   lessonTimerStatus,
   bothInLesson = true,
   captureStageFrame,
-  ensureMicOn,
 }: Args) {
   const [localRecordingLive, setLocalRecordingLive] = useState(false);
   const [recordingUiState, setRecordingUiState] =
@@ -1032,7 +1030,6 @@ export function useInstantLessonRecording({
       const nowLive = !!payload.live;
       setPeerRecordingLive(nowLive);
       if (nowLive) {
-        ensureMicOn?.();
         // Show a neutral peer-recording notice to either role (not shown while also recording)
         if (!startedRef.current) {
           setTraineeNoticeOpen(true);
@@ -1064,16 +1061,7 @@ export function useInstantLessonRecording({
       socket.off(INSTANT_LESSON_SOCKET_EVENTS.SCREEN_CAPTURE_DETECTED, onScreenCapture);
       socket.off("disconnect", onDisconnect);
     };
-  }, [clearIntentionalCapture, ensureMicOn, myId, sessionId, shouldIgnoreOsCapture, socket]);
-
-  // Recording consent covers both voices. If either participant mutes after
-  // recording starts, restore the mic instead of producing a silent interval.
-  useEffect(() => {
-    if (!localRecordingLive && !peerRecordingLive) return;
-    ensureMicOn?.();
-    const timer = setInterval(() => ensureMicOn?.(), 2000);
-    return () => clearInterval(timer);
-  }, [ensureMicOn, localRecordingLive, peerRecordingLive]);
+  }, [clearIntentionalCapture, myId, sessionId, shouldIgnoreOsCapture, socket]);
 
   useEffect(() => {
     if (lessonTimerStatus === "ended" && startedRef.current) {
@@ -1201,7 +1189,6 @@ export function useInstantLessonRecording({
         }
         return false;
       }
-      ensureMicOn?.();
       const deviceClass = detectMobileDeviceClass();
       const screen = detectMobileScreenSize();
       const chosenLong =
@@ -1464,7 +1451,6 @@ export function useInstantLessonRecording({
       clearAutoRetryTimer,
       clearIntentionalCapture,
       emitRecording,
-      ensureMicOn,
       gate,
       lessonTimerStatus,
       recordBlockedMessage,

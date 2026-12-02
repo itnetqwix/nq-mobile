@@ -89,6 +89,10 @@ export function PointsActivityScreen({ navigation }: Props) {
       void qc.invalidateQueries({ queryKey: queryKeys.points.balance });
       void qc.invalidateQueries({ queryKey: queryKeys.points.ledger });
       void qc.invalidateQueries({ queryKey: queryKeys.wallet.balance });
+      if (data?.underReview) {
+        Alert.alert(t("points.redeemReviewTitle"), t("points.redeemReviewBody"));
+        return;
+      }
       Alert.alert(
         t("points.redeemSuccessTitle"),
         t("points.redeemSuccessBody", {

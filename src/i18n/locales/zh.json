@@ -1,10 +1,10 @@
 {
   "common": {
-    "cancel": "Cancel",
+    "cancel": "取消",
     "done": "Done",
     "close": "Close",
     "back": "返回",
-    "loading": "Loading…",
+    "loading": "加载中…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
     "error": "Error",
@@ -119,6 +119,8 @@
     "member": "Member"
   },
   "settings": {
+    "rateApp": "为 NetQwix 评分",
+    "rateAppHint": "喜欢吗？给我们评个分",
     "regionalTitle": "Region & language",
     "language": "App language",
     "timezone": "Timezone",
@@ -188,16 +190,16 @@
     "usage": "Storage used",
     "currentPlan": "Current plan: {{plan}}",
     "subscribe": "Subscribe",
-    "currentBadge": "Current plan",
+    "currentBadge": "当前方案",
     "upgradedTitle": "Plan updated",
     "upgradedBody": "Your storage plan is being activated. It may take a moment to reflect.",
-    "checkoutError": "Checkout failed",
-    "yearlySavings": "Save 10% with yearly billing",
-    "perMonth": "/mo",
-    "perYear": "/yr",
+    "checkoutError": "支付失败",
+    "yearlySavings": "按年付费立省 10%",
+    "perMonth": "/月",
+    "perYear": "/年",
     "interval": {
-      "monthly": "Monthly",
-      "yearly": "Yearly",
+      "monthly": "按月",
+      "yearly": "按年",
       "one_time": "One month"
     }
   },
@@ -233,8 +235,8 @@
     "permissionLibrary": "Allow access to your photo library to choose a video.",
     "previewErrorTitle": "Preview",
     "previewError": "Could not create a thumbnail for this video.",
-    "storageFullTitle": "Storage full",
-    "storageFullBody": "You have reached your storage limit. Upgrade your plan in Settings → Storage plan.",
+    "storageFullTitle": "存储空间已满",
+    "storageFullBody": "你已达到存储上限（视频和比赛方案共用你的方案空间）。请前往 设置 → 存储方案 升级。",
     "uploadedTitle": "Uploaded",
     "uploadedBody": "Your video has been uploaded and AI is auto-tagging it for better searchability.",
     "uploadFailedTitle": "Upload failed",
@@ -250,7 +252,9 @@
       "uploadA11y": "打开视频上传",
       "gamePlansA11y": "打开战术方案",
       "recordingsA11y": "打开课程录制"
-    }
+    },
+    "clipTooLargeTitle": "文件过大",
+    "clipTooLargeBody": "每个视频最大 {{max}}。请选择更短或分辨率更低的视频。"
   },
   "chats": {
     "archived": "Archived",
@@ -1159,6 +1163,12 @@
     "dismissA11y": "Dismiss",
     "coachFallback": "your expert"
   },
+  "storeReview": {
+    "title": "很高兴你喜欢！愿意给 NetQwix 评分吗？",
+    "later": "以后再说",
+    "rate": "去评分",
+    "lowRatingCta": "告诉我们哪里出了问题"
+  },
   "postSessionRating": {
     "title": "Rate your lesson",
     "body": "How was your session with {{name}}? It only takes a moment.",
@@ -1391,5 +1401,162 @@
       "admin_adjustment": "客服调整"
     },
     "unavailable": "积分功能暂时不可用。"
+  },
+  "plans": {
+    "upsell": {
+      "addsStorage": "比当前方案多 {{gb}} GB",
+      "ctaPlan": "查看 {{plan}}",
+      "keepPlan": "保留我的方案",
+      "recordingsLockedA11y": "录制功能仅限付费方案。打开方案选项",
+      "recording": {
+        "title": "想要保存这节课的录像吗？",
+        "body": "使用 Plus，每节课都会保存到你的存储空间，随时可以回看。",
+        "cta": "查看 Plus"
+      },
+      "endingSoon": {
+        "title": "你的 {{plan}} 方案即将到期",
+        "body": "将于 {{date}} 到期。继续使用即可保留你的空间和课程录像。"
+      },
+      "winBack": {
+        "title": "你的存储方案已到期",
+        "body": "随时回来，即可找回额外空间和课程录像。"
+      },
+      "reason": {
+        "nextTier": {
+          "title": "留出成长空间",
+          "body": "你的存储空间快满了。更大的方案能让新的课程和视频更安全。"
+        },
+        "endingSoon": {
+          "title": "保留你的方案",
+          "body": "你的方案即将到期。继续使用即可保留空间和录像。"
+        },
+        "winBack": {
+          "title": "欢迎回来",
+          "body": "选择一个方案，找回额外空间和课程录像。"
+        }
+      }
+    },
+    "yourLocker": "你的存储空间",
+    "popular": "热门",
+    "payWithWallet": "使用钱包余额支付",
+    "cancelAnytime": "随时可取消。你的视频始终属于你。",
+    "whatYouGet": "{{plan}} 包含的内容",
+    "reason": {
+      "default": {
+        "title": "给你的存储空间更多余量",
+        "body": "选择适合你录制和保存量的方案。"
+      },
+      "storageFull": {
+        "title": "别让存储空间被占满",
+        "body": "空间更大，课程和视频就能一直保存。"
+      },
+      "uploadBlocked": {
+        "title": "这个视频需要更多空间",
+        "body": "增加存储空间后，上传即可顺利完成。"
+      },
+      "recording": {
+        "title": "录制你的课程",
+        "body": "把直播课保存到存储空间，随时回看。"
+      },
+      "pastDue": {
+        "title": "更新你的付款方式",
+        "body": "修正你的银行卡即可保留方案。目前你仍可继续使用。"
+      }
+    },
+    "nudge": {
+      "dismiss": "关闭",
+      "cta": "查看选项",
+      "fixPayment": "更新付款方式",
+      "soft": {
+        "title": "你的存储空间快满了",
+        "body": "你已用掉大部分空间。需要时可以轻松扩容。"
+      },
+      "strong": {
+        "title": "存储空间几乎已满",
+        "body": "新的视频和录像可能很快放不下了。"
+      },
+      "blocked": {
+        "title": "空间不足，无法上传此视频",
+        "body": "请清理一些空间或增加存储空间后再上传。"
+      },
+      "pastDue": {
+        "title": "付款未成功",
+        "body": "更新你的银行卡以保留存储方案。"
+      }
+    },
+    "summary": {
+      "a11y": "你的存储方案和用量",
+      "upgrade": "获取更多空间",
+      "manage": "管理"
+    },
+    "success": {
+      "title": "一切就绪",
+      "body": "你的存储空间现在可容纳 {{gb}} GB。各处显示可能需要片刻。",
+      "done": "完成"
+    },
+    "autopay": {
+      "label": "自动续订",
+      "renewsOn": "{{date}} 续订",
+      "renewsOnAmount": "{{date}} 续订 · {{amount}}",
+      "endsOn": "{{date}} 到期",
+      "fromWallet": "从你的钱包支付",
+      "toCard": "从你的银行卡扣款",
+      "turnOnTitle": "开启自动续订？",
+      "turnOnBodyWallet": "我们会在 {{date}} 从你的钱包扣除 {{amount}} 来续订 {{plan}}。如果余额不足，我们会提前通知你。你可以随时关闭。",
+      "turnOffTitle": "关闭自动续订？",
+      "turnOffBody": "你可以使用 {{plan}} 至 {{date}}。之后将转为 Free。",
+      "turnOn": "开启",
+      "turnOff": "关闭",
+      "keepOn": "保持开启",
+      "pinTitle": "请确认以开启自动续订",
+      "error": "无法更新自动续订",
+      "a11y": "自动续订"
+    },
+    "renew": {
+      "cta": "续订",
+      "resume": "恢复方案",
+      "adds": "在 {{date}} 之后增加 {{days}} 天。",
+      "cardStartsToday": "使用银行卡支付将从今天开始新的周期。"
+    },
+    "continue": {
+      "later": "稍后提醒我",
+      "gotIt": "知道了",
+      "keepPlan": "保留我的方案",
+      "renew": "立即续订",
+      "updatePayment": "更新付款方式",
+      "choosePlan": "选择方案",
+      "manage": "管理自动续订",
+      "autopayToggle": "自动续订",
+      "paymentFailed": {
+        "title": "付款未成功",
+        "body": "请更新你的银行卡以保留 {{plan}}。你可以继续使用至 {{date}}。"
+      },
+      "autopayFailed": {
+        "title": "我们未能续订你的方案",
+        "body": "你的钱包余额不足以支付 {{plan}}。请在 {{date}} 之前充值或用其他方式续订。"
+      },
+      "ending": {
+        "title": "你的 {{plan}} 方案将于 {{date}} 到期",
+        "body": "它不会自动续订。继续使用即可保留你的空间和课程录像。"
+      },
+      "renewsSoon": {
+        "title": "{{plan}} 将于 {{date}} 续订",
+        "body": "无需操作。它会自动续订，你可以随时关闭自动续订。"
+      },
+      "ended": {
+        "title": "你的 {{plan}} 方案已到期",
+        "body": "你的视频是安全的。选择一个方案，找回你的空间和课程录像。"
+      },
+      "info": {
+        "paymentFailed": "你的 {{plan}} 方案付款出现问题。请登录 netqwix.com 查看。",
+        "autopayFailed": "你的 {{plan}} 方案未能续订。请登录 netqwix.com 查看。",
+        "ending": "你的 {{plan}} 方案将于 {{date}} 到期。请登录 netqwix.com 进行管理。",
+        "ended": "你的 {{plan}} 方案已到期。你的视频是安全的。"
+      }
+    },
+    "clipTooLarge": {
+      "upgradeBody": "{{plan}} 支持最大 {{next}} 的视频。",
+      "cta": "查看选项"
+    }
   }
 }

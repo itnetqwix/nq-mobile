@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { canPurchaseLockerPlans } from "../../../../config/storePolicy";
+import { track } from "../../../../lib/analytics";
 import { fetchStorageInfo } from "../../../home/api/homeApi";
+import { usePlanSheet } from "../../../plans/PlanSheetContext";
 import {
   layout,
   radii,
@@ -24,11 +27,20 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
   const styles = useStyles();
   const { t } = useAppTranslation();
   const [allowSessionRecording, setAllowSessionRecording] = useState(true);
+  /** Only an explicit `false` from the server locks the chip; unknown must never look like "upgrade". */
+  const [recordingLocked, setRecordingLocked] = useState(false);
+  const { openPlans } = usePlanSheet();
 
   useEffect(() => {
     void fetchStorageInfo()
-      .then((info) => setAllowSessionRecording(info.recordingEnabled === true))
-      .catch(() => setAllowSessionRecording(true));
+      .then((info) => {
+        setAllowSessionRecording(info.recordingEnabled === true);
+        setRecordingLocked(info.recordingEnabled === false);
+      })
+      .catch(() => {
+        setAllowSessionRecording(true);
+        setRecordingLocked(false);
+      });
   }, [accountType]);
 
   const actions: Array<{
@@ -72,7 +84,26 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
             onPress: () => onOpenSurface("sessionRecordings"),
           },
         ]
-      : []),
+      : // Free plan: show Recordings locked so the feature is discoverable. Never on iOS (no plan sales).
+        recordingLocked && canPurchaseLockerPlans()
+        ? [
+            {
+              id: "recordings",
+              tour: "locker.recordings",
+              icon: "lock-closed-outline" as IconName,
+              label: t("locker.chips.recordings", { defaultValue: "Recordings" }),
+              a11y: t("plans.upsell.recordingsLockedA11y", {
+                defaultValue: "Recordings, available on paid plans. Opens plan options",
+              }),
+              onPress: () => {
+                track("plan_nudge_clicked", {
+                  props: { trigger: "recording", surface: "locked_chip", urgent: false, suggestedPlanId: "plus_5gb" },
+                });
+                openPlans("recording", "plus_5gb");
+              },
+            },
+          ]
+        : []),
   ];
 
   return (

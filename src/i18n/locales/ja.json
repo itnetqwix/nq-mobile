@@ -1,10 +1,10 @@
 {
   "common": {
-    "cancel": "Cancel",
+    "cancel": "キャンセル",
     "done": "Done",
     "close": "Close",
     "back": "戻る",
-    "loading": "Loading…",
+    "loading": "読み込み中…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
     "error": "Error",
@@ -119,6 +119,8 @@
     "member": "Member"
   },
   "settings": {
+    "rateApp": "NetQwixを評価",
+    "rateAppHint": "気に入っていただけましたか？評価をお願いします",
     "regionalTitle": "Region & language",
     "language": "App language",
     "timezone": "Timezone",
@@ -188,16 +190,16 @@
     "usage": "Storage used",
     "currentPlan": "Current plan: {{plan}}",
     "subscribe": "Subscribe",
-    "currentBadge": "Current plan",
+    "currentBadge": "現在のプラン",
     "upgradedTitle": "Plan updated",
     "upgradedBody": "Your storage plan is being activated. It may take a moment to reflect.",
-    "checkoutError": "Checkout failed",
-    "yearlySavings": "Save 10% with yearly billing",
-    "perMonth": "/mo",
-    "perYear": "/yr",
+    "checkoutError": "決済に失敗しました",
+    "yearlySavings": "年払いで10%お得",
+    "perMonth": "/月",
+    "perYear": "/年",
     "interval": {
-      "monthly": "Monthly",
-      "yearly": "Yearly",
+      "monthly": "月払い",
+      "yearly": "年払い",
       "one_time": "One month"
     }
   },
@@ -233,8 +235,8 @@
     "permissionLibrary": "Allow access to your photo library to choose a video.",
     "previewErrorTitle": "Preview",
     "previewError": "Could not create a thumbnail for this video.",
-    "storageFullTitle": "Storage full",
-    "storageFullBody": "You have reached your storage limit. Upgrade your plan in Settings → Storage plan.",
+    "storageFullTitle": "容量がいっぱいです",
+    "storageFullBody": "容量の上限に達しました(動画とゲームプランは同じプランの容量を共有します)。設定 → ストレージプランからアップグレードしてください。",
     "uploadedTitle": "Uploaded",
     "uploadedBody": "Your video has been uploaded and AI is auto-tagging it for better searchability.",
     "uploadFailedTitle": "Upload failed",
@@ -250,7 +252,9 @@
       "uploadA11y": "動画アップロードを開く",
       "gamePlansA11y": "ゲームプランを開く",
       "recordingsA11y": "セッション録画を開く"
-    }
+    },
+    "clipTooLargeTitle": "ファイルが大きすぎます",
+    "clipTooLargeBody": "動画は1本あたり最大{{max}}までです。もっと短い動画、または解像度の低い動画を選んでください。"
   },
   "chats": {
     "archived": "Archived",
@@ -1159,6 +1163,12 @@
     "dismissA11y": "Dismiss",
     "coachFallback": "your expert"
   },
+  "storeReview": {
+    "title": "ご満足いただけて何よりです！NetQwixを評価していただけますか？",
+    "later": "今はしない",
+    "rate": "評価する",
+    "lowRatingCta": "問題点を教えてください"
+  },
   "postSessionRating": {
     "title": "Rate your lesson",
     "body": "How was your session with {{name}}? It only takes a moment.",
@@ -1391,5 +1401,162 @@
       "admin_adjustment": "サポートによる調整"
     },
     "unavailable": "現在ポイントはご利用いただけません。"
+  },
+  "plans": {
+    "upsell": {
+      "addsStorage": "現在のプランより{{gb}} GB多く使えます",
+      "ctaPlan": "{{plan}}を見る",
+      "keepPlan": "プランを継続する",
+      "recordingsLockedA11y": "録画は有料プランで利用できます。プランの選択肢を開きます",
+      "recording": {
+        "title": "このレッスンを録画しませんか?",
+        "body": "Plusなら、すべてのレッスンがロッカーに保存され、いつでも見返せます。",
+        "cta": "Plusを見る"
+      },
+      "endingSoon": {
+        "title": "{{plan}}プランがまもなく終了します",
+        "body": "{{date}}に終了します。容量とレッスンの録画を保つには、継続してください。"
+      },
+      "winBack": {
+        "title": "ロッカーのプランが終了しました",
+        "body": "いつでも戻って、追加の容量とレッスンの録画を取り戻せます。"
+      },
+      "reason": {
+        "nextTier": {
+          "title": "もっと余裕を",
+          "body": "ロッカーがいっぱいになってきました。大きいプランなら、新しいレッスンやクリップも安心です。"
+        },
+        "endingSoon": {
+          "title": "プランを継続しましょう",
+          "body": "プランが終了予定です。容量と録画を保つには、継続してください。"
+        },
+        "winBack": {
+          "title": "おかえりなさい",
+          "body": "プランを選んで、追加の容量とレッスンの録画を取り戻しましょう。"
+        }
+      }
+    },
+    "yourLocker": "あなたのロッカー",
+    "popular": "人気",
+    "payWithWallet": "ウォレット残高で支払う",
+    "cancelAnytime": "いつでも解約できます。クリップは常にあなたのものです。",
+    "whatYouGet": "{{plan}}でできること",
+    "reason": {
+      "default": {
+        "title": "ロッカーにもっと余裕を",
+        "body": "録画や保存の量に合ったプランを選びましょう。"
+      },
+      "storageFull": {
+        "title": "ロッカーをいっぱいにしないために",
+        "body": "容量が増えれば、レッスンやクリップをそのまま保存できます。"
+      },
+      "uploadBlocked": {
+        "title": "このクリップには容量が必要です",
+        "body": "容量を追加すれば、すぐにアップロードできます。"
+      },
+      "recording": {
+        "title": "レッスンを録画しましょう",
+        "body": "ライブレッスンをロッカーに保存して、いつでも見返せます。"
+      },
+      "pastDue": {
+        "title": "お支払い情報を更新してください",
+        "body": "カードを修正してプランを継続しましょう。当面はそのままご利用いただけます。"
+      }
+    },
+    "nudge": {
+      "dismiss": "閉じる",
+      "cta": "選択肢を見る",
+      "fixPayment": "支払い方法を更新",
+      "soft": {
+        "title": "ロッカーがいっぱいになってきました",
+        "body": "容量の大半を使っています。必要なら、まだまだ増やせます。"
+      },
+      "strong": {
+        "title": "ロッカーがほぼ満杯です",
+        "body": "新しいクリップや録画が入らなくなるかもしれません。"
+      },
+      "blocked": {
+        "title": "このクリップの容量が足りません",
+        "body": "容量を空けるか追加して、アップロードしましょう。"
+      },
+      "pastDue": {
+        "title": "お支払いが完了しませんでした",
+        "body": "ロッカーのプランを続けるには、カードを更新してください。"
+      }
+    },
+    "summary": {
+      "a11y": "ロッカーのプランと容量",
+      "upgrade": "容量を増やす",
+      "manage": "管理"
+    },
+    "success": {
+      "title": "準備完了です",
+      "body": "ロッカーの容量は{{gb}} GBになりました。すべての画面に反映されるまで少し時間がかかることがあります。",
+      "done": "完了"
+    },
+    "autopay": {
+      "label": "自動更新",
+      "renewsOn": "{{date}}に更新",
+      "renewsOnAmount": "{{date}}に更新 · {{amount}}",
+      "endsOn": "{{date}}に終了",
+      "fromWallet": "ウォレットから支払い",
+      "toCard": "カードに請求",
+      "turnOnTitle": "自動更新をオンにしますか?",
+      "turnOnBodyWallet": "{{date}}に、ウォレットから{{amount}}で{{plan}}を更新します。残高が足りない場合は事前にお知らせします。いつでもオフにできます。",
+      "turnOffTitle": "自動更新をオフにしますか?",
+      "turnOffBody": "{{plan}}は{{date}}までご利用いただけます。その後はFreeに切り替わります。",
+      "turnOn": "オンにする",
+      "turnOff": "オフにする",
+      "keepOn": "オンのままにする",
+      "pinTitle": "自動更新をオンにするには確認してください",
+      "error": "自動更新を変更できませんでした",
+      "a11y": "自動更新"
+    },
+    "renew": {
+      "cta": "更新する",
+      "resume": "プランを再開",
+      "adds": "{{date}}の後に{{days}}日分が追加されます。",
+      "cardStartsToday": "カードで支払うと、今日から新しい期間が始まります。"
+    },
+    "continue": {
+      "later": "あとで知らせる",
+      "gotIt": "了解",
+      "keepPlan": "プランを継続する",
+      "renew": "今すぐ更新",
+      "updatePayment": "支払い方法を更新",
+      "choosePlan": "プランを選ぶ",
+      "manage": "自動更新を管理",
+      "autopayToggle": "自動で更新する",
+      "paymentFailed": {
+        "title": "お支払いが完了しませんでした",
+        "body": "{{plan}}を続けるには、カードを更新してください。{{date}}まではご利用いただけます。"
+      },
+      "autopayFailed": {
+        "title": "プランを更新できませんでした",
+        "body": "ウォレットの残高が{{plan}}に足りませんでした。{{date}}までに入金するか、別の方法で更新してください。"
+      },
+      "ending": {
+        "title": "{{plan}}プランは{{date}}に終了します",
+        "body": "自動では更新されません。容量とレッスンの録画を保つには、継続してください。"
+      },
+      "renewsSoon": {
+        "title": "{{plan}}は{{date}}に更新されます",
+        "body": "操作は不要です。自動で更新され、いつでも自動更新をオフにできます。"
+      },
+      "ended": {
+        "title": "{{plan}}プランは終了しました",
+        "body": "クリップは安全です。プランを選んで、容量とレッスンの録画を取り戻しましょう。"
+      },
+      "info": {
+        "paymentFailed": "{{plan}}プランのお支払いに問題があります。netqwix.comにサインインして確認してください。",
+        "autopayFailed": "{{plan}}プランを更新できませんでした。netqwix.comにサインインして確認してください。",
+        "ending": "{{plan}}プランは{{date}}に終了します。netqwix.comにサインインして管理してください。",
+        "ended": "{{plan}}プランは終了しました。クリップは安全です。"
+      }
+    },
+    "clipTooLarge": {
+      "upgradeBody": "{{plan}}なら{{next}}までの動画を扱えます。",
+      "cta": "選択肢を見る"
+    }
   }
 }

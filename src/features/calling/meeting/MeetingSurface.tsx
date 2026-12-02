@@ -242,7 +242,6 @@ export function MeetingSurface({
     setNetworkAdaptation,
     markPartnerCameraNetworkPaused,
     toggleCamera,
-    ensureMicOn,
     status,
     endCall,
     recoverConnection,
@@ -1061,7 +1060,6 @@ export function MeetingSurface({
     lessonTimerStatus: lessonTimer.status,
     bothInLesson: bothInLesson,
     captureStageFrame: captureRecordingFrame,
-    ensureMicOn,
   });
 
   useEffect(() => {

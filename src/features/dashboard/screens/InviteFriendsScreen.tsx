@@ -77,14 +77,9 @@ function buildReferralLink(
 
 function rewardSummaryPoints(preview: ReferralRewardPreviewPoints | undefined): string {
   if (!preview) return "";
-  const parts: string[] = [];
-  if (preview.referrerSignupPoints > 0) {
-    parts.push(`${preview.referrerSignupPoints} pts signup`);
-  }
-  if (preview.referrerFirstBookingPoints > 0) {
-    parts.push(`+${preview.referrerFirstBookingPoints} pts first lesson`);
-  }
-  return parts.join(" · ");
+  // Everything is paid together after the friend's first completed lesson.
+  const total = (preview.referrerSignupPoints || 0) + (preview.referrerFirstBookingPoints || 0);
+  return total > 0 ? `${total} pts` : "";
 }
 
 export function InviteFriendsScreen() {
@@ -370,12 +365,12 @@ export function InviteFriendsScreen() {
             </View>
             <Text style={[styles.heroTitle, { color: c.text }]}>
               {t("invites.heroTitle", {
-                defaultValue: "Refer experts and athletes, earn wallet credits",
+                defaultValue: "Refer experts and athletes, earn points",
               })}
             </Text>
             <Text style={[styles.heroSub, { color: c.textMuted }]}>
               {t("invites.heroSubtitle", {
-                defaultValue: "Invite anyone to join as an Enthusiast or expert. When they sign up and complete their first lesson, you earn cash credits in your NetQwix wallet.",
+                defaultValue: "Invite anyone to join as an Enthusiast or expert. When they complete their first lesson, you both earn points you can redeem in your NetQwix wallet.",
               })}
             </Text>
             {program?.referralCode ? (
@@ -430,12 +425,12 @@ export function InviteFriendsScreen() {
             </View>
             <Text style={[styles.rewardLine, { color: c.textMuted }]}>
               {t("invites.rewardYouEarnPoints", {
-                defaultValue: "You earn {{amount}} when they join",
+                defaultValue: "You earn {{amount}} after their first lesson",
                 amount: rewardSummaryPoints(activeRewardPreviewPoints) || "—",
               })}
               {activeRewardPreviewPoints && activeRewardPreviewPoints.refereeSignupPoints > 0
                 ? ` · ${t("invites.rewardTheyGetPoints", {
-                    defaultValue: "They get {{amount}} on signup",
+                    defaultValue: "They get {{amount}} after their first lesson",
                     amount: `${activeRewardPreviewPoints.refereeSignupPoints} pts`,
                   })}`
                 : ""}

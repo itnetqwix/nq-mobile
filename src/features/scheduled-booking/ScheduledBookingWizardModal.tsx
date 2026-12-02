@@ -42,6 +42,8 @@ type Props = {
   onBooked?: () => void;
   preferredStartIso?: string | null;
   preferredDurationMinutes?: number | null;
+  /** Videos pre-selected via the "Book" button on a clip (trainee can change them). */
+  initialClipIds?: readonly string[];
 };
 
 export function ScheduledBookingWizardModal({
@@ -51,6 +53,7 @@ export function ScheduledBookingWizardModal({
   onBooked,
   preferredStartIso,
   preferredDurationMinutes,
+  initialClipIds,
 }: Props) {
   const { t  } = useAppTranslation();
   const insets = useSafeAreaInsets();
@@ -64,6 +67,7 @@ export function ScheduledBookingWizardModal({
     onBooked,
     preferredStartIso,
     preferredDurationMinutes,
+    initialClipIds,
   });
 
   // Show hold countdown when < 120s remain so user knows to act quickly

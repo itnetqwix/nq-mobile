@@ -94,6 +94,16 @@ export function navigateToMyLocker(): boolean {
   return true;
 }
 
+/** Plan screen (Auto-renew, billing, usage). Used by plan reminders and the continue sheet. */
+export function navigateToStoragePlan(): boolean {
+  if (!navigationRef.isReady()) return false;
+  (navigationRef as any).navigate("Main", {
+    screen: "Tabs",
+    params: { screen: "Home", params: { screen: "StoragePlan" } },
+  });
+  return true;
+}
+
 /** Trainee: Book expert with a specific trainer pre-selected. */
 export function navigateToBookTrainer(
   trainerId: string,
@@ -111,6 +121,25 @@ export function navigateToBookTrainer(
           bookLessonTrainerId: trainerId,
           bookLessonPreferredStart: preferred?.startIso,
           bookLessonPreferredDuration: preferred?.durationMinutes,
+        },
+      },
+    },
+  });
+  return true;
+}
+
+/** Trainee: "Book" on a video → trainer listing with that video pre-selected. */
+export function navigateToBookWithClips(clipIds: string[]): boolean {
+  if (!navigationRef.isReady() || clipIds.length === 0) return false;
+  (navigationRef as any).navigate("Main", {
+    screen: "Tabs",
+    params: {
+      screen: "Home",
+      params: {
+        screen: "DashboardFeature",
+        params: {
+          featureId: "book-lesson",
+          bookLessonClipIds: clipIds,
         },
       },
     },

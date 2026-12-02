@@ -10,5 +10,21 @@ import { Platform } from "react-native";
  * `Platform.OS` per case.
  */
 export function canPurchaseLockerPlans(): boolean {
-  return Platform.OS !== "ios";
+  if (Platform.OS !== "ios") return true;
+  // Opt-in for TestFlight / dev builds only. Leave unset for App Store builds until
+  // Apple IAP (or an approved external-purchase entitlement) is in place.
+  return String(process.env.EXPO_PUBLIC_IOS_PLAN_PURCHASE ?? "").trim().toLowerCase() === "true";
+}
+
+/**
+ * Which billing rail sells Locker plans on this device. Today only Stripe exists, so this is
+ * `stripe` wherever `canPurchaseLockerPlans()` is true and `none` otherwise. It is the single
+ * seam for Google Play Billing / Apple IAP: adding a provider means returning it here and
+ * handling it in the checkout flow, not rewriting plan logic.
+ * See nq-backend-main/docs/STORE_BILLING_COMPLIANCE.md.
+ */
+export type PurchaseProvider = "stripe" | "none";
+
+export function purchaseProvider(): PurchaseProvider {
+  return canPurchaseLockerPlans() ? "stripe" : "none";
 }

@@ -88,6 +88,14 @@ type Props = {
   removeBusy?: boolean;
   removeAccessibilityLabel?: string;
   onShareExternal?: () => void;
+  /** Owner-only: opens the edit sheet (name, sport, subcategory). */
+  onEdit?: () => void;
+  /** Trainee: book a trainer using this video. Gets the clip id currently on screen. */
+  onBook?: (activeClipId?: string) => void;
+  bookLabel?: string;
+  /** Rendered inside the viewer's Modal so sheets can stack above it (iOS can't present a sibling Modal over this one). */
+  overlay?: React.ReactNode;
+  editAccessibilityLabel?: string;
   shareAccessibilityLabel?: string;
   onShareFriends?: () => void;
   shareFriendsAccessibilityLabel?: string;
@@ -157,6 +165,11 @@ export function LockerViewerModal({
   removeBusy,
   removeAccessibilityLabel,
   onShareExternal,
+  onEdit,
+  onBook,
+  bookLabel,
+  overlay,
+  editAccessibilityLabel,
   shareAccessibilityLabel,
   onShareFriends,
   shareFriendsAccessibilityLabel,
@@ -216,6 +229,7 @@ export function LockerViewerModal({
   const navTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handleChromeChange = useCallback(({ visible: shown, playing }: { visible: boolean; playing: boolean }) => {
     if (navTimer.current) clearTimeout(navTimer.current);
+    setTopHidden(playing && !shown);
     setNavVisible(true);
     if (playing && shown) {
       navTimer.current = setTimeout(() => setNavVisible(false), 1000);
@@ -226,6 +240,17 @@ export function LockerViewerModal({
   useEffect(() => () => {
     if (navTimer.current) clearTimeout(navTimer.current);
   }, []);
+  // Top bar + Book strip follow the player controls: they fade away while a video plays
+  // untouched and come back on tap, on pause, and whenever something needs attention.
+  const topFade = useRef(new Animated.Value(1)).current;
+  const [topHidden, setTopHidden] = useState(false);
+  useEffect(() => {
+    Animated.timing(topFade, {
+      toValue: topHidden ? 0 : 1,
+      duration: topHidden ? 260 : 160,
+      useNativeDriver: true,
+    }).start();
+  }, [topHidden, topFade]);
   const [mediaHeight, setMediaHeight] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -647,7 +672,12 @@ export function LockerViewerModal({
           },
         ]}
       >
+        <Animated.View
+          style={{ opacity: topFade }}
+          pointerEvents={topHidden && !error ? "none" : "auto"}
+        >
         <MediaViewerChrome
+          titleBelow
           title={currentTitle ?? t("locker.viewer.previewTitle")}
           subtitle={positionLabel ? `${positionLabel}${subtitle ? ` · ${subtitle}` : ""}` : subtitle}
           onClose={onClose}
@@ -686,6 +716,17 @@ export function LockerViewerModal({
                   ) : (
                     <Icon name="download-outline" size={22} color={c.brandTextOn} />
                   )}
+                </Pressable>
+              ) : null}
+              {onEdit ? (
+                <Pressable
+                  onPress={onEdit}
+                  style={styles.iconBtn}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={editAccessibilityLabel ?? "Edit video"}
+                >
+                  <Icon name="create-outline" size={22} color={c.brandTextOn} />
                 </Pressable>
               ) : null}
               {onShareFriends ? (
@@ -745,6 +786,21 @@ export function LockerViewerModal({
             </View>
           }
         />
+        {onBook && resolvedMode === "video" ? (
+          <Pressable
+            onPress={() => onBook(current?.clipId ?? clipId)}
+            style={({ pressed }) => [styles.bookStrip, pressed && { opacity: 0.9 }]}
+            accessibilityRole="button"
+            accessibilityLabel={bookLabel ?? "Book a lesson with this video"}
+          >
+            <Icon name="calendar-outline" size={18} color={c.brandNavy} />
+            <Text style={styles.bookStripText} numberOfLines={1}>
+              {bookLabel ?? "Book a lesson with this video"}
+            </Text>
+            <Icon name="chevron-forward" size={18} color={c.brandNavy} />
+          </Pressable>
+        ) : null}
+        </Animated.View>
 
         <View
           style={styles.mediaHost}
@@ -953,6 +1009,7 @@ export function LockerViewerModal({
           ) : null}
         </View>
       </Animated.View>
+      {overlay}
     </Modal>
   );
 }
@@ -961,6 +1018,18 @@ function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       root: { flex: 1, backgroundColor: palette.overlayVideo },
+      bookStrip: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        marginHorizontal: space.md,
+        marginBottom: space.sm,
+        minHeight: layout.minTapTarget,
+        paddingHorizontal: space.md,
+        borderRadius: radii.pill,
+        backgroundColor: palette.brandTextOn,
+      },
+      bookStripText: { ...typography.labelStrong, color: palette.brandNavy, flex: 1 },
       fill: { flex: 1, backgroundColor: palette.overlayVideo },
       mediaHost: {
         flex: 1,

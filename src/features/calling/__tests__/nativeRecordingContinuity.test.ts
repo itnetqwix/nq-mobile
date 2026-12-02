@@ -46,13 +46,11 @@ describe("native lesson recording audio continuity", () => {
     expect(recorder).not.toContain("missing audio track");
   });
 
-  it("restores the call mic while either participant is recording", () => {
+  it("keeps the recording socket disconnect handler", () => {
     const hook = fs.readFileSync(
       path.join(__dirname, "../useInstantLessonRecording.ts"),
       "utf8"
     );
-    expect(hook).toContain("if (!localRecordingLive && !peerRecordingLive) return");
-    expect(hook).toContain("setInterval(() => ensureMicOn?.(), 2000)");
     expect(hook).toContain('socket.on("disconnect", onDisconnect)');
   });
 });

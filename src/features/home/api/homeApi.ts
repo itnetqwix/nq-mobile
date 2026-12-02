@@ -840,6 +840,29 @@ export async function postLibraryClipsGrouped() {
   return postLibraryClipsNested();
 }
 
+/** Server-derived renewal setting; one concept for card and wallet plans. */
+export type StorageAutopay = {
+  enabled: boolean;
+  method: "card" | "wallet" | "none";
+  nextChargeAt: string | null;
+  amountCents: number | null;
+  /** The user may flip it (card = resume/cancel, wallet = opt-in). False for Free/admin/one-time. */
+  canToggle: boolean;
+};
+
+export type ContinuePromptKind = "payment_failed" | "autopay_failed" | "ending" | "renews_soon" | "ended";
+
+/** "Continue your plan" moment decided by the server; the app only decides when to show it. */
+export type StorageContinuePrompt = {
+  kind: ContinuePromptKind;
+  endsAt: string | null;
+  daysLeft: number | null;
+  autopay: boolean;
+  autopayMethod: StorageAutopay["method"];
+  /** Stable per billing period / failure streak: keys the once-a-day and per-period caps. */
+  periodKey: string;
+};
+
 export type StoragePlanInfo = {
   planId: string;
   planLabel: string;
@@ -848,6 +871,22 @@ export type StoragePlanInfo = {
   recordingMaxHeight?: number;
   quotaBytes: number;
   usedBytes: number;
+  /** Server-derived situation; render from this instead of re-deriving thresholds. */
+  state?: "ok" | "warning" | "critical" | "over_quota" | "past_due" | "canceling";
+  actions?: {
+    canUpgrade: boolean;
+    canCancel: boolean;
+    canResume: boolean;
+    uploadsBlocked: boolean;
+    canManageBilling?: boolean;
+  };
+  /** ISO end of the 7-day payment grace window; only set while `state` is past_due. */
+  graceEndsAt?: string | null;
+  autopay?: StorageAutopay;
+  continuePrompt?: StorageContinuePrompt | null;
+  /** When a paid plan lapsed to Free (period fields are cleared then). */
+  lapsedAt?: string | null;
+  lapsedPlan?: string | null;
   maxClipFileBytes?: number;
   entitlements?: Record<string, unknown>;
   /** Every trainer. Not tied to locker plan or toolsPack. */
@@ -886,6 +925,35 @@ export type StoragePlanInfo = {
 export async function fetchStorageInfo(): Promise<StoragePlanInfo> {
   const res = await apiClient.get(API_ROUTES.user.storage);
   return (res.data?.data ?? res.data?.result ?? res.data) as StoragePlanInfo;
+}
+
+/** Stop auto-renew at period end (plan stays until then, then reverts to Free). */
+export async function cancelStoragePlan(): Promise<{ ok: boolean; cancelAtPeriodEnd: boolean }> {
+  const res = await apiClient.post(API_ROUTES.user.storageCancel);
+  return (res.data?.data ?? res.data?.result ?? res.data) as { ok: boolean; cancelAtPeriodEnd: boolean };
+}
+
+export async function resumeStoragePlan(): Promise<{ ok: boolean; cancelAtPeriodEnd: boolean }> {
+  const res = await apiClient.post(API_ROUTES.user.storageResume);
+  return (res.data?.data ?? res.data?.result ?? res.data) as { ok: boolean; cancelAtPeriodEnd: boolean };
+}
+
+/** Turn auto-renew on/off. Wallet plans need a verified PIN session to turn it ON. */
+export async function setStorageAutopay(
+  enabled: boolean,
+  pinSessionToken?: string | null
+): Promise<{ ok: boolean; autopay: StorageAutopay }> {
+  const res = await apiClient.post(API_ROUTES.user.storageAutopay, {
+    enabled,
+    ...(pinSessionToken ? { pin_session_token: pinSessionToken } : {}),
+  });
+  return (res.data?.data ?? res.data?.result ?? res.data) as { ok: boolean; autopay: StorageAutopay };
+}
+
+/** Stripe Customer Portal URL (update card, invoices). */
+export async function createStoragePortalSession(): Promise<{ url: string }> {
+  const res = await apiClient.post(API_ROUTES.user.storagePortal);
+  return (res.data?.data ?? res.data?.result ?? res.data) as { url: string };
 }
 
 export async function createStorageCheckout(

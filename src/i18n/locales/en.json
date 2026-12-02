@@ -391,7 +391,7 @@
       }
     },
     "signOutAllSubtitle": "End every session, on every device, right now.",
-    "dangerZone": "Danger zone",
+    "dangerZone": "Pause or delete account",
     "deleteAccount": "Delete account",
     "deleteAccountSubtitle": "Permanently remove your data from NetQwix.",
     "deleteAccountWarn": "This cannot be undone. We'll close every active session, hide your profile, and scrub your personal info from NetQwix. Bookings and payment records are kept for legal compliance.",
@@ -420,6 +420,8 @@
     "securityHint": "Devices, app unlock, and wallet",
     "keepOtherDevices": "Keep me signed in on other devices",
     "keepOtherDevicesSubtitle": "Off = signing in here ends sessions on your other phones and browsers",
+    "rateApp": "Rate NetQwix",
+    "rateAppHint": "Enjoying it? Leave a rating",
     "shareFeedback": "Share feedback",
     "accountSection": "Account",
     "themeSystemShort": "System",
@@ -445,26 +447,86 @@
     }
   },
   "plans": {
+    "upsell": {
+      "addsStorage": "+{{gb}} GB more than your current plan",
+      "ctaPlan": "See {{plan}}",
+      "keepPlan": "Keep my plan",
+      "recordingsLockedA11y": "Recordings, available on paid plans. Opens plan options",
+      "recording": {
+        "title": "Want a recording of this lesson?",
+        "body": "Plus saves every lesson to your locker so you can rewatch it anytime.",
+        "cta": "See Plus"
+      },
+      "endingSoon": {
+        "title": "Your {{plan}} plan ends soon",
+        "body": "It ends on {{date}}. Keep it to hold on to your space and lesson recordings."
+      },
+      "winBack": {
+        "title": "Your locker plan has ended",
+        "body": "Come back any time to get your extra space and lesson recordings back."
+      },
+      "reason": {
+        "nextTier": {
+          "title": "Room to grow",
+          "body": "Your locker is filling up. A bigger plan keeps new lessons and clips safe."
+        },
+        "endingSoon": {
+          "title": "Keep your plan",
+          "body": "Your plan is set to end. Stay on it to keep your space and recordings."
+        },
+        "winBack": {
+          "title": "Welcome back",
+          "body": "Pick a plan to get your extra space and lesson recordings back."
+        }
+      }
+    },
     "yourLocker": "Your locker",
     "popular": "Popular",
     "payWithWallet": "Pay with wallet balance",
     "cancelAnytime": "Cancel anytime. Your clips are always yours.",
     "whatYouGet": "What you get with {{plan}}",
     "reason": {
-      "default": { "title": "Give your locker more room", "body": "Pick the plan that fits how much you record and keep." },
-      "storageFull": { "title": "Keep your locker from filling up", "body": "More space means your lessons and clips stay saved." },
-      "uploadBlocked": { "title": "This clip needs more space", "body": "Add storage and your upload can go right through." },
-      "recording": { "title": "Record your lessons", "body": "Save live lessons to your locker and rewatch them anytime." },
-      "pastDue": { "title": "Update your payment", "body": "Fix your card to keep your plan. Your access continues for now." }
+      "default": {
+        "title": "Give your locker more room",
+        "body": "Pick the plan that fits how much you record and keep."
+      },
+      "storageFull": {
+        "title": "Keep your locker from filling up",
+        "body": "More space means your lessons and clips stay saved."
+      },
+      "uploadBlocked": {
+        "title": "This clip needs more space",
+        "body": "Add storage and your upload can go right through."
+      },
+      "recording": {
+        "title": "Record your lessons",
+        "body": "Save live lessons to your locker and rewatch them anytime."
+      },
+      "pastDue": {
+        "title": "Update your payment",
+        "body": "Fix your card to keep your plan. Your access continues for now."
+      }
     },
     "nudge": {
       "dismiss": "Dismiss",
       "cta": "See options",
       "fixPayment": "Update payment",
-      "soft": { "title": "Your locker is filling up", "body": "You've used most of your space. Plenty of room to grow if you need it." },
-      "strong": { "title": "Locker almost full", "body": "New clips and recordings may not fit soon." },
-      "blocked": { "title": "Not enough space for this clip", "body": "Free up some space or add storage to upload it." },
-      "pastDue": { "title": "Payment didn't go through", "body": "Update your card to keep your locker plan." }
+      "soft": {
+        "title": "Your locker is filling up",
+        "body": "You've used most of your space. Plenty of room to grow if you need it."
+      },
+      "strong": {
+        "title": "Locker almost full",
+        "body": "New clips and recordings may not fit soon."
+      },
+      "blocked": {
+        "title": "Not enough space for this clip",
+        "body": "Free up some space or add storage to upload it."
+      },
+      "pastDue": {
+        "title": "Payment didn't go through",
+        "body": "Update your card to keep your locker plan."
+      }
     },
     "summary": {
       "a11y": "Your locker plan and storage",
@@ -475,6 +537,70 @@
       "title": "You're all set",
       "body": "Your locker now holds {{gb}} GB. It may take a moment to show everywhere.",
       "done": "Done"
+    },
+    "autopay": {
+      "label": "Auto-renew",
+      "renewsOn": "Renews {{date}}",
+      "renewsOnAmount": "Renews {{date}} · {{amount}}",
+      "endsOn": "Ends {{date}}",
+      "fromWallet": "Paid from your wallet",
+      "toCard": "Charged to your card",
+      "turnOnTitle": "Turn on auto-renew?",
+      "turnOnBodyWallet": "We'll renew {{plan}} from your wallet on {{date}} for {{amount}}. If your balance is too low we'll tell you first. Turn it off any time.",
+      "turnOffTitle": "Turn off auto-renew?",
+      "turnOffBody": "You keep {{plan}} until {{date}}. After that you move to Free.",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "keepOn": "Keep on",
+      "pinTitle": "Confirm to turn on auto-renew",
+      "error": "Couldn't update auto-renew",
+      "a11y": "Auto-renew"
+    },
+    "renew": {
+      "cta": "Renew",
+      "resume": "Resume plan",
+      "adds": "Adds {{days}} days after {{date}}.",
+      "cardStartsToday": "Paying by card starts a new period today."
+    },
+    "continue": {
+      "later": "Remind me later",
+      "gotIt": "Got it",
+      "keepPlan": "Keep my plan",
+      "renew": "Renew now",
+      "updatePayment": "Update payment",
+      "choosePlan": "Choose a plan",
+      "manage": "Manage auto-renew",
+      "autopayToggle": "Renew automatically",
+      "paymentFailed": {
+        "title": "Payment didn't go through",
+        "body": "Update your card to keep {{plan}}. Your access continues until {{date}}."
+      },
+      "autopayFailed": {
+        "title": "We couldn't renew your plan",
+        "body": "Your wallet didn't have enough for {{plan}}. Add funds or renew another way before {{date}}."
+      },
+      "ending": {
+        "title": "Your {{plan}} plan ends on {{date}}",
+        "body": "It won't renew on its own. Continue it to keep your space and lesson recordings."
+      },
+      "renewsSoon": {
+        "title": "{{plan}} renews on {{date}}",
+        "body": "Nothing to do. It renews automatically, and you can turn auto-renew off any time."
+      },
+      "ended": {
+        "title": "Your {{plan}} plan has ended",
+        "body": "Your clips are safe. Choose a plan to get your space and lesson recordings back."
+      },
+      "info": {
+        "paymentFailed": "There's a payment problem with your {{plan}} plan. Sign in at netqwix.com to review it.",
+        "autopayFailed": "Your {{plan}} plan couldn't renew. Sign in at netqwix.com to review it.",
+        "ending": "Your {{plan}} plan ends on {{date}}. Sign in at netqwix.com to manage it.",
+        "ended": "Your {{plan}} plan has ended. Your clips are safe."
+      }
+    },
+    "clipTooLarge": {
+      "upgradeBody": "{{plan}} allows videos up to {{next}}.",
+      "cta": "See options"
     }
   },
   "capture": {
@@ -802,6 +928,8 @@
     "uploadClip": "Upload video",
     "uncategorized": "Uncategorized",
     "clipDefault": "Video",
+    "bookClipCta": "Book",
+    "bookClipA11y": "Book a trainer with {{title}}",
     "clipPlaybackProcessing": "Converting",
     "clipPlaybackProcessingPct": "Converting {{percent}}%",
     "clipPlaybackWaiting": "Waiting to convert…",
@@ -1001,6 +1129,8 @@
     "history": "Recent activity",
     "redeemSuccessTitle": "Redeemed",
     "redeemSuccessBody": "{{points}} points converted to ${{dollars}} in your wallet.",
+    "redeemReviewTitle": "Redemption under review",
+    "redeemReviewBody": "Your points stay in your balance while we review this redemption. We'll notify you once it's decided.",
     "errorTitle": "Points",
     "needMore": "You need at least {{block}} points to redeem.",
     "walletTitle": "NetQwix points",
@@ -3524,6 +3654,9 @@
     "filtersApplied": "{{count}} filter applied · Tap to edit",
     "filtersApplied_other": "{{count}} filters applied · Tap to edit",
     "searchMinHint": "Enter at least 2 characters to narrow search.",
+    "bookingWithVideos": "Booking with {{count}} selected video · change them before you pay",
+    "bookingWithVideos_other": "Booking with {{count}} selected videos · change them before you pay",
+    "clearSelectedVideos": "Clear",
     "resultsFor": "Results for \"{{query}}\"",
     "coachCount": "{{count}} expert",
     "coachCount_other": "{{count}} experts",
@@ -4045,6 +4178,12 @@
   "tips": {
     "heading": "Tips for you",
     "loadError": "Could not load tips. Tap to try again."
+  },
+  "storeReview": {
+    "title": "Glad you enjoyed it! Mind rating NetQwix?",
+    "later": "Not now",
+    "rate": "Rate us",
+    "lowRatingCta": "Tell us what went wrong"
   },
   "postSessionRating": {
     "title": "Rate your session",

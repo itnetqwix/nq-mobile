@@ -24,11 +24,11 @@ import { WizardStepPayment } from "../../booking-core/components/WizardStepPayme
 /**
  * Trainee instant-lesson booking: duration → clips → review → pay & send (web parity).
  */
-export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss }: InstantLessonBookingWizardModalProps) {
+export function InstantLessonBookingWizardModal({ visible, trainer, onDismiss, initialClipIds }: InstantLessonBookingWizardModalProps) {
   const insets = useSafeAreaInsets();
   const overlay = useOverlaySheetStyles();
   const styles = useStyles();
-  const w = useInstantLessonBookingWizard({ visible, trainer, onDismiss });
+  const w = useInstantLessonBookingWizard({ visible, trainer, onDismiss, initialClipIds });
   const bottomPadding = pageSheetPaddingBottom(insets, 12);
 
   if (!trainer) return null;

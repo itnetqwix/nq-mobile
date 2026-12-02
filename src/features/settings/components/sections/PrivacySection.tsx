@@ -65,7 +65,7 @@ export function PrivacySection({ prefs, navigation, isTrainer, onLayout, enterIn
     <SettingsAccordion
       onLayout={onLayout}
       enterIndex={enterIndex}
-      tone="purple"
+      tone="blue"
       icon="eye-off-outline"
       label={t("settings.privacy")}
       summary={t("settings.privacyHint", { defaultValue: "Who can see you and contact you." })}

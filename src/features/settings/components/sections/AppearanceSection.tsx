@@ -25,7 +25,7 @@ export function AppearanceSection({ prefs, onLayout, enterIndex }: Props) {
     <SettingsAccordion
       onLayout={onLayout}
       enterIndex={enterIndex}
-      tone="green"
+      tone="blue"
       icon="color-palette-outline"
       label={t("settings.appearance")}
       summary={summary}

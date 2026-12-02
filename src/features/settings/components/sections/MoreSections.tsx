@@ -89,7 +89,7 @@ export function RegionalSection({
     <SettingsAccordion
       onLayout={onLayout}
       enterIndex={enterIndex}
-      tone="green"
+      tone="blue"
       icon="globe-outline"
       label={t("settings.regionalTitle")}
       summary={timeZone}
@@ -216,9 +216,10 @@ export function DangerSection({
     <SettingsAccordion
       onLayout={onLayout}
       enterIndex={enterIndex}
-      tone="red"
+      tone="neutral"
       icon="warning-outline"
-      label={t("settings.dangerZone")}
+      label={t("settings.dangerZone", { defaultValue: "Pause or delete account" })}
+      collapsible
     >
       <ListRow
         density="compact"

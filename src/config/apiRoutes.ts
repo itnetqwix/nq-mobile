@@ -22,6 +22,8 @@ export const API_ROUTES = {
   analytics: {
     events: "/analytics/events",
     flags: "/analytics/flags",
+    storeReviewState: "/analytics/store-review-state",
+    planNudgeState: "/analytics/plan-nudge-state",
   },
   packages: {
     trainerOffers: (trainerId: string) => `/packages/trainer/${trainerId}`,
@@ -157,6 +159,10 @@ export const API_ROUTES = {
     storage: "/user/storage",
     storageCheckout: "/user/storage/checkout",
     storageConfirm: "/user/storage/confirm",
+    storageCancel: "/user/storage/cancel",
+    storageResume: "/user/storage/resume",
+    storagePortal: "/user/storage/portal",
+    storageAutopay: "/user/storage/autopay",
     /** Phase 2 — current lifecycle state (deleted / hibernated / pending). */
     lifecycle: "/user/me/lifecycle",
     /** Phase 2 — OTP-gated deletion (step 1: password + reason → OTP sent). */
@@ -211,6 +217,7 @@ export const API_ROUTES = {
   },
   clips: {
     taxonomy: "/clips/taxonomy",
+    update: (clipId: string) => `/clips/${clipId}`,
     librarySubmissions: "/clips/library-submissions",
     librarySubmissionsMine: "/clips/library-submissions/mine",
     accountReapply: "/clips/account/reapply",

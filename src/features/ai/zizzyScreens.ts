@@ -22,7 +22,7 @@ export const ZIZZY_SCREEN_IDS = [
 
 export type ZizzyScreenId = (typeof ZIZZY_SCREEN_IDS)[number];
 
-export type ZizzySlot = "tab-right" | "call-left" | "lobby-right";
+export type ZizzySlot = "tab-right" | "tab-left" | "call-left" | "lobby-right";
 /** Tabs push a root stack screen; live call keeps an in-place overlay. */
 export type ZizzyOpenAs = "stack" | "call-panel";
 
@@ -56,6 +56,8 @@ export const ZIZZY_PLACES: Record<ZizzyScreenId, ZizzyPlace> = {
   book: TAB_PLACE,
   chats: {
     ...TAB_PLACE,
+    // The new-chat button owns the bottom-right corner on this screen.
+    slot: "tab-left",
     chips: {
       enthusiast: ["ai.suggest.deleteChat"],
       expert: ["ai.suggest.deleteChat"],

@@ -12,6 +12,21 @@ export function useStyles() {
         gap: space.sm,
         marginBottom: space.md,
         paddingHorizontal: 2,
+        justifyContent: "space-between",
+      },
+      sortPill: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.xs,
+        minHeight: 40,
+        maxWidth: "52%",
+        paddingHorizontal: space.md,
+        borderRadius: radii.pill,
+        borderWidth: 1,
+      },
+      sortPillText: {
+        ...typography.labelStrong,
+        flexShrink: 1,
       },
       listHeaderText: {
         ...typography.titleMd,
@@ -25,7 +40,7 @@ export function useStyles() {
         borderRadius: radii.md,
         paddingHorizontal: space.md,
         paddingVertical: space.sm,
-        marginBottom: space.sm,
+        marginBottom: space.md,
         minHeight: 44,
       },
       searchBarActive: {
@@ -41,7 +56,7 @@ export function useStyles() {
         flexDirection: "row",
         flexWrap: "wrap",
         gap: space.sm,
-        marginBottom: space.sm,
+        marginBottom: space.md,
       },
       filterChip: {
         paddingHorizontal: space.md,
@@ -76,8 +91,12 @@ export function useStyles() {
         color: palette.textMuted,
         textAlign: "center",
       },
+      planGroup: {
+        gap: space.lg,
+      },
       planList: {
-        gap: space.md,
+        gap: space.lg,
+        paddingTop: space.xs,
       },
       planCard: {
         borderRadius: radii.xl,
@@ -95,13 +114,25 @@ export function useStyles() {
         transform: [{ scale: 0.995 }],
         backgroundColor: palette.surfaceMuted,
       },
-      recordingShareFooter: {
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: palette.border,
-        paddingHorizontal: space.md,
-        paddingVertical: space.md,
-        backgroundColor: palette.surfaceMuted,
+      shareCorner: {
+        position: "absolute",
+        right: space.md,
+        bottom: space.md,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
       },
+      shareIconBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      shareIconBtnOn: { borderColor: palette.danger },
       planHero: {
         width: "100%",
         height: PLAN_HERO_HEIGHT,
@@ -267,23 +298,6 @@ export function useStyles() {
       },
       processingChipText: {
         ...typography.labelStrong,
-      },
-      shareRow: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        alignItems: "center",
-        columnGap: space.md,
-        rowGap: space.sm,
-      },
-      shareLink: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.xs,
-        minHeight: 44,
-      },
-      shareLinkText: {
-        ...typography.labelStrong,
-        color: palette.brand,
       },
     })
   );

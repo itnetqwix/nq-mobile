@@ -62,7 +62,9 @@ export function TrainerWithdrawSection({
   const region = resolveWithdrawFeeRegion(currency);
   const currencySymbol = fmt(0, { currency, maximumFractionDigits: 0 }).replace(/[0-9.,\s]/g, "");
   const colors = useThemeColors();
+  // Withdrawable excludes spend-only points credit (usable on NetQwix, not cashed out).
   const availableMinor =
+    balance?.balances?.withdrawable_minor ??
     balance?.balances?.available_minor ??
     Math.round((balance?.balances?.available ?? 0) * 100);
 

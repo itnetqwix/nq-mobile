@@ -4,7 +4,7 @@ import {
   type DrawerContentComponentProps,
 } from "@react-navigation/drawer";
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -17,6 +17,7 @@ import { AccountType } from "../constants/accountType";
 import { useAuth } from "../features/auth/context/AuthContext";
 import { useGuestMode } from "../features/auth/hooks/useGuestMode";
 import { useRequireAuth } from "../features/auth/hooks/useRequireAuth";
+import { openZizzyStack } from "../features/ai/ZizzyHost";
 import { fetchStorageInfo } from "../features/home/api/homeApi";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { localizedNavLabel } from "../i18n/navLabels";
@@ -95,7 +96,7 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const isGuest = useGuestMode();
-  const { accountType, user } = useAuth();
+  const { accountType, user, signOut } = useAuth();
   const { openAuth } = useRequireAuth();
   const reduceMotion = useReduceMotion();
   const progress = useDrawerProgress();
@@ -195,6 +196,21 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
     close();
   };
 
+  const confirmSignOut = () => {
+    haptics.tap();
+    Alert.alert(t("auth.signOut"), t("auth.signOutConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("auth.signOut"),
+        style: "destructive",
+        onPress: () => {
+          close();
+          void signOut();
+        },
+      },
+    ]);
+  };
+
   const roleLabel =
     accountType === AccountType.TRAINER
       ? t("account.roleExpert", { defaultValue: "Expert" })
@@ -267,6 +283,22 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
           { paddingBottom: insets.bottom + space.lg },
         ]}
       >
+        {isGuest ? null : (
+          <View style={styles.sectionFirst}>
+            <View style={styles.menuList}>
+              <DrawerRow
+                icon="sparkles-outline"
+                label={t("ai.askZizzy", { defaultValue: "Ask Zizzy" })}
+                active={false}
+                onPress={() => {
+                  close();
+                  openZizzyStack();
+                }}
+              />
+            </View>
+          </View>
+        )}
+
         {drawerSections.map((section, index) => (
           <View
             key={section.key}
@@ -311,6 +343,34 @@ export function DashboardDrawerContent(props: DrawerContentComponentProps) {
           </View>
         ))}
       </DrawerContentScrollView>
+
+      {isGuest ? null : (
+        <View
+          style={[
+            styles.footer,
+            {
+              borderTopColor: colors.border,
+              paddingBottom: Math.max(insets.bottom, space.md),
+            },
+          ]}
+        >
+          <Pressable
+            testID="drawer-sign-out"
+            accessibilityRole="button"
+            accessibilityLabel={t("auth.signOut")}
+            onPress={confirmSignOut}
+            style={({ pressed }) => [
+              styles.signOut,
+              { borderColor: colors.danger, backgroundColor: pressed ? colors.dangerSubtle : "transparent" },
+            ]}
+          >
+            <Icon name="log-out-outline" size={20} color={colors.danger} />
+            <Text style={[styles.signOutLabel, { color: colors.danger }]}>
+              {t("auth.signOut")}
+            </Text>
+          </Pressable>
+        </View>
+      )}
     </Animated.View>
   );
 }
@@ -347,6 +407,21 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
   },
   menuList: { gap: space.xs },
+  footer: {
+    paddingHorizontal: space.md,
+    paddingTop: space.smd,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  signOut: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.sm,
+    minHeight: layout.minTapTarget,
+    borderRadius: radii.md,
+    borderWidth: 1,
+  },
+  signOutLabel: { ...typography.subtitle },
 });
 
 const rowStyles = StyleSheet.create({

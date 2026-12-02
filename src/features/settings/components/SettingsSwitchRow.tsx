@@ -4,6 +4,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { InlineSavedIndicator, ListRow, type IconName } from "../../../components/ui";
 import { haptics } from "../../../lib/haptics";
 import { durations, space, useThemeColors } from "../../../theme";
+import { settingsSwitchColors } from "./settingsSwitch";
 
 export type SettingsSwitchRowProps = {
   icon: IconName;
@@ -45,7 +46,7 @@ export function SettingsSwitchRow({
       haptic="none"
       rightAdornment={
         busy ? (
-          <Animated.View entering={FadeIn.duration(durations.fast)}>
+          <Animated.View entering={FadeIn.duration(durations.fast)} style={styles.busy}>
             <ActivityIndicator size="small" color={c.brandAccent} />
           </Animated.View>
         ) : (
@@ -58,8 +59,7 @@ export function SettingsSwitchRow({
                 haptics.select();
                 onValueChange(next);
               }}
-              trackColor={{ false: c.neutral200, true: c.brandAccentSubtle }}
-              thumbColor={value ? c.brandAccent : c.neutral100}
+              {...settingsSwitchColors(c)}
               accessibilityLabel={accessibilityLabel ?? title}
             />
           </View>
@@ -70,5 +70,7 @@ export function SettingsSwitchRow({
 }
 
 const styles = StyleSheet.create({
-  right: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  right: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: space.sm },
+  /** Same footprint as the switch so swapping to the spinner does not shift the row. */
+  busy: { width: 51, height: 31, alignItems: "center", justifyContent: "center" },
 });

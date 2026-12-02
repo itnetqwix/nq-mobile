@@ -42,7 +42,13 @@ import { sortTrainersForDiscover } from "../../dashboard/lib/sortTrainersForDisc
 import { pickMostLikedTrainerIds } from "../lib/trainerUtils";
 import { Icon } from "@/components/ui";
 
-type Props = { bookLessonTrainerId?: string; preferredStart?: string; preferredDuration?: number };
+type Props = {
+  bookLessonTrainerId?: string;
+  preferredStart?: string;
+  preferredDuration?: number;
+  /** Clip ids from the "Book" button on a video; held in state so they survive param clearing. */
+  clipIdsParam?: string[];
+};
 
 function useBookExpertStyles() {
   return useThemedStyles((colors) =>
@@ -82,6 +88,18 @@ function useBookExpertStyles() {
       filterBadgeText: { ...typography.micro, color: colors.brandTextOn },
       activeFilters: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start" },
       hint: { ...typography.caption, color: colors.textMuted },
+      clipChip: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: space.sm,
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
+        borderRadius: radii.md,
+        backgroundColor: colors.surfaceMuted,
+      },
+      clipChipText: { ...typography.caption, color: colors.text, flex: 1 },
+      clipChipClear: { ...typography.captionStrong, color: colors.brandNavy },
       list: { paddingHorizontal: space.md, paddingTop: space.xs },
       listBanner: { ...typography.captionStrong, color: colors.textMuted, marginBottom: space.smd },
       separator: { height: space.md },
@@ -89,7 +107,7 @@ function useBookExpertStyles() {
   );
 }
 
-export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferredDuration }: Props) {
+export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferredDuration, clipIdsParam }: Props) {
   const { t } = useAppTranslation();
   const { user } = useAuth();
   const isGuest = useGuestMode();
@@ -121,6 +139,13 @@ export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferre
   const [wizardTrainer, setWizardTrainer] = useState<Record<string, unknown> | null>(null);
   const [scheduleTrainer, setScheduleTrainer] = useState<Record<string, unknown> | null>(null);
   const navigation = useNavigation<NativeStackNavigationProp<MenuStackParamList>>();
+  const [preselectedClipIds, setPreselectedClipIds] = useState<string[]>([]);
+  const clipIdsParamKey = (clipIdsParam ?? []).join(",");
+  useEffect(() => {
+    if (!clipIdsParamKey) return;
+    setPreselectedClipIds(clipIdsParamKey.split(",").slice(0, 2));
+    navigation.setParams({ featureId: "book-lesson", bookLessonClipIds: undefined });
+  }, [clipIdsParamKey, navigation]);
 
   const trimmed = debouncedSearch;
   const searchActive = trimmed.length >= 2 && !/^\d+$/.test(trimmed);
@@ -222,11 +247,13 @@ export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferre
           <InstantLessonBookingWizardModal
             visible={!!wizardTrainer}
             trainer={wizardTrainer}
+            initialClipIds={preselectedClipIds}
             onDismiss={() => setWizardTrainer(null)}
           />
           <ScheduledBookingWizardModal
             visible={!!scheduleTrainer}
             trainer={scheduleTrainer}
+            initialClipIds={preselectedClipIds}
             preferredStartIso={rebookPreferred?.start}
             preferredDurationMinutes={rebookPreferred?.duration}
             onBooked={() => {
@@ -298,6 +325,22 @@ export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferre
             )}
           </Pressable>
         </View>
+
+        {preselectedClipIds.length > 0 && (
+          <View style={styles.clipChip}>
+            <Text style={styles.clipChipText}>
+              {t("bookExpert.bookingWithVideos", { count: preselectedClipIds.length })}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("bookExpert.clearSelectedVideos")}
+              onPress={() => setPreselectedClipIds([])}
+              hitSlop={8}
+            >
+              <Text style={styles.clipChipClear}>{t("bookExpert.clearSelectedVideos")}</Text>
+            </Pressable>
+          </View>
+        )}
 
         {activeFilterCount > 0 && (
           <Pressable

@@ -47,6 +47,8 @@ export type HomeStackParamList = {
     /** Rebook: open the scheduler on this ISO start instead of the profile. */
     bookLessonPreferredStart?: string;
     bookLessonPreferredDuration?: number;
+    /** "Book" on a video: clip ids to pre-select in the booking wizards (max 2). */
+    bookLessonClipIds?: string[];
     friendsTab?: string;
     preselectedFriendId?: string;
   };

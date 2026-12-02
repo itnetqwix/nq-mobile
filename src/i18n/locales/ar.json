@@ -1,10 +1,10 @@
 {
   "common": {
-    "cancel": "Cancel",
+    "cancel": "إلغاء",
     "done": "Done",
     "close": "Close",
     "back": "رجوع",
-    "loading": "Loading…",
+    "loading": "جارٍ التحميل…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
     "error": "Error",
@@ -119,6 +119,8 @@
     "member": "Member"
   },
   "settings": {
+    "rateApp": "قيّم NetQwix",
+    "rateAppHint": "هل أعجبك؟ اترك تقييمًا",
     "regionalTitle": "Region & language",
     "language": "App language",
     "timezone": "Timezone",
@@ -188,16 +190,16 @@
     "usage": "Storage used",
     "currentPlan": "Current plan: {{plan}}",
     "subscribe": "Subscribe",
-    "currentBadge": "Current plan",
+    "currentBadge": "الخطة الحالية",
     "upgradedTitle": "Plan updated",
     "upgradedBody": "Your storage plan is being activated. It may take a moment to reflect.",
-    "checkoutError": "Checkout failed",
-    "yearlySavings": "Save 10% with yearly billing",
-    "perMonth": "/mo",
-    "perYear": "/yr",
+    "checkoutError": "فشلت عملية الدفع",
+    "yearlySavings": "وفّر 10% مع الفوترة السنوية",
+    "perMonth": "/شهر",
+    "perYear": "/سنة",
     "interval": {
-      "monthly": "Monthly",
-      "yearly": "Yearly",
+      "monthly": "شهريًا",
+      "yearly": "سنويًا",
       "one_time": "One month"
     }
   },
@@ -233,8 +235,8 @@
     "permissionLibrary": "Allow access to your photo library to choose a video.",
     "previewErrorTitle": "Preview",
     "previewError": "Could not create a thumbnail for this video.",
-    "storageFullTitle": "Storage full",
-    "storageFullBody": "You have reached your storage limit. Upgrade your plan in Settings → Storage plan.",
+    "storageFullTitle": "مساحة التخزين ممتلئة",
+    "storageFullBody": "وصلت إلى حد التخزين (تشترك مقاطع الفيديو وخطط اللعب في مساحة خطتك). قم بالترقية من الإعدادات ← خطة التخزين.",
     "uploadedTitle": "Uploaded",
     "uploadedBody": "Your video has been uploaded and AI is auto-tagging it for better searchability.",
     "uploadFailedTitle": "Upload failed",
@@ -250,7 +252,9 @@
       "uploadA11y": "فتح رفع الفيديو",
       "gamePlansA11y": "فتح خطط اللعب",
       "recordingsA11y": "فتح تسجيلات الجلسات"
-    }
+    },
+    "clipTooLargeTitle": "الملف كبير جدًا",
+    "clipTooLargeBody": "يمكن أن يصل حجم كل فيديو إلى {{max}}. اختر فيديو أقصر أو بدقة أقل."
   },
   "chats": {
     "archived": "Archived",
@@ -1159,6 +1163,12 @@
     "dismissA11y": "Dismiss",
     "coachFallback": "your expert"
   },
+  "storeReview": {
+    "title": "يسعدنا أنك استمتعت! هل تقيّم NetQwix؟",
+    "later": "ليس الآن",
+    "rate": "قيّمنا",
+    "lowRatingCta": "أخبرنا بما حدث"
+  },
   "postSessionRating": {
     "title": "Rate your lesson",
     "body": "How was your session with {{name}}? It only takes a moment.",
@@ -1391,5 +1401,162 @@
       "admin_adjustment": "تعديل من الدعم"
     },
     "unavailable": "النقاط غير متاحة حاليًا."
+  },
+  "plans": {
+    "upsell": {
+      "addsStorage": "+{{gb}} غيغابايت أكثر من خطتك الحالية",
+      "ctaPlan": "عرض {{plan}}",
+      "keepPlan": "الاحتفاظ بخطتي",
+      "recordingsLockedA11y": "التسجيلات متاحة في الخطط المدفوعة. يفتح خيارات الخطط",
+      "recording": {
+        "title": "هل تريد تسجيلًا لهذا الدرس؟",
+        "body": "مع Plus يُحفظ كل درس في خزانتك لتتمكن من مشاهدته مجددًا في أي وقت.",
+        "cta": "عرض Plus"
+      },
+      "endingSoon": {
+        "title": "خطة {{plan}} ستنتهي قريبًا",
+        "body": "تنتهي في {{date}}. احتفظ بها للحفاظ على مساحتك وتسجيلات دروسك."
+      },
+      "winBack": {
+        "title": "انتهت خطة خزانتك",
+        "body": "عُد في أي وقت لاستعادة مساحتك الإضافية وتسجيلات دروسك."
+      },
+      "reason": {
+        "nextTier": {
+          "title": "مساحة للنمو",
+          "body": "خزانتك تمتلئ. خطة أكبر تحفظ دروسك ومقاطعك الجديدة بأمان."
+        },
+        "endingSoon": {
+          "title": "احتفظ بخطتك",
+          "body": "خطتك على وشك الانتهاء. استمر عليها للحفاظ على مساحتك وتسجيلاتك."
+        },
+        "winBack": {
+          "title": "مرحبًا بعودتك",
+          "body": "اختر خطة لاستعادة مساحتك الإضافية وتسجيلات دروسك."
+        }
+      }
+    },
+    "yourLocker": "خزانتك",
+    "popular": "الأكثر شيوعًا",
+    "payWithWallet": "الدفع من رصيد المحفظة",
+    "cancelAnytime": "يمكنك الإلغاء في أي وقت. مقاطعك ملكك دائمًا.",
+    "whatYouGet": "ما ستحصل عليه مع {{plan}}",
+    "reason": {
+      "default": {
+        "title": "امنح خزانتك مساحة أكبر",
+        "body": "اختر الخطة التي تناسب حجم ما تسجله وتحتفظ به."
+      },
+      "storageFull": {
+        "title": "لا تدع خزانتك تمتلئ",
+        "body": "مساحة أكبر تعني بقاء دروسك ومقاطعك محفوظة."
+      },
+      "uploadBlocked": {
+        "title": "هذا المقطع يحتاج إلى مساحة أكبر",
+        "body": "أضف مساحة تخزين وسيكتمل الرفع فورًا."
+      },
+      "recording": {
+        "title": "سجّل دروسك",
+        "body": "احفظ الدروس المباشرة في خزانتك وشاهدها مجددًا في أي وقت."
+      },
+      "pastDue": {
+        "title": "حدّث بيانات الدفع",
+        "body": "صحّح بطاقتك للاحتفاظ بخطتك. وصولك مستمر في الوقت الحالي."
+      }
+    },
+    "nudge": {
+      "dismiss": "إغلاق",
+      "cta": "عرض الخيارات",
+      "fixPayment": "تحديث الدفع",
+      "soft": {
+        "title": "خزانتك تمتلئ",
+        "body": "استخدمت معظم مساحتك. يمكنك التوسع بسهولة عند الحاجة."
+      },
+      "strong": {
+        "title": "الخزانة شبه ممتلئة",
+        "body": "قد لا تتسع المقاطع والتسجيلات الجديدة قريبًا."
+      },
+      "blocked": {
+        "title": "لا توجد مساحة كافية لهذا المقطع",
+        "body": "أفرِغ بعض المساحة أو أضف مساحة تخزين لرفعه."
+      },
+      "pastDue": {
+        "title": "لم تتم عملية الدفع",
+        "body": "حدّث بطاقتك للاحتفاظ بخطة خزانتك."
+      }
+    },
+    "summary": {
+      "a11y": "خطة خزانتك ومساحة التخزين",
+      "upgrade": "احصل على مساحة أكبر",
+      "manage": "إدارة"
+    },
+    "success": {
+      "title": "كل شيء جاهز",
+      "body": "تتسع خزانتك الآن لـ {{gb}} غيغابايت. قد يستغرق ظهور ذلك في كل مكان لحظات.",
+      "done": "تم"
+    },
+    "autopay": {
+      "label": "التجديد التلقائي",
+      "renewsOn": "يتجدد في {{date}}",
+      "renewsOnAmount": "يتجدد في {{date}} · {{amount}}",
+      "endsOn": "ينتهي في {{date}}",
+      "fromWallet": "يُدفع من محفظتك",
+      "toCard": "يُخصم من بطاقتك",
+      "turnOnTitle": "تفعيل التجديد التلقائي؟",
+      "turnOnBodyWallet": "سنجدد {{plan}} من محفظتك في {{date}} مقابل {{amount}}. إذا كان رصيدك غير كافٍ فسنخبرك قبل ذلك. يمكنك إيقافه في أي وقت.",
+      "turnOffTitle": "إيقاف التجديد التلقائي؟",
+      "turnOffBody": "ستحتفظ بـ {{plan}} حتى {{date}}. بعد ذلك ستنتقل إلى Free.",
+      "turnOn": "تفعيل",
+      "turnOff": "إيقاف",
+      "keepOn": "إبقاؤه مفعّلًا",
+      "pinTitle": "أكّد لتفعيل التجديد التلقائي",
+      "error": "تعذّر تحديث التجديد التلقائي",
+      "a11y": "التجديد التلقائي"
+    },
+    "renew": {
+      "cta": "تجديد",
+      "resume": "استئناف الخطة",
+      "adds": "يضيف {{days}} يومًا بعد {{date}}.",
+      "cardStartsToday": "الدفع بالبطاقة يبدأ فترة جديدة اليوم."
+    },
+    "continue": {
+      "later": "ذكّرني لاحقًا",
+      "gotIt": "حسنًا",
+      "keepPlan": "الاحتفاظ بخطتي",
+      "renew": "جدّد الآن",
+      "updatePayment": "تحديث الدفع",
+      "choosePlan": "اختيار خطة",
+      "manage": "إدارة التجديد التلقائي",
+      "autopayToggle": "التجديد تلقائيًا",
+      "paymentFailed": {
+        "title": "لم تتم عملية الدفع",
+        "body": "حدّث بطاقتك للاحتفاظ بـ {{plan}}. وصولك مستمر حتى {{date}}."
+      },
+      "autopayFailed": {
+        "title": "تعذّر تجديد خطتك",
+        "body": "لم يكن رصيد محفظتك كافيًا لـ {{plan}}. أضف رصيدًا أو جدّد بطريقة أخرى قبل {{date}}."
+      },
+      "ending": {
+        "title": "تنتهي خطة {{plan}} في {{date}}",
+        "body": "لن تتجدد من تلقاء نفسها. واصل الاشتراك للحفاظ على مساحتك وتسجيلات دروسك."
+      },
+      "renewsSoon": {
+        "title": "يتجدد {{plan}} في {{date}}",
+        "body": "لا يلزمك فعل شيء. يتجدد تلقائيًا ويمكنك إيقاف التجديد التلقائي في أي وقت."
+      },
+      "ended": {
+        "title": "انتهت خطة {{plan}}",
+        "body": "مقاطعك بأمان. اختر خطة لاستعادة مساحتك وتسجيلات دروسك."
+      },
+      "info": {
+        "paymentFailed": "هناك مشكلة في دفع خطة {{plan}}. سجّل الدخول إلى netqwix.com لمراجعتها.",
+        "autopayFailed": "تعذّر تجديد خطة {{plan}}. سجّل الدخول إلى netqwix.com لمراجعتها.",
+        "ending": "تنتهي خطة {{plan}} في {{date}}. سجّل الدخول إلى netqwix.com لإدارتها.",
+        "ended": "انتهت خطة {{plan}}. مقاطعك بأمان."
+      }
+    },
+    "clipTooLarge": {
+      "upgradeBody": "تدعم {{plan}} مقاطع فيديو حتى {{next}}.",
+      "cta": "عرض الخيارات"
+    }
   }
 }

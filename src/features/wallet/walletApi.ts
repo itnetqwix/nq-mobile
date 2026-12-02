@@ -23,6 +23,10 @@ export type WalletBalance = {
   balances: {
     available: number;
     available_minor: number;
+    /** Spend-only credit from redeemed points; part of `available`, not withdrawable. */
+    promo_credit?: number;
+    promo_credit_minor?: number;
+    withdrawable_minor?: number;
     pending_topup: number;
     pending_release: number;
     pending_payout: number;

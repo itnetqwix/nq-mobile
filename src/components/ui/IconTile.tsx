@@ -7,6 +7,8 @@ import { settingsToneColors, type SettingsTone } from "./settingsTone";
 /** Standard tile sizes. Icon size is derived so every tile has the same icon-to-tile ratio. */
 export const ICON_TILE_SIZES = {
   sm: { box: 30, icon: 16, radius: radii.sm },
+  /** Settings / dense list rows: roomier than sm, still smaller than md. */
+  row: { box: 36, icon: 20, radius: radii.md },
   md: { box: 40, icon: 20, radius: radii.md },
   lg: { box: 52, icon: 24, radius: radii.lg },
   xl: { box: 56, icon: 28, radius: radii.lg },

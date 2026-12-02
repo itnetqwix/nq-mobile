@@ -27,7 +27,8 @@ import { space, typography, useThemeColors } from "../../../theme";
 import { SHELL_SURFACES } from "../config/shellSurfaces";
 import { useAuth } from "../../auth/context/AuthContext";
 import { FeedbackSheet } from "../../feedback/FeedbackSheet";
-import { fetchStorageInfo } from "../../home/api/homeApi";
+import { openStoreListing } from "../../reviews/storeReviewPrompt";
+import { PlanSummaryCard } from "../../plans/components/PlanSummaryCard";
 import { resetCoachMarks, ProfileCompletionPill } from "../../onboarding";
 import { useTour } from "../../onboarding/tour";
 import { SettingsFooter } from "../../settings/components/SettingsFooter";
@@ -44,7 +45,6 @@ import {
   LegalSection,
   RegionalSection,
   SessionSection,
-  StorageSection,
   type SettingsLinkRow,
 } from "../../settings/components/sections/MoreSections";
 import { NotificationsSection } from "../../settings/components/sections/NotificationsSection";
@@ -60,6 +60,29 @@ type SettingsScreenProps = {
   /** "account" is the Account tab: same settings plus "My content" shortcuts and an Account title. */
   variant?: "settings" | "account";
 };
+
+/** Quiet group heading that organises the long list into Account / Preferences / Support. */
+function GroupLabel({ label }: { label: string }) {
+  const c = useThemeColors();
+  return (
+    <Text
+      accessibilityRole="header"
+      style={[
+        typography.captionStrong,
+        {
+          color: c.textMuted,
+          textTransform: "uppercase",
+          letterSpacing: 0.8,
+          marginTop: space.xl,
+          marginBottom: space.xxs,
+          paddingHorizontal: space.xs,
+        },
+      ]}
+    >
+      {label}
+    </Text>
+  );
+}
 
 export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {}) {
   const { t } = useAppTranslation();
@@ -101,12 +124,6 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
   });
   const pointsBalance = pointsQuery.data?.balance ?? 0;
 
-  const storageQuery = useQuery({
-    queryKey: queryKeys.storage.info,
-    queryFn: fetchStorageInfo,
-    staleTime: 60_000,
-  });
-  const storagePlanLabel = storageQuery.data?.planLabel ?? "Free";
 
   const openShell = useCallback(
     (id: ShellSurfaceRouteId) => {
@@ -184,6 +201,12 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       label: t("settings.shareFeedback"),
       subtitle: t("settings.shareFeedbackHint", { defaultValue: "Tell us what to improve" }),
       onPress: () => setFeedbackOpen(true),
+    });
+    rows.push({
+      icon: "star-outline",
+      label: t("settings.rateApp", { defaultValue: "Rate NetQwix" }),
+      subtitle: t("settings.rateAppHint", { defaultValue: "Enjoying it? Leave a rating" }),
+      onPress: () => void openStoreListing(),
     });
     /** Replay onboarding: runs the full modal tour again (coach marks fire on their own the first time). */
     rows.push({
@@ -345,12 +368,11 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
             />
           ) : null}
 
-          <StorageSection
-            planLabel={storagePlanLabel}
-            navigation={navigation}
-            onLayout={search.trackSection("storage")}
-            enterIndex={nextIndex()}
-          />
+          <GroupLabel label={t("settings.groupPlan", { defaultValue: "Plan & storage" })} />
+          <View onLayout={search.trackSection("storage")}>
+            <PlanSummaryCard compact />
+          </View>
+          <GroupLabel label={t("settings.groupAccount", { defaultValue: "Account" })} />
           <SecuritySection
             prefs={prefs}
             navigation={navigation}
@@ -372,6 +394,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
             onLayout={search.trackSection("friendSharing")}
             enterIndex={nextIndex()}
           />
+          <GroupLabel label={t("settings.groupPreferences", { defaultValue: "Preferences" })} />
           <NotificationsSection
             prefs={prefs}
             navigation={navigation}
@@ -398,6 +421,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
             onConfirm={(iana) => void prefs.saveRegional(iana)}
           />
 
+          <GroupLabel label={t("settings.groupSupport", { defaultValue: "Support" })} />
           <HelpSection
             rows={helpRows}
             onLayout={search.trackSection("help")}

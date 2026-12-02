@@ -110,5 +110,7 @@ export async function postRedeemPoints(points: number, idempotencyKey: string) {
     pointsSpent: number;
     walletCreditDollars: number;
     balance: number;
+    /** True when a large redemption is waiting for review; points stay in the balance. */
+    underReview?: boolean;
   }>(res);
 }

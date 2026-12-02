@@ -24,14 +24,14 @@ export function SettingsQuickJump({ onJump }: Props) {
   const c = useThemeColors();
   const tiles: Tile[] = [
     { section: "security", icon: "shield-checkmark-outline", tone: "blue", label: t("settings.security") },
-    { section: "privacy", icon: "eye-off-outline", tone: "purple", label: t("settings.privacy") },
+    { section: "privacy", icon: "eye-off-outline", tone: "blue", label: t("settings.privacy") },
     {
       section: "notifications",
       icon: "notifications-outline",
-      tone: "orange",
+      tone: "blue",
       label: t("settings.notificationsHeader", { defaultValue: "Notifications" }),
     },
-    { section: "appearance", icon: "color-palette-outline", tone: "green", label: t("settings.appearance") },
+    { section: "appearance", icon: "color-palette-outline", tone: "blue", label: t("settings.appearance") },
   ];
 
   return (

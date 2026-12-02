@@ -12,7 +12,7 @@
  * fiddly to hit on a phone). Props and the `postRating` payload are unchanged.
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { fetchPointsEarnedForBooking } from "../../points/api/pointsApi";
@@ -45,6 +45,16 @@ import { haptics } from "../../../lib/haptics";
 import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { StarRatingInput } from "../../reviews/StarRatingInput";
 import { ratingLabel } from "../../reviews/ratingUtils";
+import Constants from "expo-constants";
+import { FeedbackSheet } from "../../feedback/FeedbackSheet";
+import { PlanRecordingCard } from "../../plans/components/PlanRecordingCard";
+import {
+  markPromptShown,
+  isPositiveRating,
+  recordRatingAndCheckPrompt,
+  requestStoreReview,
+  snoozeStorePrompt,
+} from "../../reviews/storeReviewPrompt";
 
 const REMARKS_MAX = 500;
 
@@ -210,6 +220,25 @@ export function RatingsModal({
     })
   );
   const [submitted, setSubmitted] = useState(false);
+  const [askStoreReview, setAskStoreReview] = useState(false);
+  const [lowRating, setLowRating] = useState(false);
+  /** True once the review-ask decision is known, so only one extra ask shows on the thank-you step. */
+  const [askDecided, setAskDecided] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  /** Bumped whenever the thank-you step ends so late async results are ignored. */
+  const thanksSeq = useRef(0);
+
+  // Closing the modal by any route (Done, back, parent) must not leak this lesson's
+  // thank-you state, store ask or feedback sheet into the next lesson's rating.
+  useEffect(() => {
+    if (visible) return;
+    thanksSeq.current += 1;
+    setSubmitted(false);
+    setAskStoreReview(false);
+    setLowRating(false);
+    setAskDecided(false);
+    setFeedbackOpen(false);
+  }, [visible]);
   const [earnedPoints, setEarnedPoints] = useState(0);
   const queryClient = useQueryClient();
   const pointsFeatures = usePointsFeatures();
@@ -265,6 +294,7 @@ export function RatingsModal({
       }
       setFormError(null);
       try {
+        const stars = { session, audio, recommend };
         await postRating({
           booking_id: bookingId,
           sessionRating: session,
@@ -277,6 +307,27 @@ export function RatingsModal({
         haptics.success();
         setSubmitted(true);
         onSubmitted?.();
+        // Happy-moment store review ask: trainees only, 4–5★ only, gated + rate-limited.
+        if (!isTrainer && !isPositiveRating(stars)) {
+          setLowRating(true);
+        }
+        if (!isTrainer) {
+          const appVersion = Constants.expoConfig?.version ?? "0";
+          const seq = ++thanksSeq.current;
+          void recordRatingAndCheckPrompt(stars, appVersion)
+            .then((ok) => {
+              // The thank-you step may have been closed (or replaced by another lesson) meanwhile:
+              // never show, or count, an ask the user did not see.
+              if (!ok || seq !== thanksSeq.current) return;
+              setAskStoreReview(true);
+              void markPromptShown(appVersion);
+            })
+            .finally(() => {
+              if (seq === thanksSeq.current) setAskDecided(true);
+            });
+        } else {
+          setAskDecided(true);
+        }
         // Points are awarded server-side right after the rating lands; give that a moment, then show the result.
         setTimeout(() => {
           if (!pointsFeatures.master || !pointsFeatures.earnedFeedback) return;
@@ -499,10 +550,62 @@ export function RatingsModal({
                       </Text>
                     ) : null}
                     <LessonSummaryCard sessionId={bookingId} />
+                    {lowRating ? (
+                      <View style={[styles.row, { marginTop: space.md }]}>
+                        <Pressable
+                          onPress={() => setFeedbackOpen(true)}
+                          style={[styles.btn, styles.btnGhost]}
+                        >
+                          <Text style={styles.btnGhostText}>
+                            {t("storeReview.lowRatingCta", {
+                              defaultValue: "Tell us what went wrong",
+                            })}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
+                    {askStoreReview ? (
+                      <View style={[styles.row, { marginTop: space.md, flexDirection: "column" }]}>
+                        <Text style={[styles.title, { textAlign: "center" }]}>
+                          {t("storeReview.title", {
+                            defaultValue: "Glad you enjoyed it! Mind rating NetQwix?",
+                          })}
+                        </Text>
+                        <View style={styles.row}>
+                          <Pressable
+                            onPress={() => {
+                              setAskStoreReview(false);
+                              void snoozeStorePrompt();
+                            }}
+                            style={[styles.btn, styles.btnGhost]}
+                          >
+                            <Text style={styles.btnGhostText}>
+                              {t("storeReview.later", { defaultValue: "Not now" })}
+                            </Text>
+                          </Pressable>
+                          <Pressable
+                            onPress={() => {
+                              setAskStoreReview(false);
+                              void requestStoreReview();
+                            }}
+                            style={[styles.btn, styles.btnPrimary]}
+                          >
+                            <Text style={styles.btnPrimaryText}>
+                              {t("storeReview.rate", { defaultValue: "Rate us" })}
+                            </Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    ) : null}
+                    {askDecided && !askStoreReview && !lowRating ? <PlanRecordingCard sessionId={bookingId} /> : null}
                     <View style={[styles.row, { marginTop: space.md }]}>
                       <Pressable
                         onPress={() => {
+                          thanksSeq.current += 1;
                           setSubmitted(false);
+                          setAskStoreReview(false);
+                          setLowRating(false);
+                          setAskDecided(false);
                           setEarnedPoints(0);
                           onClose();
                         }}
@@ -520,6 +623,12 @@ export function RatingsModal({
           </View>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
+      <FeedbackSheet
+        visible={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+        isSignedIn
+        source="post_lesson"
+      />
     </Modal>
   );
 }

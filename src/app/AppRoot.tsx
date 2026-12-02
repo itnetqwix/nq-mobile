@@ -63,6 +63,7 @@ import { AppBootstrapGate } from "../components/splash";
 import { whenSplashCalm } from "../components/splash/splashHandoff";
 import { LazyStripeProvider } from "./LazyStripeProvider";
 import { PlanSheetProvider } from "../features/plans/PlanSheetContext";
+import { PlanContinueSheet } from "../features/plans/components/PlanContinueSheet";
 import { AiConsentProvider } from "../features/ai/AiConsentProvider";
 import { DeferredNavigation } from "./DeferredNavigation";
 import { LogRocketAuthBridge } from "./LogRocketAuthBridge";
@@ -224,6 +225,7 @@ export function AppRoot() {
                               <DeferredNavigation />
                               <PostBootBridges />
                               <LogRocketAuthBridge />
+                              <PlanContinueSheet />
                             </TourProvider>
                             </CoachMarkProvider>
                             </PlanSheetProvider>

@@ -39,12 +39,16 @@ import { LockerClipsGrid } from "../components/locker/LockerClipsGrid";
 import { LockerBrandFooter } from "../components/locker/LockerBrandFooter";
 import { LockerRegionLabel } from "../components/locker/LockerRegionLabel";
 import { PlanNudgeCard } from "../../plans/components/PlanNudgeCard";
+import { useUploadBlocked } from "../../plans/uploadBlockedStore";
+import { PlanSummaryCard } from "../../plans/components/PlanSummaryCard";
 import { LockerViewerModal, type LockerViewerMode, type LockerViewerPlaylistItem } from "../components/locker/LockerViewerModal";
 import { ClipUploadModal } from "../components/locker/ClipUploadModal";
+import { ClipEditSheet } from "../components/locker/ClipEditSheet";
 import { LibrarySubmissionSheet } from "../../clips/components/LibrarySubmissionSheet";
 import { ClipShareFriendsModal } from "../../clips/components/ClipShareFriendsModal";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { queryKeys } from "../../../lib/queryKeys";
+import { navigateToBookWithClips } from "../../../navigation/navigationRef";
 import { dedupeClipsById } from "../../../lib/lists/clipListUtils";
 import {
   clipActivityAtMs,
@@ -273,8 +277,23 @@ export function ClipsScreen() {
   const queryClient = useQueryClient();
   const dispatch = useAppDispatch();
   const c = useThemeColors();
-  const { accountType } = useAuth();
+  const { accountType, user } = useAuth();
+  const uploadBlocked = useUploadBlocked(user && (user as { _id?: unknown })._id ? String((user as { _id?: unknown })._id) : null);
   const isTrainer = accountType === AccountType.TRAINER;
+  const isTrainee = accountType === AccountType.TRAINEE;
+
+  // "Book" on a video: refresh the booking clip list so the pre-selected clip resolves, then open the trainer listing.
+  const handleBookClip = useCallback(
+    (clipId: string) => {
+      if (!clipId) return;
+      void queryClient.invalidateQueries({ queryKey: queryKeys.instant.wizardClips });
+      navigateToBookWithClips([clipId]);
+    },
+    [queryClient]
+  );
+  const myUserId = String((user as Record<string, unknown> | null)?._id ?? "");
+  const profileCategory = String((user as Record<string, unknown> | null)?.category ?? "");
+  const [editClip, setEditClip] = useState<LockerClip | null>(null);
   const [removingClipId, setRemovingClipId] = useState<string | null>(null);
   const [tab, setTab] = useState<ClipTab>("mine");
   const [uploadVisible, setUploadVisible] = useState(false);
@@ -301,14 +320,42 @@ export function ClipsScreen() {
     sharedBy?: string;
     clipId?: string;
     canRemove?: boolean;
+    clip?: LockerClip;
   } | null>(null);
 
   const { scheme } = useTheme();
   const isDark = scheme === "dark";
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
-      toolbarRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-      segmentScroll: { flex: 1, maxHeight: 44 },
+      toolbarRoot: { gap: space.smd, paddingTop: space.sm },
+      segmentFlush: { marginHorizontal: 0 },
+      headerRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+      headerText: { flex: 1, minWidth: 0 },
+      headerTitle: { ...typography.titleMd, color: palette.textHeading },
+      headerCount: { ...typography.caption, color: palette.textMuted, marginTop: 1 },
+      headerActions: { flexDirection: "row", alignItems: "center", gap: space.sm },
+      iconBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      iconBtnOn: { backgroundColor: palette.brandSubtle, borderColor: palette.brandNavy },
+      uploadBtn: {
+        minHeight: 40,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: space.xs,
+        paddingHorizontal: space.md,
+        borderRadius: radii.pill,
+        backgroundColor: palette.brandNavy,
+      },
+      uploadBtnText: { ...typography.labelStrong, color: palette.brandTextOn },
       segment: {
         flexDirection: "row",
         padding: 4,
@@ -494,7 +541,8 @@ export function ClipsScreen() {
   const libraryQ = useQuery({
     queryKey: queryKeys.locker.libraryClips,
     queryFn: () => postLibraryClipsGrouped(),
-    enabled: isTrainer && tab === "library",
+    // Warm the library once My clips has landed so the tab opens instantly.
+    enabled: isTrainer && (tab === "library" || myQ.isSuccess),
     staleTime: 30_000,
   });
 
@@ -515,14 +563,17 @@ export function ClipsScreen() {
         };
 
   const onRefresh = useCallback(() => {
-    void myQ.refetch();
-    void sharedQ.refetch();
-    void libraryQ.refetch();
-    if (isTrainer) {
+    if (tab === "mine") {
+      void myQ.refetch();
+      void sharedQ.refetch();
+    } else {
+      void libraryQ.refetch();
+    }
+    if (isTrainer && tab === "mine") {
       void queryClient.refetchQueries({ queryKey: queryKeys.presence.recentTrainees });
       void queryClient.refetchQueries({ queryKey: queryKeys.trainerRole.recentTraineeClips });
     }
-  }, [myQ, sharedQ, libraryQ, isTrainer, queryClient]);
+  }, [tab, myQ, sharedQ, libraryQ, isTrainer, queryClient]);
 
   const confirmRemoveSharedClip = useCallback(
     (clip: LockerClip) => {
@@ -585,6 +636,7 @@ export function ClipsScreen() {
       sharedBy: sharerName ? String(sharerName) : undefined,
       clipId: clipId || undefined,
       canRemove: isSharedCopy && !!clipId,
+      clip: clip as LockerClip,
     });
   };
 
@@ -655,79 +707,81 @@ export function ClipsScreen() {
     [libraryGroups]
   );
 
-  const toolbar = useMemo(
-    () => (
-      <View style={styles.toolbarRow}>
-        <View style={styles.segmentScroll}>
+  const toolbar = useMemo(() => {
+    const onLibrary = tab === "library";
+    const total = onLibrary ? libraryClipCount : myClipCount;
+    return (
+      <View style={styles.toolbarRoot}>
+        <View style={styles.headerRow}>
+          <View style={styles.headerText}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {onLibrary ? t("locker.netqwixLibrary") : t("locker.myClips")}
+            </Text>
+            <Text style={styles.headerCount} numberOfLines={1}>
+              {t("locker.videoCount", {
+                count: total,
+                defaultValue: total === 1 ? "{{count}} video" : "{{count}} videos",
+              })}
+            </Text>
+          </View>
+          {!onLibrary ? (
+            <View style={styles.headerActions}>
+              {isTrainer ? (
+                <PressableScale
+                  style={styles.iconBtn}
+                  onPress={() => openShellSurface(navigation, { surfaceId: "clipSubmissions" })}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("locker.librarySubmissionsA11y", {
+                    defaultValue: "Library submissions",
+                  })}
+                >
+                  <Icon name="document-text-outline" size={20} color={c.brandNavy} />
+                </PressableScale>
+              ) : null}
+              <PressableScale
+                style={[styles.iconBtn, shareMode && styles.iconBtnOn]}
+                onPress={() => {
+                  if (shareMode) exitShareMode();
+                  else setShareMode(true);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: shareMode }}
+                accessibilityLabel={shareMode ? t("locker.shareModeDone") : t("locker.shareMode")}
+              >
+                <Icon
+                  name={shareMode ? "close" : "share-social-outline"}
+                  size={20}
+                  color={c.brandNavy}
+                />
+              </PressableScale>
+              <PressableScale
+                style={styles.uploadBtn}
+                onPress={() => setUploadVisible(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t("locker.uploadClip")}
+              >
+                <Icon name="cloud-upload-outline" size={18} color={c.brandTextOn} />
+                <Text style={styles.uploadBtnText} numberOfLines={1}>
+                  {t("locker.upload", { defaultValue: "Upload" })}
+                </Text>
+              </PressableScale>
+            </View>
+          ) : null}
+        </View>
+        {isTrainer ? (
           <SegmentedControl<"mine" | "library">
-            compact
+            style={styles.segmentFlush}
             options={[
-              {
-                key: "mine",
-                label: myClipCount > 0 ? `${t("locker.myClips")} (${myClipCount})` : t("locker.myClips"),
-              },
-              ...(isTrainer
-                ? [
-                    {
-                      key: "library" as const,
-                      label:
-                        libraryClipCount > 0
-                          ? `${t("locker.netqwixLibrary")} (${libraryClipCount})`
-                          : t("locker.netqwixLibrary"),
-                    },
-                  ]
-                : []),
+              { key: "mine", label: t("locker.myClips"), badge: myClipCount },
+              { key: "library", label: t("locker.netqwixLibrary"), badge: libraryClipCount },
             ]}
             value={tab}
             onChange={(key) => setTab(key)}
           />
-        </View>
-        {tab === "mine" ? (
-          <>
-            {isTrainer ? (
-              <PressableScale
-                style={styles.shareModeBtn}
-                onPress={() =>
-                  openShellSurface(navigation, { surfaceId: "clipSubmissions" })
-                }
-                accessibilityRole="button"
-                accessibilityLabel={t("locker.librarySubmissionsA11y", {
-                  defaultValue: "Library submissions",
-                })}
-              >
-                <Icon name="document-text-outline" size={20} color={c.brandNavy} />
-              </PressableScale>
-            ) : null}
-            <PressableScale
-              style={[styles.shareModeBtn, shareMode && styles.shareModeBtnOn]}
-              onPress={() => {
-                if (shareMode) exitShareMode();
-                else setShareMode(true);
-              }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: shareMode }}
-              accessibilityLabel={shareMode ? t("locker.shareModeDone") : t("locker.shareMode")}
-            >
-              <Icon
-                name={shareMode ? "close" : "share-social-outline"}
-                size={20}
-                color={c.brandNavy}
-              />
-            </PressableScale>
-            <PressableScale
-              style={styles.uploadFab}
-              onPress={() => setUploadVisible(true)}
-              accessibilityRole="button"
-              accessibilityLabel={t("locker.uploadClip")}
-            >
-              <Icon name="cloud-upload-outline" size={20} color={c.brandTextOn} />
-            </PressableScale>
-          </>
         ) : null}
       </View>
-    ),
-    [tab, styles, c, t, shareMode, exitShareMode, isTrainer, navigation, myClipCount, libraryClipCount]
-  );
+    );
+  }, [tab, styles, c, t, shareMode, exitShareMode, isTrainer, navigation, myClipCount, libraryClipCount]);
 
   const showClipActions = useCallback(
     (
@@ -916,6 +970,42 @@ export function ClipsScreen() {
     [tabPlaylist, t]
   );
 
+  /** The clip on screen (swiping the playlist changes it), only if it is mine and not a shared copy. */
+  const viewerClip = ((tabPlaylist[viewerIndex] as LockerClip | undefined) ?? viewer?.clip) as
+    | LockerClip
+    | undefined;
+  const viewerEditable =
+    viewerClip &&
+    !!myUserId &&
+    !isSharedClip(viewerClip) &&
+    String(viewerClip.user_id ?? "") === myUserId
+      ? viewerClip
+      : null;
+
+  const editSheet = (
+      <ClipEditSheet
+        visible={!!editClip}
+        clip={editClip}
+        isTrainer={isTrainer}
+        profileCategory={profileCategory}
+        onClose={() => setEditClip(null)}
+        onSaved={(updated) => {
+          setEditClip(null);
+          setViewer((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  title: String(updated.title ?? prev.title),
+                  clip: { ...(prev.clip ?? {}), ...updated } as LockerClip,
+                }
+              : prev
+          );
+          dispatch(lockerMutated());
+          void queryClient.invalidateQueries({ queryKey: queryKeys.locker.myClips });
+        }}
+      />
+  );
+
   return (
     <>
       <LockerListShell
@@ -930,7 +1020,8 @@ export function ClipsScreen() {
         renderSkeletonRow={() => <ClipSectionSkeleton rows={3} />}
         listFooter={<LockerBrandFooter />}
       >
-        <PlanNudgeCard surface="locker" />
+        {isTrainee || isTrainer ? <PlanSummaryCard compact /> : null}
+        <PlanNudgeCard surface="locker" hideMeter blocked={uploadBlocked} />
         <TrainerReviewHubCard />
         {tab === "mine" && shareMode ? (
           <View style={styles.shareBar}>
@@ -1066,6 +1157,7 @@ export function ClipsScreen() {
       </LockerListShell>
 
       <LockerViewerModal
+        overlay={viewer ? editSheet : null}
         visible={!!viewer}
         onClose={() => setViewer(null)}
         uri={viewer?.uri ?? ""}
@@ -1116,6 +1208,22 @@ export function ClipsScreen() {
             : undefined
         }
         shareAccessibilityLabel={t("locker.shareExternal")}
+        onBook={
+          isTrainee && viewer?.clipId && viewer.mode !== "pdf"
+            ? (activeId?: string) => {
+                const id = activeId ?? viewer.clipId!;
+                setViewer(null);
+                handleBookClip(id);
+              }
+            : undefined
+        }
+        bookLabel={t("locker.bookWithVideoCta", { defaultValue: "Book a lesson with this video" })}
+        onEdit={
+          viewer && tab === "mine" && viewerEditable
+            ? () => setEditClip(viewerEditable)
+            : undefined
+        }
+        editAccessibilityLabel={t("locker.editClipA11y", { defaultValue: "Edit video" })}
         onDeleteClip={
           viewer?.clipId && tab === "mine" && !viewer.canRemove
             ? async (activeClipId?: string) => {
@@ -1146,6 +1254,8 @@ export function ClipsScreen() {
         removeBusy={!!viewer?.clipId && removingClipId === viewer.clipId}
         removeAccessibilityLabel={t("locker.removeSharedClip")}
       />
+
+      {!viewer ? editSheet : null}
 
       <ClipUploadModal
         visible={uploadVisible}

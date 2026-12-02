@@ -65,10 +65,11 @@ export function ReferFriendsBanner({ onPressInvite }: Props) {
   }, [program, user, inviteTarget]);
 
   const rewardHint = useMemo(() => {
-    const pts = program?.rewardMatrixPoints?.inviteTrainee?.referrerSignupPoints;
-    if (pts && pts > 0) {
+    const preview = program?.rewardMatrixPoints?.inviteTrainee;
+    const pts = (preview?.referrerSignupPoints ?? 0) + (preview?.referrerFirstBookingPoints ?? 0);
+    if (pts > 0) {
       return t("invite.bannerRewardPoints", {
-        defaultValue: "Earn {{points}} points when a friend joins and books.",
+        defaultValue: "Earn {{points}} points when a friend completes their first lesson.",
         points: pts,
       });
     }

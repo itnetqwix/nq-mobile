@@ -7,6 +7,7 @@ import { useThemeColors } from "../../../../theme";
 import type { SettingsPreferences } from "../../hooks/useSettingsPreferences";
 import { useSettingsStyles } from "../settingsStyles";
 import { SettingsSwitchRow } from "../SettingsSwitchRow";
+import { settingsSwitchColors } from "../settingsSwitch";
 import type { SettingsSectionBase } from "./types";
 
 type Props = SettingsSectionBase & {
@@ -28,13 +29,13 @@ export function FriendSharingSection({
   const c = useThemeColors();
   const styles = useSettingsStyles();
   const { friendContent, friendContentBusy } = prefs;
-  const track = { false: c.neutral200, true: c.brandAccentSubtle };
+  const switchColors = settingsSwitchColors(c);
 
   return (
     <SettingsAccordion
       onLayout={onLayout}
       enterIndex={enterIndex}
-      tone="purple"
+      tone="blue"
       icon="people-outline"
       label={t("friends.privacy.title", { defaultValue: "Friend content sharing" })}
       summary={t("friends.privacy.sectionHint", {
@@ -97,8 +98,7 @@ export function FriendSharingSection({
                   haptics.select();
                   void prefs.handlePerFriendContentToggle(fid, "allow_view_clips", v);
                 }}
-                trackColor={track}
-                thumbColor={viewOn ? c.brandAccent : c.neutral100}
+                {...switchColors}
               />
               <Text style={styles.friendOverrideLabel}>
                 {t("friends.privacy.upload", { defaultValue: "Upload" })}
@@ -110,8 +110,7 @@ export function FriendSharingSection({
                   haptics.select();
                   void prefs.handlePerFriendContentToggle(fid, "allow_upload", v);
                 }}
-                trackColor={track}
-                thumbColor={uploadOn ? c.brandAccent : c.neutral100}
+                {...switchColors}
               />
             </View>
           </View>

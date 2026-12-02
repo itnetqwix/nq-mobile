@@ -1,10 +1,10 @@
 {
   "common": {
-    "cancel": "Cancel",
+    "cancel": "Отмена",
     "done": "Done",
     "close": "Close",
     "back": "Назад",
-    "loading": "Loading…",
+    "loading": "Загрузка…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
     "error": "Error",
@@ -119,6 +119,8 @@
     "member": "Member"
   },
   "settings": {
+    "rateApp": "Оценить NetQwix",
+    "rateAppHint": "Нравится? Оставьте оценку",
     "regionalTitle": "Region & language",
     "language": "App language",
     "timezone": "Timezone",
@@ -188,16 +190,16 @@
     "usage": "Storage used",
     "currentPlan": "Current plan: {{plan}}",
     "subscribe": "Subscribe",
-    "currentBadge": "Current plan",
+    "currentBadge": "Текущий тариф",
     "upgradedTitle": "Plan updated",
     "upgradedBody": "Your storage plan is being activated. It may take a moment to reflect.",
-    "checkoutError": "Checkout failed",
-    "yearlySavings": "Save 10% with yearly billing",
-    "perMonth": "/mo",
-    "perYear": "/yr",
+    "checkoutError": "Не удалось оплатить",
+    "yearlySavings": "Экономия 10 % при оплате за год",
+    "perMonth": "/мес.",
+    "perYear": "/год",
     "interval": {
-      "monthly": "Monthly",
-      "yearly": "Yearly",
+      "monthly": "Ежемесячно",
+      "yearly": "Ежегодно",
       "one_time": "One month"
     }
   },
@@ -233,8 +235,8 @@
     "permissionLibrary": "Allow access to your photo library to choose a video.",
     "previewErrorTitle": "Preview",
     "previewError": "Could not create a thumbnail for this video.",
-    "storageFullTitle": "Storage full",
-    "storageFullBody": "You have reached your storage limit. Upgrade your plan in Settings → Storage plan.",
+    "storageFullTitle": "Хранилище заполнено",
+    "storageFullBody": "Вы достигли лимита хранилища (видео и игровые планы делят ваш тариф). Перейдите на другой тариф в Настройки → Тариф хранилища.",
     "uploadedTitle": "Uploaded",
     "uploadedBody": "Your video has been uploaded and AI is auto-tagging it for better searchability.",
     "uploadFailedTitle": "Upload failed",
@@ -250,7 +252,9 @@
       "uploadA11y": "Открыть загрузку видео",
       "gamePlansA11y": "Открыть игровые планы",
       "recordingsA11y": "Открыть записи сеансов"
-    }
+    },
+    "clipTooLargeTitle": "Файл слишком большой",
+    "clipTooLargeBody": "Каждое видео может весить до {{max}}. Выберите видео покороче или с меньшим разрешением."
   },
   "chats": {
     "archived": "Archived",
@@ -1159,6 +1163,12 @@
     "dismissA11y": "Dismiss",
     "coachFallback": "your expert"
   },
+  "storeReview": {
+    "title": "Рады, что вам понравилось! Оцените NetQwix?",
+    "later": "Не сейчас",
+    "rate": "Оценить",
+    "lowRatingCta": "Расскажите, что пошло не так"
+  },
   "postSessionRating": {
     "title": "Rate your lesson",
     "body": "How was your session with {{name}}? It only takes a moment.",
@@ -1391,5 +1401,162 @@
       "admin_adjustment": "Корректировка поддержки"
     },
     "unavailable": "Баллы сейчас недоступны."
+  },
+  "plans": {
+    "upsell": {
+      "addsStorage": "На {{gb}} ГБ больше, чем в текущем тарифе",
+      "ctaPlan": "Посмотреть {{plan}}",
+      "keepPlan": "Сохранить мой тариф",
+      "recordingsLockedA11y": "Записи доступны на платных тарифах. Открывает варианты тарифов",
+      "recording": {
+        "title": "Хотите запись этого урока?",
+        "body": "С Plus каждый урок сохраняется в вашем хранилище, и вы можете пересмотреть его в любое время.",
+        "cta": "Посмотреть Plus"
+      },
+      "endingSoon": {
+        "title": "Тариф {{plan}} скоро закончится",
+        "body": "Он заканчивается {{date}}. Сохраните его, чтобы не потерять место и записи уроков."
+      },
+      "winBack": {
+        "title": "Тариф хранилища закончился",
+        "body": "Возвращайтесь в любое время, чтобы вернуть дополнительное место и записи уроков."
+      },
+      "reason": {
+        "nextTier": {
+          "title": "Место для роста",
+          "body": "Ваше хранилище заполняется. Тариф побольше сохранит новые уроки и клипы."
+        },
+        "endingSoon": {
+          "title": "Сохраните тариф",
+          "body": "Ваш тариф скоро закончится. Оставьте его, чтобы сохранить место и записи."
+        },
+        "winBack": {
+          "title": "С возвращением",
+          "body": "Выберите тариф, чтобы вернуть дополнительное место и записи уроков."
+        }
+      }
+    },
+    "yourLocker": "Ваше хранилище",
+    "popular": "Популярный",
+    "payWithWallet": "Оплатить балансом кошелька",
+    "cancelAnytime": "Отмена в любой момент. Ваши клипы всегда остаются вашими.",
+    "whatYouGet": "Что вы получите с {{plan}}",
+    "reason": {
+      "default": {
+        "title": "Добавьте хранилищу места",
+        "body": "Выберите тариф под то, сколько вы записываете и храните."
+      },
+      "storageFull": {
+        "title": "Не дайте хранилищу заполниться",
+        "body": "Больше места — ваши уроки и клипы остаются сохранёнными."
+      },
+      "uploadBlocked": {
+        "title": "Этому клипу нужно больше места",
+        "body": "Добавьте место, и загрузка пройдёт сразу."
+      },
+      "recording": {
+        "title": "Записывайте свои уроки",
+        "body": "Сохраняйте живые уроки в хранилище и пересматривайте в любое время."
+      },
+      "pastDue": {
+        "title": "Обновите платёжные данные",
+        "body": "Исправьте карту, чтобы сохранить тариф. Пока доступ продолжается."
+      }
+    },
+    "nudge": {
+      "dismiss": "Закрыть",
+      "cta": "Посмотреть варианты",
+      "fixPayment": "Обновить оплату",
+      "soft": {
+        "title": "Хранилище заполняется",
+        "body": "Вы использовали почти всё место. Если понадобится, его легко увеличить."
+      },
+      "strong": {
+        "title": "Хранилище почти заполнено",
+        "body": "Новые клипы и записи скоро могут не поместиться."
+      },
+      "blocked": {
+        "title": "Не хватает места для этого клипа",
+        "body": "Освободите место или добавьте хранилище, чтобы загрузить его."
+      },
+      "pastDue": {
+        "title": "Платёж не прошёл",
+        "body": "Обновите карту, чтобы сохранить тариф хранилища."
+      }
+    },
+    "summary": {
+      "a11y": "Тариф и объём вашего хранилища",
+      "upgrade": "Получить больше места",
+      "manage": "Управлять"
+    },
+    "success": {
+      "title": "Всё готово",
+      "body": "Теперь в вашем хранилище {{gb}} ГБ. Обновление может появиться везде не сразу.",
+      "done": "Готово"
+    },
+    "autopay": {
+      "label": "Автопродление",
+      "renewsOn": "Продлится {{date}}",
+      "renewsOnAmount": "Продлится {{date}} · {{amount}}",
+      "endsOn": "Закончится {{date}}",
+      "fromWallet": "Оплата из кошелька",
+      "toCard": "Списание с карты",
+      "turnOnTitle": "Включить автопродление?",
+      "turnOnBodyWallet": "Мы продлим {{plan}} из вашего кошелька {{date}} за {{amount}}. Если баланса не хватит, мы предупредим заранее. Автопродление можно отключить в любой момент.",
+      "turnOffTitle": "Отключить автопродление?",
+      "turnOffBody": "Тариф {{plan}} останется до {{date}}. После этого вы перейдёте на Free.",
+      "turnOn": "Включить",
+      "turnOff": "Отключить",
+      "keepOn": "Оставить включённым",
+      "pinTitle": "Подтвердите, чтобы включить автопродление",
+      "error": "Не удалось изменить автопродление",
+      "a11y": "Автопродление"
+    },
+    "renew": {
+      "cta": "Продлить",
+      "resume": "Возобновить тариф",
+      "adds": "Добавит {{days}} дн. после {{date}}.",
+      "cardStartsToday": "При оплате картой новый период начнётся сегодня."
+    },
+    "continue": {
+      "later": "Напомнить позже",
+      "gotIt": "Понятно",
+      "keepPlan": "Сохранить мой тариф",
+      "renew": "Продлить сейчас",
+      "updatePayment": "Обновить оплату",
+      "choosePlan": "Выбрать тариф",
+      "manage": "Управлять автопродлением",
+      "autopayToggle": "Продлевать автоматически",
+      "paymentFailed": {
+        "title": "Платёж не прошёл",
+        "body": "Обновите карту, чтобы сохранить {{plan}}. Доступ продолжается до {{date}}."
+      },
+      "autopayFailed": {
+        "title": "Не удалось продлить ваш тариф",
+        "body": "На кошельке не хватило средств для {{plan}}. Пополните его или продлите другим способом до {{date}}."
+      },
+      "ending": {
+        "title": "Тариф {{plan}} заканчивается {{date}}",
+        "body": "Он не продлится сам. Продолжите его, чтобы сохранить место и записи уроков."
+      },
+      "renewsSoon": {
+        "title": "{{plan}} продлится {{date}}",
+        "body": "Ничего делать не нужно. Продление автоматическое, его можно отключить в любой момент."
+      },
+      "ended": {
+        "title": "Тариф {{plan}} закончился",
+        "body": "Ваши клипы в безопасности. Выберите тариф, чтобы вернуть место и записи уроков."
+      },
+      "info": {
+        "paymentFailed": "Есть проблема с оплатой тарифа {{plan}}. Войдите на netqwix.com, чтобы проверить.",
+        "autopayFailed": "Тариф {{plan}} не удалось продлить. Войдите на netqwix.com, чтобы проверить.",
+        "ending": "Тариф {{plan}} заканчивается {{date}}. Войдите на netqwix.com, чтобы управлять им.",
+        "ended": "Тариф {{plan}} закончился. Ваши клипы в безопасности."
+      }
+    },
+    "clipTooLarge": {
+      "upgradeBody": "{{plan}} поддерживает видео до {{next}}.",
+      "cta": "Посмотреть варианты"
+    }
   }
 }

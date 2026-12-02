@@ -1,10 +1,10 @@
 {
   "common": {
-    "cancel": "Cancel",
+    "cancel": "Abbrechen",
     "done": "Done",
     "close": "Close",
     "back": "Zurück",
-    "loading": "Loading…",
+    "loading": "Wird geladen…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
     "error": "Error",
@@ -119,6 +119,8 @@
     "member": "Member"
   },
   "settings": {
+    "rateApp": "NetQwix bewerten",
+    "rateAppHint": "Gefällt es dir? Hinterlasse eine Bewertung",
     "regionalTitle": "Region & language",
     "language": "App language",
     "timezone": "Timezone",
@@ -188,16 +190,16 @@
     "usage": "Storage used",
     "currentPlan": "Current plan: {{plan}}",
     "subscribe": "Subscribe",
-    "currentBadge": "Current plan",
+    "currentBadge": "Aktueller Tarif",
     "upgradedTitle": "Plan updated",
     "upgradedBody": "Your storage plan is being activated. It may take a moment to reflect.",
-    "checkoutError": "Checkout failed",
-    "yearlySavings": "Save 10% with yearly billing",
-    "perMonth": "/mo",
-    "perYear": "/yr",
+    "checkoutError": "Bezahlvorgang fehlgeschlagen",
+    "yearlySavings": "Spare 10 % bei jährlicher Abrechnung",
+    "perMonth": "/Monat",
+    "perYear": "/Jahr",
     "interval": {
-      "monthly": "Monthly",
-      "yearly": "Yearly",
+      "monthly": "Monatlich",
+      "yearly": "Jährlich",
       "one_time": "One month"
     }
   },
@@ -233,8 +235,8 @@
     "permissionLibrary": "Allow access to your photo library to choose a video.",
     "previewErrorTitle": "Preview",
     "previewError": "Could not create a thumbnail for this video.",
-    "storageFullTitle": "Storage full",
-    "storageFullBody": "You have reached your storage limit. Upgrade your plan in Settings → Storage plan.",
+    "storageFullTitle": "Speicher voll",
+    "storageFullBody": "Du hast dein Speicherlimit erreicht (Videos und Spielpläne teilen sich deinen Tarif). Erweitere unter Einstellungen → Speichertarif.",
     "uploadedTitle": "Uploaded",
     "uploadedBody": "Your video has been uploaded and AI is auto-tagging it for better searchability.",
     "uploadFailedTitle": "Upload failed",
@@ -250,7 +252,9 @@
       "uploadA11y": "Video-Upload öffnen",
       "gamePlansA11y": "Spielpläne öffnen",
       "recordingsA11y": "Sitzungsaufnahmen öffnen"
-    }
+    },
+    "clipTooLargeTitle": "Datei zu groß",
+    "clipTooLargeBody": "Jedes Video darf bis zu {{max}} groß sein. Wähle ein kürzeres Video oder eines mit niedrigerer Auflösung."
   },
   "chats": {
     "archived": "Archived",
@@ -1159,6 +1163,12 @@
     "dismissA11y": "Dismiss",
     "coachFallback": "your expert"
   },
+  "storeReview": {
+    "title": "Schön, dass es dir gefallen hat! Magst du NetQwix bewerten?",
+    "later": "Nicht jetzt",
+    "rate": "Bewerten",
+    "lowRatingCta": "Sag uns, was schiefgelaufen ist"
+  },
   "postSessionRating": {
     "title": "Rate your lesson",
     "body": "How was your session with {{name}}? It only takes a moment.",
@@ -1391,5 +1401,162 @@
       "admin_adjustment": "Anpassung durch Support"
     },
     "unavailable": "Punkte sind derzeit nicht verfügbar."
+  },
+  "plans": {
+    "upsell": {
+      "addsStorage": "+{{gb}} GB mehr als in deinem aktuellen Tarif",
+      "ctaPlan": "{{plan}} ansehen",
+      "keepPlan": "Meinen Tarif behalten",
+      "recordingsLockedA11y": "Aufnahmen, verfügbar in bezahlten Tarifen. Öffnet die Tarifoptionen",
+      "recording": {
+        "title": "Möchtest du eine Aufnahme dieser Lektion?",
+        "body": "Mit Plus wird jede Lektion in deinem Locker gespeichert, damit du sie jederzeit erneut ansehen kannst.",
+        "cta": "Plus ansehen"
+      },
+      "endingSoon": {
+        "title": "Dein Tarif {{plan}} endet bald",
+        "body": "Er endet am {{date}}. Behalte ihn, um deinen Speicherplatz und deine Lektionsaufnahmen zu behalten."
+      },
+      "winBack": {
+        "title": "Dein Locker-Tarif ist abgelaufen",
+        "body": "Komm jederzeit zurück, um deinen zusätzlichen Speicherplatz und deine Lektionsaufnahmen wiederzubekommen."
+      },
+      "reason": {
+        "nextTier": {
+          "title": "Platz zum Wachsen",
+          "body": "Dein Locker füllt sich. Ein größerer Tarif hält neue Lektionen und Clips sicher."
+        },
+        "endingSoon": {
+          "title": "Behalte deinen Tarif",
+          "body": "Dein Tarif läuft aus. Bleib dabei, um Speicherplatz und Aufnahmen zu behalten."
+        },
+        "winBack": {
+          "title": "Willkommen zurück",
+          "body": "Wähle einen Tarif, um deinen zusätzlichen Speicherplatz und deine Lektionsaufnahmen zurückzubekommen."
+        }
+      }
+    },
+    "yourLocker": "Dein Locker",
+    "popular": "Beliebt",
+    "payWithWallet": "Mit Wallet-Guthaben bezahlen",
+    "cancelAnytime": "Jederzeit kündbar. Deine Clips gehören immer dir.",
+    "whatYouGet": "Das bekommst du mit {{plan}}",
+    "reason": {
+      "default": {
+        "title": "Gib deinem Locker mehr Platz",
+        "body": "Wähle den Tarif, der zu dem passt, was du aufnimmst und aufbewahrst."
+      },
+      "storageFull": {
+        "title": "Lass deinen Locker nicht volllaufen",
+        "body": "Mehr Speicherplatz bedeutet, dass deine Lektionen und Clips gespeichert bleiben."
+      },
+      "uploadBlocked": {
+        "title": "Dieser Clip braucht mehr Platz",
+        "body": "Füge Speicherplatz hinzu, und dein Upload geht sofort durch."
+      },
+      "recording": {
+        "title": "Nimm deine Lektionen auf",
+        "body": "Speichere Live-Lektionen in deinem Locker und sieh sie dir jederzeit wieder an."
+      },
+      "pastDue": {
+        "title": "Zahlung aktualisieren",
+        "body": "Korrigiere deine Karte, um deinen Tarif zu behalten. Dein Zugang bleibt vorerst bestehen."
+      }
+    },
+    "nudge": {
+      "dismiss": "Schließen",
+      "cta": "Optionen ansehen",
+      "fixPayment": "Zahlung aktualisieren",
+      "soft": {
+        "title": "Dein Locker füllt sich",
+        "body": "Du hast den größten Teil deines Speichers genutzt. Es gibt viel Platz zum Wachsen, falls du ihn brauchst."
+      },
+      "strong": {
+        "title": "Locker fast voll",
+        "body": "Neue Clips und Aufnahmen passen bald vielleicht nicht mehr hinein."
+      },
+      "blocked": {
+        "title": "Nicht genug Platz für diesen Clip",
+        "body": "Gib etwas Speicherplatz frei oder füge Speicher hinzu, um ihn hochzuladen."
+      },
+      "pastDue": {
+        "title": "Zahlung fehlgeschlagen",
+        "body": "Aktualisiere deine Karte, um deinen Locker-Tarif zu behalten."
+      }
+    },
+    "summary": {
+      "a11y": "Dein Locker-Tarif und Speicher",
+      "upgrade": "Mehr Speicher holen",
+      "manage": "Verwalten"
+    },
+    "success": {
+      "title": "Alles bereit",
+      "body": "Dein Locker fasst jetzt {{gb}} GB. Es kann einen Moment dauern, bis es überall angezeigt wird.",
+      "done": "Fertig"
+    },
+    "autopay": {
+      "label": "Automatisch verlängern",
+      "renewsOn": "Verlängert sich am {{date}}",
+      "renewsOnAmount": "Verlängert sich am {{date}} · {{amount}}",
+      "endsOn": "Endet am {{date}}",
+      "fromWallet": "Bezahlt aus deinem Wallet",
+      "toCard": "Wird deiner Karte belastet",
+      "turnOnTitle": "Automatische Verlängerung einschalten?",
+      "turnOnBodyWallet": "Wir verlängern {{plan}} am {{date}} aus deinem Wallet für {{amount}}. Ist dein Guthaben zu niedrig, sagen wir dir vorher Bescheid. Du kannst es jederzeit ausschalten.",
+      "turnOffTitle": "Automatische Verlängerung ausschalten?",
+      "turnOffBody": "Du behältst {{plan}} bis zum {{date}}. Danach wechselst du zu Free.",
+      "turnOn": "Einschalten",
+      "turnOff": "Ausschalten",
+      "keepOn": "Eingeschaltet lassen",
+      "pinTitle": "Bestätige, um die automatische Verlängerung einzuschalten",
+      "error": "Automatische Verlängerung konnte nicht geändert werden",
+      "a11y": "Automatisch verlängern"
+    },
+    "renew": {
+      "cta": "Verlängern",
+      "resume": "Tarif fortsetzen",
+      "adds": "Fügt {{days}} Tage nach dem {{date}} hinzu.",
+      "cardStartsToday": "Bei Kartenzahlung beginnt heute ein neuer Zeitraum."
+    },
+    "continue": {
+      "later": "Später erinnern",
+      "gotIt": "Verstanden",
+      "keepPlan": "Meinen Tarif behalten",
+      "renew": "Jetzt verlängern",
+      "updatePayment": "Zahlung aktualisieren",
+      "choosePlan": "Tarif wählen",
+      "manage": "Automatische Verlängerung verwalten",
+      "autopayToggle": "Automatisch verlängern",
+      "paymentFailed": {
+        "title": "Zahlung fehlgeschlagen",
+        "body": "Aktualisiere deine Karte, um {{plan}} zu behalten. Dein Zugang bleibt bis zum {{date}} bestehen."
+      },
+      "autopayFailed": {
+        "title": "Wir konnten deinen Tarif nicht verlängern",
+        "body": "Dein Wallet hatte nicht genug Guthaben für {{plan}}. Lade Guthaben auf oder verlängere vor dem {{date}} auf andere Weise."
+      },
+      "ending": {
+        "title": "Dein Tarif {{plan}} endet am {{date}}",
+        "body": "Er verlängert sich nicht von selbst. Setze ihn fort, um Speicherplatz und Lektionsaufnahmen zu behalten."
+      },
+      "renewsSoon": {
+        "title": "{{plan}} verlängert sich am {{date}}",
+        "body": "Nichts zu tun. Die Verlängerung erfolgt automatisch, und du kannst sie jederzeit ausschalten."
+      },
+      "ended": {
+        "title": "Dein Tarif {{plan}} ist abgelaufen",
+        "body": "Deine Clips sind sicher. Wähle einen Tarif, um deinen Speicherplatz und deine Lektionsaufnahmen zurückzubekommen."
+      },
+      "info": {
+        "paymentFailed": "Es gibt ein Zahlungsproblem bei deinem Tarif {{plan}}. Melde dich auf netqwix.com an, um es zu prüfen.",
+        "autopayFailed": "Dein Tarif {{plan}} konnte nicht verlängert werden. Melde dich auf netqwix.com an, um es zu prüfen.",
+        "ending": "Dein Tarif {{plan}} endet am {{date}}. Melde dich auf netqwix.com an, um ihn zu verwalten.",
+        "ended": "Dein Tarif {{plan}} ist abgelaufen. Deine Clips sind sicher."
+      }
+    },
+    "clipTooLarge": {
+      "upgradeBody": "{{plan}} erlaubt Videos bis zu {{next}}.",
+      "cta": "Optionen ansehen"
+    }
   }
 }

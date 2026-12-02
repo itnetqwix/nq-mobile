@@ -22,6 +22,12 @@ const GUARDED: string[] = [
     "removeA11y", "statusFriends", "statusRequested",
   ].map((k) => `community.${k}`),
   "settings.searchNoResultsTitle",
+  "settings.rateApp",
+  "settings.rateAppHint",
+  "storeReview.title",
+  "storeReview.later",
+  "storeReview.rate",
+  "storeReview.lowRatingCta",
   "settings.sessionSection",
   "settings.privacyHint",
   "settings.accountSection",
@@ -93,6 +99,113 @@ const GUARDED: string[] = [
   "softGate.chatsTitle",
   "softGate.captureTitle",
   "softGate.subtitle",
+  // Plan prompts, autopay and continue-your-plan: fully translated, not English fallbacks
+  "common.cancel",
+  "common.loading",
+  "locker.clipTooLargeBody",
+  "locker.clipTooLargeTitle",
+  "locker.storageFullBody",
+  "locker.storageFullTitle",
+  "plans.autopay.a11y",
+  "plans.autopay.endsOn",
+  "plans.autopay.error",
+  "plans.autopay.fromWallet",
+  "plans.autopay.keepOn",
+  "plans.autopay.label",
+  "plans.autopay.pinTitle",
+  "plans.autopay.renewsOn",
+  "plans.autopay.renewsOnAmount",
+  "plans.autopay.toCard",
+  "plans.autopay.turnOff",
+  "plans.autopay.turnOffBody",
+  "plans.autopay.turnOffTitle",
+  "plans.autopay.turnOn",
+  "plans.autopay.turnOnBodyWallet",
+  "plans.autopay.turnOnTitle",
+  "plans.cancelAnytime",
+  "plans.clipTooLarge.cta",
+  "plans.clipTooLarge.upgradeBody",
+  "plans.continue.autopayFailed.body",
+  "plans.continue.autopayFailed.title",
+  "plans.continue.autopayToggle",
+  "plans.continue.choosePlan",
+  "plans.continue.ended.body",
+  "plans.continue.ended.title",
+  "plans.continue.ending.body",
+  "plans.continue.ending.title",
+  "plans.continue.gotIt",
+  "plans.continue.info.autopayFailed",
+  "plans.continue.info.ended",
+  "plans.continue.info.ending",
+  "plans.continue.info.paymentFailed",
+  "plans.continue.keepPlan",
+  "plans.continue.later",
+  "plans.continue.manage",
+  "plans.continue.paymentFailed.body",
+  "plans.continue.paymentFailed.title",
+  "plans.continue.renew",
+  "plans.continue.renewsSoon.body",
+  "plans.continue.renewsSoon.title",
+  "plans.continue.updatePayment",
+  "plans.nudge.blocked.body",
+  "plans.nudge.blocked.title",
+  "plans.nudge.cta",
+  "plans.nudge.dismiss",
+  "plans.nudge.fixPayment",
+  "plans.nudge.pastDue.body",
+  "plans.nudge.pastDue.title",
+  "plans.nudge.soft.body",
+  "plans.nudge.soft.title",
+  "plans.nudge.strong.body",
+  "plans.nudge.strong.title",
+  "plans.payWithWallet",
+  "plans.popular",
+  "plans.reason.default.body",
+  "plans.reason.default.title",
+  "plans.reason.pastDue.body",
+  "plans.reason.pastDue.title",
+  "plans.reason.recording.body",
+  "plans.reason.recording.title",
+  "plans.reason.storageFull.body",
+  "plans.reason.storageFull.title",
+  "plans.reason.uploadBlocked.body",
+  "plans.reason.uploadBlocked.title",
+  "plans.renew.adds",
+  "plans.renew.cardStartsToday",
+  "plans.renew.cta",
+  "plans.renew.resume",
+  "plans.success.body",
+  "plans.success.done",
+  "plans.success.title",
+  "plans.summary.a11y",
+  "plans.summary.manage",
+  "plans.summary.upgrade",
+  "plans.upsell.addsStorage",
+  "plans.upsell.ctaPlan",
+  "plans.upsell.endingSoon.body",
+  "plans.upsell.endingSoon.title",
+  "plans.upsell.keepPlan",
+  "plans.upsell.reason.endingSoon.body",
+  "plans.upsell.reason.endingSoon.title",
+  "plans.upsell.reason.nextTier.body",
+  "plans.upsell.reason.nextTier.title",
+  "plans.upsell.reason.winBack.body",
+  "plans.upsell.reason.winBack.title",
+  "plans.upsell.recording.body",
+  "plans.upsell.recording.cta",
+  "plans.upsell.recording.title",
+  "plans.upsell.recordingsLockedA11y",
+  "plans.upsell.winBack.body",
+  "plans.upsell.winBack.title",
+  "plans.whatYouGet",
+  "plans.yourLocker",
+  "storage.checkoutError",
+  "storage.currentBadge",
+  "storage.interval.monthly",
+  "storage.interval.yearly",
+  "storage.perMonth",
+  "storage.perYear",
+  "storage.yearlySavings",
 ];
 
 function get(tree: Tree, path: string): string | Tree | undefined {
@@ -130,6 +243,23 @@ describe("locale parity for guarded keys", () => {
         else if (placeholders(value) !== placeholders(enValue)) problems.push(`placeholder mismatch ${path}`);
       }
       expect(problems).toEqual([]);
+    });
+  }
+});
+
+/** Words that are genuinely identical in the target language (not a missing translation). */
+const COGNATES: Record<string, string[]> = { es: ["plans.popular"] };
+
+describe("plan flows are translated, not English fallbacks", () => {
+  const planKeys = GUARDED.filter((k) => k.startsWith("plans.") || k.startsWith("storage.") || k === "common.loading" || k === "common.cancel" || k.startsWith("locker.storageFull") || k.startsWith("locker.clipTooLarge"));
+  for (const [code, tree] of Object.entries(LOCALES)) {
+    it(`${code} actually translates the plan strings`, () => {
+      const same = planKeys.filter((k) => {
+        const v = get(tree, k);
+        const e = get(en as Tree, k);
+        return typeof v === "string" && v === e && !(COGNATES[code] ?? []).includes(k);
+      });
+      expect(same).toEqual([]);
     });
   }
 });

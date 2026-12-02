@@ -1,6 +1,6 @@
 import { GUEST_BROWSE_ENABLED } from "../config/env";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BrandBootScreen } from "../components/splash";
 import { AppUnlockGate } from "../features/auth/components/AppUnlockGate";
 import { useAuth } from "../features/auth/context/AuthContext";
@@ -27,6 +27,7 @@ import {
   setIntroOnboardingComplete,
 } from "../features/intro-onboarding";
 import { AuthNavigator } from "./AuthNavigator";
+import { navigationRef } from "./navigationRef";
 import { DashboardDrawerShell } from "./DashboardDrawerShell";
 import { SystemStateScreen } from "../features/system-states/screens/SystemStateScreen";
 import { AIAssistantRouteScreen } from "../features/ai/AIAssistantRouteScreen";
@@ -92,6 +93,21 @@ export function RootNavigator() {
   }, [status]);
 
   const signedIn = status === "signedIn";
+
+  /**
+   * React Navigation keeps the root navigator's state in the container, so the
+   * remount triggered by the `key` below restores the *previous* user's nested
+   * route (e.g. Tabs → Account) for whoever signs in next. Start every fresh
+   * sign-in from the initial route instead.
+   */
+  const prevStatus = useRef(status);
+  useLayoutEffect(() => {
+    const was = prevStatus.current;
+    prevStatus.current = status;
+    if (status === "signedIn" && was === "signedOut" && navigationRef.isReady()) {
+      navigationRef.resetRoot({ index: 0, routes: [{ name: "Main" }] });
+    }
+  }, [status]);
 
   // Soft gate: rejected trainers enter main app (Locker hub + Settings), not a hard wall.
   const isAccountRejected =

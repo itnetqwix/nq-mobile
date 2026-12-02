@@ -54,6 +54,12 @@ import {
 import { requestClipTagging } from "../../../ai/aiApi";
 import { useStyles } from "./clipUploadStyles";
 import { readLastUploadCategory, writeLastUploadCategory } from "./lastUploadCategory";
+import { canPurchaseLockerPlans } from "../../../../config/storePolicy";
+import { track } from "../../../../lib/analytics";
+import { usePlanSheet } from "../../../plans/PlanSheetContext";
+import { suggestPlanForClip } from "../../../plans/clipLimit";
+import { markUploadBlocked } from "../../../plans/uploadBlockedStore";
+import { nextTier } from "../../../plans/upgradeNudge";
 
 async function generateVideoThumbUri(
   videoUri: string,
@@ -148,6 +154,7 @@ export function ClipUploadModal({
   uploadForFriend,
 }: Props) {
   const { t } = useAppTranslation();
+  const { openPlans } = usePlanSheet();
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
   const styles = useStyles();
@@ -167,6 +174,44 @@ export function ClipUploadModal({
         /* keep default */
       });
   }, [visible]);
+
+  /** Over the plan's per-video cap: offer a plan only if it would actually accept this file. */
+  const showClipTooLarge = async (fileBytes: number) => {
+    const title = t("locker.clipTooLargeTitle");
+    const base = t("locker.clipTooLargeBody", { max: formatStorageMb(maxClipBytes) });
+    let suggestion: ReturnType<typeof suggestPlanForClip> = null;
+    if (canPurchaseLockerPlans()) {
+      try {
+        suggestion = suggestPlanForClip(await fetchStorageInfo(), fileBytes);
+      } catch {
+        /* no suggestion without the plan list */
+      }
+    }
+    if (!suggestion) {
+      Alert.alert(title, base);
+      return;
+    }
+    const picked = suggestion;
+    track("plan_nudge_shown", {
+      props: { trigger: "uploadBlocked", urgent: true, surface: "clip_too_large", suggestedPlanId: picked.planId },
+    });
+    Alert.alert(
+      title,
+      base + " " + t("plans.clipTooLarge.upgradeBody", { plan: picked.label, next: formatStorageMb(picked.limitBytes) }),
+      [
+        { text: t("common.ok") },
+        {
+          text: t("plans.clipTooLarge.cta"),
+          onPress: () => {
+            track("plan_nudge_clicked", {
+              props: { trigger: "uploadBlocked", urgent: true, surface: "clip_too_large", suggestedPlanId: picked.planId },
+            });
+            openPlans("uploadBlocked", picked.planId);
+          },
+        },
+      ]
+    );
+  };
 
   const profileCategory = useMemo(() => {
     const c = user?.category ?? (user as any)?.Category;
@@ -828,10 +873,33 @@ export function ClipUploadModal({
           try {
             const storage = await fetchStorageInfo();
             if (storage.usedBytes + totalBytes > storage.quotaBytes) {
+              const canBuy = canPurchaseLockerPlans();
+              const suggested = nextTier(storage.planId);
+              if (canBuy) {
+                track("plan_nudge_shown", {
+                  props: { trigger: "uploadBlocked", urgent: true, surface: "upload_alert", planId: storage.planId, suggestedPlanId: suggested },
+                });
+              }
+              if (user?._id) markUploadBlocked(String(user._id));
               Alert.alert(
                 t("locker.storageFullTitle"),
                 t("locker.storageFullBody"),
-                [{ text: t("common.ok") }]
+                [
+                  { text: t("common.ok") },
+                  ...(canBuy && suggested
+                    ? [
+                        {
+                          text: t("plans.nudge.cta"),
+                          onPress: () => {
+                            track("plan_nudge_clicked", {
+                              props: { trigger: "uploadBlocked", urgent: true, surface: "upload_alert", suggestedPlanId: suggested },
+                            });
+                            openPlans("uploadBlocked", suggested);
+                          },
+                        },
+                      ]
+                    : []),
+                ]
               );
               setUploadBusy(false);
               return;
@@ -1025,10 +1093,7 @@ export function ClipUploadModal({
       return;
     }
     if (fileBytes > maxClipBytes) {
-      Alert.alert(
-        t("locker.clipTooLargeTitle"),
-        t("locker.clipTooLargeBody", { max: formatStorageMb(maxClipBytes) })
-      );
+      void showClipTooLarge(fileBytes);
       return;
     }
 
@@ -1053,6 +1118,7 @@ export function ClipUploadModal({
       if (shareTarget === SHARE_MY_CLIPS && !uploadForFriend) {
         const storage = await fetchStorageInfo();
         if (storage.usedBytes + fileBytes > storage.quotaBytes) {
+          if (user?._id) markUploadBlocked(String(user._id));
           Alert.alert(
             t("locker.storageFullTitle"),
             t("locker.storageFullBody"),

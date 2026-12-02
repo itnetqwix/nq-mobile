@@ -10,12 +10,12 @@ const ACCOUNT_ONLY = ["wallet", "notifications", "reportIssue", "settings"];
 describe("drawer holds navigation, my content and expert tools", () => {
   it("trainee drawer", () => {
     const drawer = navMatrixFor("drawer", AccountType.TRAINEE);
-    expect(labels(drawer).sort()).toEqual(["Book Expert", "Contact Us", "Friends", "Game Plans", "Home", "NQ Community", "Saved Sessions", "Session Recordings", "Sessions", "Videos"]);
+    expect(labels(drawer).sort()).toEqual(["Book Expert", "Contact Us", "Friends", "Game Plans", "Home", "NQ Community", "Session Recordings", "Sessions", "Videos"]);
   });
 
   it("trainer drawer adds Practice Session and has no Book Expert", () => {
     const drawer = navMatrixFor("drawer", AccountType.TRAINER);
-    expect(labels(drawer).sort()).toEqual(["Contact Us", "Friends", "Game Plans", "Home", "Insights", "NQ Community", "Practice Session", "Saved Sessions", "Session Recordings", "Sessions", "Videos"]);
+    expect(labels(drawer).sort()).toEqual(["Contact Us", "Friends", "Game Plans", "Home", "Insights", "NQ Community", "Practice Session", "Session Recordings", "Sessions", "Videos"]);
   });
 
   it("trainer drawer has no dedicated Reviews entry", () => {

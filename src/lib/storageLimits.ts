@@ -13,5 +13,6 @@ export function formatStorageGb(bytes: number): string {
   }
   if (gb >= 10) return `${Math.round(gb)} GB`;
   if (gb >= 1) return `${gb.toFixed(2)} GB`;
+  if (bytes <= 0) return "0 MB";
   return `${Math.max(1, Math.round(bytes / (1024 * 1024)))} MB`;
 }

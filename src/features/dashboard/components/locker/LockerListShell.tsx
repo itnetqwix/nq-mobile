@@ -90,10 +90,12 @@ export function LockerListShell({
       <View style={styles.toolbar}>{toolbar}</View>
     ) : null;
 
-  if (loading) {
-    return (
-      <View style={[styles.root, { paddingTop: topPad }]}>
-        {toolbarBlock}
+  // One stable tree: the toolbar (and its tab state) stays mounted while only the body
+  // swaps between skeleton / error / content, so switching tabs never rebuilds the page.
+  return (
+    <View style={[styles.root, { paddingTop: topPad }]}>
+      {toolbarBlock}
+      {loading ? (
         <View style={styles.skeletonWrap}>
           <SkeletonGroup
             count={skeletonRows}
@@ -101,14 +103,7 @@ export function LockerListShell({
             renderRow={renderSkeletonRow ?? (() => <ClipCardSkeleton />)}
           />
         </View>
-      </View>
-    );
-  }
-
-  if (isError) {
-    return (
-      <View style={[styles.root, { paddingTop: topPad }]}>
-        {toolbarBlock}
+      ) : isError ? (
         <View style={styles.errorBox}>
           <EmptyState
             icon="cloud-offline-outline"
@@ -118,32 +113,29 @@ export function LockerListShell({
             onAction={onRetry}
           />
         </View>
-      </View>
-    );
-  }
-
-  return (
-    <View style={[styles.root, { paddingTop: topPad }]}>
-      {toolbarBlock}
-      <MorphRefreshHeader {...morph.headerProps} />
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.content, contentStyle, { paddingBottom: bottomPad }]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator
-        onScroll={morph.onMorphScroll}
-        scrollEventThrottle={morph.scrollEventThrottle}
-        refreshControl={
-          <RefreshControl
-            refreshing={morph.refreshing}
-            onRefresh={morph.onRefreshControl}
-            tintColor={c.brandAccent}
-          />
-        }
-      >
-        {children}
-        {listFooter}
-      </ScrollView>
+      ) : (
+        <>
+          <MorphRefreshHeader {...morph.headerProps} />
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={[styles.content, contentStyle, { paddingBottom: bottomPad }]}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator
+            onScroll={morph.onMorphScroll}
+            scrollEventThrottle={morph.scrollEventThrottle}
+            refreshControl={
+              <RefreshControl
+                refreshing={morph.refreshing}
+                onRefresh={morph.onRefreshControl}
+                tintColor={c.brandAccent}
+              />
+            }
+          >
+            {children}
+            {listFooter}
+          </ScrollView>
+        </>
+      )}
     </View>
   );
 }

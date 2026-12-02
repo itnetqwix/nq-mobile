@@ -1,4 +1,4 @@
-import { navigateToBookTrainer, navigationRef } from "../../navigation/navigationRef";
+import { navigateToBookTrainer, navigateToStoragePlan, navigationRef } from "../../navigation/navigationRef";
 import type { ShellSurfaceRouteId } from "../../navigation/types";
 import type { ChatTabOpenPayload } from "../../navigation/types";
 
@@ -238,6 +238,11 @@ export function routePushNotificationTap(
 
   if (kind === "instant_lesson_request") {
     return navigateNotificationRoute({ kind: "tab", tab: "Schedule" });
+  }
+
+  // Plan reminders (ending / renews / payment failed / ended / autopay failed) → the plan screen.
+  if (kind.startsWith("storage_")) {
+    return navigateToStoragePlan();
   }
 
   if (kind === "session_recording_ready") {

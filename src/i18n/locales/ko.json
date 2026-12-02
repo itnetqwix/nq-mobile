@@ -1,10 +1,10 @@
 {
   "common": {
-    "cancel": "Cancel",
+    "cancel": "취소",
     "done": "Done",
     "close": "Close",
     "back": "뒤로",
-    "loading": "Loading…",
+    "loading": "불러오는 중…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
     "error": "Error",
@@ -119,6 +119,8 @@
     "member": "Member"
   },
   "settings": {
+    "rateApp": "NetQwix 평가하기",
+    "rateAppHint": "마음에 드셨나요? 평가를 남겨 주세요",
     "regionalTitle": "Region & language",
     "language": "App language",
     "timezone": "Timezone",
@@ -188,16 +190,16 @@
     "usage": "Storage used",
     "currentPlan": "Current plan: {{plan}}",
     "subscribe": "Subscribe",
-    "currentBadge": "Current plan",
+    "currentBadge": "현재 플랜",
     "upgradedTitle": "Plan updated",
     "upgradedBody": "Your storage plan is being activated. It may take a moment to reflect.",
-    "checkoutError": "Checkout failed",
-    "yearlySavings": "Save 10% with yearly billing",
-    "perMonth": "/mo",
-    "perYear": "/yr",
+    "checkoutError": "결제에 실패했어요",
+    "yearlySavings": "연간 결제 시 10% 절약",
+    "perMonth": "/월",
+    "perYear": "/년",
     "interval": {
-      "monthly": "Monthly",
-      "yearly": "Yearly",
+      "monthly": "월간",
+      "yearly": "연간",
       "one_time": "One month"
     }
   },
@@ -233,8 +235,8 @@
     "permissionLibrary": "Allow access to your photo library to choose a video.",
     "previewErrorTitle": "Preview",
     "previewError": "Could not create a thumbnail for this video.",
-    "storageFullTitle": "Storage full",
-    "storageFullBody": "You have reached your storage limit. Upgrade your plan in Settings → Storage plan.",
+    "storageFullTitle": "저장 공간이 가득 찼어요",
+    "storageFullBody": "저장 공간 한도에 도달했어요(동영상과 게임 플랜은 같은 플랜의 공간을 함께 써요). 설정 → 저장 공간 플랜에서 업그레이드하세요.",
     "uploadedTitle": "Uploaded",
     "uploadedBody": "Your video has been uploaded and AI is auto-tagging it for better searchability.",
     "uploadFailedTitle": "Upload failed",
@@ -250,7 +252,9 @@
       "uploadA11y": "동영상 업로드 열기",
       "gamePlansA11y": "게임 플랜 열기",
       "recordingsA11y": "세션 녹화 열기"
-    }
+    },
+    "clipTooLargeTitle": "파일이 너무 커요",
+    "clipTooLargeBody": "동영상은 한 개당 최대 {{max}}까지 올릴 수 있어요. 더 짧거나 해상도가 낮은 동영상을 선택하세요."
   },
   "chats": {
     "archived": "Archived",
@@ -1159,6 +1163,12 @@
     "dismissA11y": "Dismiss",
     "coachFallback": "your expert"
   },
+  "storeReview": {
+    "title": "즐거우셨다니 기쁩니다! NetQwix를 평가해 주시겠어요?",
+    "later": "나중에",
+    "rate": "평가하기",
+    "lowRatingCta": "무엇이 문제였는지 알려 주세요"
+  },
   "postSessionRating": {
     "title": "Rate your lesson",
     "body": "How was your session with {{name}}? It only takes a moment.",
@@ -1391,5 +1401,162 @@
       "admin_adjustment": "고객지원 조정"
     },
     "unavailable": "현재 포인트를 이용할 수 없습니다."
+  },
+  "plans": {
+    "upsell": {
+      "addsStorage": "현재 플랜보다 {{gb}} GB 더 많아요",
+      "ctaPlan": "{{plan}} 보기",
+      "keepPlan": "내 플랜 유지하기",
+      "recordingsLockedA11y": "녹화는 유료 플랜에서 사용할 수 있어요. 플랜 옵션을 엽니다",
+      "recording": {
+        "title": "이 레슨을 녹화해 둘까요?",
+        "body": "Plus에서는 모든 레슨이 보관함에 저장되어 언제든 다시 볼 수 있어요.",
+        "cta": "Plus 보기"
+      },
+      "endingSoon": {
+        "title": "{{plan}} 플랜이 곧 종료돼요",
+        "body": "{{date}}에 종료돼요. 저장 공간과 레슨 녹화를 지키려면 유지하세요."
+      },
+      "winBack": {
+        "title": "보관함 플랜이 종료되었어요",
+        "body": "언제든 돌아오면 추가 저장 공간과 레슨 녹화를 되찾을 수 있어요."
+      },
+      "reason": {
+        "nextTier": {
+          "title": "더 넉넉하게",
+          "body": "보관함이 차오르고 있어요. 더 큰 플랜이면 새 레슨과 클립도 안전해요."
+        },
+        "endingSoon": {
+          "title": "플랜을 유지하세요",
+          "body": "플랜이 곧 종료돼요. 저장 공간과 녹화를 지키려면 유지하세요."
+        },
+        "winBack": {
+          "title": "다시 오신 것을 환영해요",
+          "body": "플랜을 선택해 추가 저장 공간과 레슨 녹화를 되찾으세요."
+        }
+      }
+    },
+    "yourLocker": "내 보관함",
+    "popular": "인기",
+    "payWithWallet": "지갑 잔액으로 결제",
+    "cancelAnytime": "언제든 해지할 수 있어요. 클립은 언제나 내 것이에요.",
+    "whatYouGet": "{{plan}}에서 받는 혜택",
+    "reason": {
+      "default": {
+        "title": "보관함에 더 여유를 주세요",
+        "body": "녹화하고 보관하는 양에 맞는 플랜을 고르세요."
+      },
+      "storageFull": {
+        "title": "보관함이 가득 차지 않게 하세요",
+        "body": "공간이 넉넉하면 레슨과 클립이 계속 저장돼요."
+      },
+      "uploadBlocked": {
+        "title": "이 클립에는 더 많은 공간이 필요해요",
+        "body": "저장 공간을 추가하면 바로 업로드할 수 있어요."
+      },
+      "recording": {
+        "title": "레슨을 녹화하세요",
+        "body": "라이브 레슨을 보관함에 저장하고 언제든 다시 보세요."
+      },
+      "pastDue": {
+        "title": "결제 정보를 업데이트하세요",
+        "body": "카드를 수정해 플랜을 유지하세요. 지금은 계속 이용할 수 있어요."
+      }
+    },
+    "nudge": {
+      "dismiss": "닫기",
+      "cta": "옵션 보기",
+      "fixPayment": "결제 정보 업데이트",
+      "soft": {
+        "title": "보관함이 차오르고 있어요",
+        "body": "저장 공간 대부분을 사용했어요. 필요하면 얼마든지 늘릴 수 있어요."
+      },
+      "strong": {
+        "title": "보관함이 거의 가득 찼어요",
+        "body": "곧 새 클립과 녹화가 들어가지 않을 수 있어요."
+      },
+      "blocked": {
+        "title": "이 클립을 올릴 공간이 부족해요",
+        "body": "공간을 비우거나 저장 공간을 추가해 업로드하세요."
+      },
+      "pastDue": {
+        "title": "결제가 완료되지 않았어요",
+        "body": "보관함 플랜을 유지하려면 카드를 업데이트하세요."
+      }
+    },
+    "summary": {
+      "a11y": "내 보관함 플랜과 저장 공간",
+      "upgrade": "공간 늘리기",
+      "manage": "관리"
+    },
+    "success": {
+      "title": "준비 완료",
+      "body": "이제 보관함에 {{gb}} GB를 담을 수 있어요. 모든 화면에 반영되기까지 잠시 걸릴 수 있어요.",
+      "done": "완료"
+    },
+    "autopay": {
+      "label": "자동 갱신",
+      "renewsOn": "{{date}}에 갱신",
+      "renewsOnAmount": "{{date}}에 갱신 · {{amount}}",
+      "endsOn": "{{date}}에 종료",
+      "fromWallet": "지갑에서 결제",
+      "toCard": "카드로 청구",
+      "turnOnTitle": "자동 갱신을 켤까요?",
+      "turnOnBodyWallet": "{{date}}에 지갑에서 {{amount}}으로 {{plan}}을 갱신해요. 잔액이 부족하면 먼저 알려드려요. 언제든 끌 수 있어요.",
+      "turnOffTitle": "자동 갱신을 끌까요?",
+      "turnOffBody": "{{plan}}은 {{date}}까지 이용할 수 있어요. 그 후에는 Free로 전환돼요.",
+      "turnOn": "켜기",
+      "turnOff": "끄기",
+      "keepOn": "계속 켜 두기",
+      "pinTitle": "자동 갱신을 켜려면 확인해 주세요",
+      "error": "자동 갱신을 변경할 수 없어요",
+      "a11y": "자동 갱신"
+    },
+    "renew": {
+      "cta": "갱신",
+      "resume": "플랜 재개",
+      "adds": "{{date}} 이후 {{days}}일이 추가돼요.",
+      "cardStartsToday": "카드로 결제하면 오늘부터 새 기간이 시작돼요."
+    },
+    "continue": {
+      "later": "나중에 알림",
+      "gotIt": "확인",
+      "keepPlan": "내 플랜 유지하기",
+      "renew": "지금 갱신",
+      "updatePayment": "결제 정보 업데이트",
+      "choosePlan": "플랜 선택",
+      "manage": "자동 갱신 관리",
+      "autopayToggle": "자동으로 갱신",
+      "paymentFailed": {
+        "title": "결제가 완료되지 않았어요",
+        "body": "{{plan}}을 유지하려면 카드를 업데이트하세요. {{date}}까지는 계속 이용할 수 있어요."
+      },
+      "autopayFailed": {
+        "title": "플랜을 갱신하지 못했어요",
+        "body": "지갑 잔액이 {{plan}}에 부족했어요. {{date}} 전에 충전하거나 다른 방법으로 갱신하세요."
+      },
+      "ending": {
+        "title": "{{plan}} 플랜이 {{date}}에 종료돼요",
+        "body": "저절로 갱신되지 않아요. 저장 공간과 레슨 녹화를 지키려면 계속 이용하세요."
+      },
+      "renewsSoon": {
+        "title": "{{plan}}이 {{date}}에 갱신돼요",
+        "body": "따로 할 일은 없어요. 자동으로 갱신되며, 언제든 자동 갱신을 끌 수 있어요."
+      },
+      "ended": {
+        "title": "{{plan}} 플랜이 종료되었어요",
+        "body": "클립은 안전해요. 플랜을 선택해 저장 공간과 레슨 녹화를 되찾으세요."
+      },
+      "info": {
+        "paymentFailed": "{{plan}} 플랜 결제에 문제가 있어요. netqwix.com에 로그인해 확인하세요.",
+        "autopayFailed": "{{plan}} 플랜을 갱신하지 못했어요. netqwix.com에 로그인해 확인하세요.",
+        "ending": "{{plan}} 플랜이 {{date}}에 종료돼요. netqwix.com에 로그인해 관리하세요.",
+        "ended": "{{plan}} 플랜이 종료되었어요. 클립은 안전해요."
+      }
+    },
+    "clipTooLarge": {
+      "upgradeBody": "{{plan}}은 최대 {{next}}까지의 동영상을 지원해요.",
+      "cta": "옵션 보기"
+    }
   }
 }

@@ -61,6 +61,9 @@ const GUEST_OR_OPTIONAL_AUTH_SOFT_401_PATHS = [
   "/trainee/guest-activity/seeded-trainers",
   /** Trainer presence cleanup — often races with sign-out / cold start. */
   "/user/online-background-grace",
+  /** Prompt-memory reads are optional chrome: a failed refresh here must never sign anyone out. */
+  "/analytics/store-review-state",
+  "/analytics/plan-nudge-state",
 ];
 
 /** Paths that must never send an existing Bearer (login/signup/refresh). */

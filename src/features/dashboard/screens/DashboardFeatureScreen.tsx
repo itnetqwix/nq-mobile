@@ -70,6 +70,7 @@ export function DashboardFeatureScreen({ route, navigation }: DashboardFeatureSc
           bookLessonTrainerId={bookLessonTrainerId}
           preferredStart={route.params.bookLessonPreferredStart}
           preferredDuration={route.params.bookLessonPreferredDuration}
+          clipIdsParam={route.params.bookLessonClipIds}
         />
       );
     case "students":

@@ -11,6 +11,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -158,6 +159,89 @@ type SecondaryAction = {
   onPress: () => void;
 };
 
+function startsInLabel(session: any, t: (k: string, o?: any) => string): string {
+  const start = getSessionStart(session);
+  if (!start) return "";
+  const mins = Math.round((start.getTime() - Date.now()) / 60000);
+  if (mins <= 0) return t("sessions.startingNow", { defaultValue: "Starting now" });
+  if (mins < 60) return t("sessions.startsInMin", { defaultValue: "Starts in {{n}} min", n: mins });
+  const h = Math.floor(mins / 60);
+  if (h < 24) {
+    const m = mins % 60;
+    return t("sessions.startsInHours", {
+      defaultValue: m ? "Starts in {{h}}h {{m}}m" : "Starts in {{h}}h",
+      h,
+      m,
+    });
+  }
+  return "";
+}
+
+/** The one lesson that matters next: bold, with the single action you'd want. */
+function NextUpCard({ session, accountType }: { session: any; accountType: string | null }) {
+  const { t } = useAppTranslation();
+  const styles = useScreenStyles();
+  const c = useThemeColors();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { openSession } = useSessionBooking();
+  const isTrainer = accountType === AccountType.TRAINER;
+  const other = getOtherParty(session, isTrainer);
+  const name = other?.fullname || other?.fullName || t("sessions.unknown");
+  const instant = isInstantLesson(session);
+  const { dateLabel, timeLabel } = formatSessionWhen(session);
+  const enter = canEnterLesson(session);
+  const startsIn = startsInLabel(session, t);
+  const lessonId = session._id ?? session.id;
+  return (
+    <Pressable
+      onPress={() => openSession(session)}
+      style={({ pressed }) => [styles.heroCard, pressed && { opacity: 0.95 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${t("sessions.nextUp", { defaultValue: "Next up" })}: ${name}`}
+    >
+      <View style={styles.heroTop}>
+        <View style={styles.heroBadge}>
+          <Icon name={instant ? "flash" : "time-outline"} size={13} color={c.brandTextOn} />
+          <AppText variant="captionStrong" style={{ color: c.brandTextOn }}>
+            {t("sessions.nextUp", { defaultValue: "Next up" })}
+          </AppText>
+        </View>
+        {startsIn ? (
+          <AppText variant="captionStrong" style={styles.heroStarts}>
+            {startsIn}
+          </AppText>
+        ) : null}
+      </View>
+      <View style={styles.heroBody}>
+        <Avatar user={other} uri={other?.profile_picture} name={name} size="lg" />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText variant="titleMd" style={styles.heroName} numberOfLines={1}>
+            {name}
+          </AppText>
+          <AppText variant="bodySm" style={styles.heroWhen} numberOfLines={2}>
+            {instant ? t("sessions.instantLesson") : `${dateLabel}${timeLabel ? ` · ${timeLabel}` : ""}`}
+          </AppText>
+        </View>
+      </View>
+      {enter ? (
+        <Pressable
+          onPress={() => {
+            if (lessonId) navigation.navigate("Meeting", { lessonId: String(lessonId) });
+          }}
+          style={({ pressed }) => [styles.heroJoin, pressed && { opacity: 0.9 }]}
+          accessibilityRole="button"
+          accessibilityLabel={t("sessions.joinSession")}
+        >
+          <Icon name="videocam" size={18} color={c.brandNavy} />
+          <AppText variant="labelStrong" style={{ color: c.brandNavy }}>
+            {shouldShowRejoin(session) ? t("sessions.rejoinSession", "Rejoin Now") : t("sessions.joinSession")}
+          </AppText>
+        </Pressable>
+      ) : null}
+    </Pressable>
+  );
+}
+
 function SessionCard({
   session,
   accountType,
@@ -290,44 +374,33 @@ function SessionCard({
         accessibilityLabel={`${name}, ${instant ? t("sessions.instantLesson") : dateLabel}${timeLabel ? `, ${timeLabel}` : ""}`}
       >
       <View style={styles.agendaRow}>
-        <View style={[styles.leftRail, timeTile && joinEnabled && styles.timeTileActive]}>
-          {timeTile ? (
-            <>
-              <AppText variant="captionStrong" style={[styles.timeTileClock, !joinEnabled && styles.timeTileMuted]}>
-                {timeTile.clock}
-              </AppText>
-              {timeTile.period ? (
-                <AppText variant="titleSm" style={[styles.timeTilePeriod, !joinEnabled && styles.timeTileMuted]}>
-                  {timeTile.period}
-                </AppText>
-              ) : null}
-            </>
-          ) : (
-            <Avatar user={other} uri={other?.profile_picture} name={name} size="md" />
-          )}
-        </View>
+        <Avatar user={other} uri={other?.profile_picture} name={name} size="lg" />
         <View style={styles.cardInfo}>
-          <View style={styles.nameRow}>
-            {timeTile ? <Avatar user={other} uri={other?.profile_picture} name={name} size="sm" /> : null}
-            <AppText variant="subtitle" style={styles.cardName} numberOfLines={1}>
-              {name}
-            </AppText>
-          </View>
-          <View style={styles.metaRow}>
+          <AppText variant="subtitle" style={styles.cardName} numberOfLines={1}>
+            {name}
+          </AppText>
+          <AppText variant="caption" tone="muted" style={styles.cardRole} numberOfLines={1}>
+            {theirRole}
+            {!!session.category ? ` · ${session.category}` : ""}
+          </AppText>
+          <View style={[styles.timeRow, joinEnabled && styles.timeRowActive]}>
             <Icon
-              name={instant ? "flash" : "videocam-outline"}
+              name={instant ? "flash" : "time-outline"}
               size={14}
-              color={instant ? c.brandAccent : c.textMuted}
+              color={joinEnabled || instant ? c.brandAccent : c.textMuted}
             />
-            <AppText variant="bodySm" tone="muted" style={styles.metaText} numberOfLines={1}>
+            <AppText
+              variant="bodySm"
+              style={[styles.timeText, joinEnabled && { color: c.brandAccent }]}
+              numberOfLines={1}
+            >
               {instant
                 ? t("sessions.instantLesson")
-                : dateLabel}
-              {!!timeLabel && !timeTile ? ` · ${timeLabel}` : ""}
-              {!!session.category ? ` · ${session.category}` : ""}
+                : timeTile && timeLabel
+                  ? timeLabel
+                  : `${dateLabel}${timeLabel ? ` · ${timeLabel}` : ""}`}
             </AppText>
           </View>
-          <AppText variant="caption" tone="muted" style={styles.cardRole}>{theirRole}</AppText>
         </View>
         <StatusBadge status={pending && !terminal ? "booked" : status} />
       </View>
@@ -380,54 +453,59 @@ function SessionCard({
         </View>
       ) : null}
 
-      <View style={styles.cardFooter}>
-        {compactCta === "instantActions" ? (
+      {compactCta === "instantActions" ? (
+        <View style={styles.cardFooter}>
           <InstantLessonSessionActions
             session={session}
             layout="row"
             size="md"
             onActionComplete={onSessionActionComplete}
           />
-        ) : (
-          <View style={styles.footerRow}>
-            <View style={styles.footerPrimary}>
-              {compactCta === "review" ? (
-                <Button label={t("sessions.reviewAndConfirm")} onPress={() => openSession(session)} />
-              ) : compactCta === "join" ? (
-                <Button
-                  label={joinLabel}
-                  leftIcon="videocam"
-                  disabled={!joinEnabled}
-                  onPress={handleJoin}
-                  accessibilityState={{ disabled: !joinEnabled }}
-                />
-              ) : rebookAction ? (
-                <Button
-                  label={t("sessions.bookSameTimeNextWeek", { defaultValue: "Book same time next week" })}
-                  onPress={rebookAction}
-                />
-              ) : (
-                <Button label={detailsLabel} variant="secondary" onPress={() => openSession(session)} />
-              )}
-            </View>
-            {secondary.length > 0 ? (
-              <Pressable
-                style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.85 }]}
-                onPress={() => setMoreOpen(true)}
-                accessibilityRole="button"
-                accessibilityLabel={t("sessions.moreActions", { defaultValue: "More actions" })}
-              >
-                <Icon name="ellipsis-horizontal" size={20} color={c.textMuted} />
-              </Pressable>
-            ) : null}
+        </View>
+      ) : compactCta === "review" ||
+        (compactCta === "join" && joinEnabled) ||
+        rebookAction ||
+        secondary.length > 0 ||
+        (compactCta === "join" && !joinEnabled) ? (
+        <View style={styles.cardFooter}>
+          <View style={styles.footerPrimary}>
+            {compactCta === "review" ? (
+              <Button label={t("sessions.reviewAndConfirm")} onPress={() => openSession(session)} />
+            ) : compactCta === "join" && joinEnabled ? (
+              <Button
+                label={joinLabel}
+                leftIcon="videocam"
+                onPress={handleJoin}
+              />
+            ) : rebookAction ? (
+              <Button
+                label={t("sessions.bookSameTimeNextWeek", { defaultValue: "Book same time next week" })}
+                variant="secondary"
+                onPress={rebookAction}
+              />
+            ) : compactCta === "join" ? (
+              <View style={styles.hintRow}>
+                <Icon name="information-circle-outline" size={16} color={c.textMuted} />
+                <AppText variant="caption" tone="muted" style={{ flex: 1 }} numberOfLines={2}>
+                  {getJoinDisabledReason(session) || t("sessions.joinOpensLater")}
+                </AppText>
+              </View>
+            ) : (
+              <View />
+            )}
           </View>
-        )}
-        {compactCta === "join" && !joinEnabled ? (
-          <AppText variant="caption" tone="muted" style={styles.joinHint}>
-            {getJoinDisabledReason(session) || t("sessions.joinOpensLater")}
-          </AppText>
-        ) : null}
-      </View>
+          {secondary.length > 0 ? (
+            <Pressable
+              style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.85 }]}
+              onPress={() => setMoreOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t("sessions.moreActions", { defaultValue: "More actions" })}
+            >
+              <Icon name="ellipsis-horizontal" size={20} color={c.textMuted} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
 
       <Sheet visible={moreOpen} onClose={() => setMoreOpen(false)} title={name}>
         {secondary.map((action) => (
@@ -579,10 +657,11 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
   type ListRow =
     | { type: "tabs"; key: string }
     | { type: "calendar"; key: string }
+    | { type: "hero"; key: string; session: any }
     | { type: "skeleton"; key: string }
     | { type: "error"; key: string }
     | { type: "empty"; key: string }
-    | { type: "header"; key: string; label: string }
+    | { type: "header"; key: string; label: string; sub?: string; count: number }
     | { type: "session"; key: string; session: any };
 
   const dayHeading = useCallback(
@@ -596,12 +675,22 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
     [t]
   );
 
+  /** Upcoming tab, no date filter: the soonest confirmed, not-yet-finished lesson. */
+  const nextUp = useMemo(() => {
+    if (activeTab !== "upcoming" || selectedDate) return null;
+    const candidates = sessions.filter(
+      (s: any) => !isPendingBooking(s) && !isSessionTerminalForUI(s) && getSessionStart(s)
+    );
+    if (!candidates.length) return null;
+    return [...candidates].sort(
+      (a: any, b: any) => getSessionStart(a)!.getTime() - getSessionStart(b)!.getTime()
+    )[0];
+  }, [sessions, activeTab, selectedDate]);
+
   const listRows = useMemo<ListRow[]>(() => {
     /** Tabs are row 0 (sticky). The calendar and everything else scroll under them. */
-    const rows: ListRow[] = [
-      { type: "tabs", key: "tabs" },
-      { type: "calendar", key: "calendar" },
-    ];
+    const rows: ListRow[] = [{ type: "tabs", key: "tabs" }];
+    if (!calendarCollapsed) rows.push({ type: "calendar", key: "calendar" });
     if (isLoading) {
       for (let i = 0; i < 3; i++) rows.push({ type: "skeleton", key: `sk-${i}` });
       return rows;
@@ -614,14 +703,28 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
       rows.push({ type: "empty", key: "empty" });
       return rows;
     }
+    if (nextUp) rows.push({ type: "hero", key: "hero", session: nextUp });
     for (const group of groupSessionsByDay(sessions)) {
-      rows.push({ type: "header", key: `h-${group.dayKey ?? "none"}-${rows.length}`, label: dayHeading(group.dayKey) });
-      for (const session of group.sessions) {
+      const groupSessions = nextUp
+        ? group.sessions.filter((s: any) => s !== nextUp)
+        : group.sessions;
+      if (groupSessions.length === 0) continue;
+      rows.push({
+        type: "header",
+        key: `h-${group.dayKey ?? "none"}-${rows.length}`,
+        label: dayHeading(group.dayKey),
+        sub:
+          group.dayKey && dayRelation(group.dayKey) !== "other"
+            ? formatDayKey(group.dayKey)
+            : undefined,
+        count: groupSessions.length,
+      });
+      for (const session of groupSessions) {
         rows.push({ type: "session", key: `s-${String(session._id ?? session.id ?? rows.length)}`, session });
       }
     }
     return rows;
-  }, [sessions, dayHeading, isLoading, isError, rawSessions.length]);
+  }, [sessions, nextUp, calendarCollapsed, dayHeading, isLoading, isError, rawSessions.length]);
 
   const sessionsEmpty = useMemo(
     () => (
@@ -680,22 +783,56 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
         case "tabs":
           return (
             <StickyBar>
-              <SegmentedControl
-                scrollable
-                compact
-                options={STATUS_TAB_KEYS.map((tab) => ({
-                  key: tab.key,
-                  label: t(tab.labelKey),
-                  badge: tabCounts[tab.key] > 0 ? tabCounts[tab.key] : undefined,
-                }))}
-                value={activeTab}
-                onChange={(key) => {
-                  setActiveTab(key);
-                  setSelectedDate(null);
-                }}
-                style={styles.segmentControl}
-              />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.pillRow}
+              >
+                {STATUS_TAB_KEYS.map((tab) => {
+                  const on = activeTab === tab.key;
+                  const count = tabCounts[tab.key];
+                  return (
+                    <Pressable
+                      key={tab.key}
+                      onPress={() => {
+                        setActiveTab(tab.key);
+                        setSelectedDate(null);
+                      }}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      style={({ pressed }) => [
+                        styles.pill,
+                        on && styles.pillOn,
+                        pressed && !on && { opacity: 0.85 },
+                      ]}
+                    >
+                      <AppText
+                        variant="labelStrong"
+                        style={{ color: on ? c.brandTextOn : c.textSecondary }}
+                      >
+                        {t(tab.labelKey)}
+                      </AppText>
+                      {count > 0 ? (
+                        <View style={[styles.pillCount, on && styles.pillCountOn]}>
+                          <AppText
+                            variant="captionStrong"
+                            style={{ color: on ? c.brandNavy : c.textMuted }}
+                          >
+                            {count}
+                          </AppText>
+                        </View>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
             </StickyBar>
+          );
+        case "hero":
+          return (
+            <View style={styles.rowPad}>
+              <NextUpCard session={item.session} accountType={accountType} />
+            </View>
           );
         case "calendar":
           return (
@@ -705,7 +842,7 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
                 selectedDate={selectedDate}
                 sessionDates={sessionDates}
                 todayKey={todayKey}
-                collapsed={calendarCollapsed}
+                collapsed={false}
                 onToggleCollapsed={toggleCalendarCollapsed}
                 onMonthChange={(delta) => {
                   setMonthAnchor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
@@ -736,9 +873,22 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
           return <View style={styles.rowPad}>{sessionsEmpty}</View>;
         case "header":
           return (
-            <View style={styles.rowPad}>
-              <AppText variant="subtitle" accessibilityRole="header" style={styles.dayHeading}>
-                {item.label}
+            <View style={[styles.rowPad, styles.dayHeadingRow]}>
+              <View style={styles.dayHeadingText}>
+                <AppText variant="titleSm" accessibilityRole="header" style={styles.dayHeading}>
+                  {item.label}
+                </AppText>
+                {item.sub ? (
+                  <AppText variant="caption" tone="muted">
+                    {item.sub}
+                  </AppText>
+                ) : null}
+              </View>
+              <AppText variant="caption" tone="muted">
+                {t("sessions.dayCount", {
+                  count: item.count,
+                  defaultValue: item.count === 1 ? "{{count}} lesson" : "{{count}} lessons",
+                })}
               </AppText>
             </View>
           );
@@ -801,6 +951,38 @@ export function UpcomingSessionsScreen({ header }: { header?: React.ReactNode } 
         ListHeaderComponent={
           <>
             {header}
+            <View style={[styles.rowPad, styles.titleRow]}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <AppText variant="titleLg" style={styles.pageTitle}>
+                  {t("sessions.pageTitle", { defaultValue: "Sessions" })}
+                </AppText>
+                <AppText variant="bodySm" tone="muted" numberOfLines={1}>
+                  {tabCounts.upcoming > 0
+                    ? t("sessions.pageSubtitle", {
+                        count: tabCounts.upcoming,
+                        defaultValue: "{{count}} coming up",
+                      })
+                    : t("sessions.pageSubtitleEmpty", { defaultValue: "Nothing scheduled yet" })}
+                </AppText>
+              </View>
+              <Pressable
+                onPress={toggleCalendarCollapsed}
+                style={({ pressed }) => [
+                  styles.calendarBtn,
+                  !calendarCollapsed && styles.calendarBtnOn,
+                  pressed && { opacity: 0.85 },
+                ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: !calendarCollapsed }}
+                accessibilityLabel={t("sessions.toggleCalendar", { defaultValue: "Show calendar" })}
+              >
+                <Icon
+                  name="calendar-outline"
+                  size={20}
+                  color={calendarCollapsed ? c.brandNavy : c.brandTextOn}
+                />
+              </Pressable>
+            </View>
             <View style={styles.rowPad}>
             {isError && rawSessions.length > 0 ? (
               <Banner
@@ -835,6 +1017,78 @@ function useScreenStyles() {
       center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
       rowPad: { paddingHorizontal: space.md, paddingVertical: space.xs },
+      titleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.md,
+        paddingTop: space.md,
+        paddingBottom: space.sm,
+      },
+      pageTitle: { color: palette.textHeading },
+      calendarBtn: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.surfaceElevated,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      calendarBtnOn: { backgroundColor: palette.brandNavy, borderColor: palette.brandNavy },
+      pillRow: { flexGrow: 1, flexDirection: "row", gap: space.sm, paddingVertical: space.sm },
+      pill: {
+        flexGrow: 1,
+        flexShrink: 0,
+        minHeight: 40,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: space.xs,
+        paddingHorizontal: space.md,
+        borderRadius: radii.pill,
+        backgroundColor: palette.surfaceMuted ?? palette.surface,
+      },
+      pillOn: { backgroundColor: palette.brandNavy },
+      pillCount: {
+        minWidth: 20,
+        paddingHorizontal: 6,
+        borderRadius: 10,
+        alignItems: "center",
+        backgroundColor: palette.surfaceElevated,
+      },
+      pillCountOn: { backgroundColor: palette.brandTextOn },
+      heroCard: {
+        backgroundColor: palette.brandNavy,
+        borderRadius: radii.xl,
+        padding: space.md,
+        gap: space.md,
+      },
+      heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+      heroBadge: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.xs,
+        paddingHorizontal: space.sm,
+        paddingVertical: 4,
+        borderRadius: radii.pill,
+        backgroundColor: "rgba(255,255,255,0.16)",
+      },
+      heroStarts: { color: palette.brandTextOn, opacity: 0.85 },
+      heroBody: { flexDirection: "row", alignItems: "center", gap: space.md },
+      heroName: { color: palette.brandTextOn },
+      heroWhen: { color: palette.brandTextOn, opacity: 0.85, marginTop: 2 },
+      heroJoin: {
+        minHeight: 48,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: space.sm,
+        borderRadius: radii.pill,
+        backgroundColor: palette.brandTextOn,
+      },
+      dayHeadingText: { flex: 1, minWidth: 0 },
+      hintRow: { flexDirection: "row", alignItems: "center", gap: space.xs },
       segmentControl: { marginVertical: 0, marginHorizontal: 0 },
 
       list: { padding: space.md, gap: space.sm },
@@ -843,16 +1097,13 @@ function useScreenStyles() {
         backgroundColor: palette.surfaceElevated,
         borderRadius: radii.xl ?? 16,
         padding: space.md,
-        paddingBottom: space.sm,
-        minHeight: 112,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: palette.border,
-        ...themedShadow("sm", isDark),
       },
-      cardBody: { paddingBottom: space.sm, minHeight: 64 },
+      cardBody: {},
       agendaRow: {
         flexDirection: "row",
-        alignItems: "center",
+        alignItems: "flex-start",
         gap: space.md,
         minHeight: 56,
       },
@@ -881,7 +1132,20 @@ function useScreenStyles() {
       },
       cardInfo: { flex: 1, minWidth: 0 },
       cardName: { color: palette.textHeading, flexShrink: 1 },
-      cardRole: { marginTop: space.xxs },
+      cardRole: { marginTop: 2 },
+      timeRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.xs,
+        marginTop: space.xs,
+        alignSelf: "flex-start",
+        paddingVertical: 2,
+        paddingHorizontal: space.sm,
+        borderRadius: radii.pill,
+        backgroundColor: palette.surfaceMuted ?? palette.surface,
+      },
+      timeRowActive: { backgroundColor: palette.brandAccentSubtle ?? palette.brandSubtle },
+      timeText: { color: palette.textSecondary, fontWeight: "600", flexShrink: 1 },
       metaRow: { flexDirection: "row", alignItems: "center", gap: space.xs, marginTop: space.xxs },
       metaText: { flexShrink: 1 },
       outcomeRow: {
@@ -902,16 +1166,11 @@ function useScreenStyles() {
 
       cardFooter: {
         marginTop: space.sm,
-        paddingTop: space.sm,
-        minHeight: layout.minTapTarget,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: palette.border,
+        flexDirection: "row",
+        alignItems: "center",
         gap: space.sm,
-        alignItems: "stretch",
-        justifyContent: "center",
       },
-      footerRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-      footerPrimary: { flex: 1 },
+      footerPrimary: { flex: 1, minWidth: 0 },
       moreBtn: {
         width: layout.minTapTarget,
         height: layout.minTapTarget,
@@ -922,7 +1181,13 @@ function useScreenStyles() {
         justifyContent: "center",
       },
       joinHint: { textAlign: "center" },
-      dayHeading: { color: palette.textHeading, paddingTop: space.md, paddingBottom: space.xxs },
+      dayHeadingRow: {
+        flexDirection: "row",
+        alignItems: "baseline",
+        justifyContent: "space-between",
+        paddingTop: space.md,
+      },
+      dayHeading: { color: palette.textHeading },
     })
   );
 }
