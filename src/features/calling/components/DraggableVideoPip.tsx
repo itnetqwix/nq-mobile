@@ -458,6 +458,7 @@ export function DraggableVideoPip({
         style={styles.tileInner}
         zOrder={rtcZOrder}
         speakingLevel={speakingLevel}
+        waveInsetRight={onToggleHidden ? 36 : 8}
       />
       <RecordingPipBadge visible={showRecordingBadge} />
       {onToggleHidden ? (

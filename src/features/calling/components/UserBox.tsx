@@ -27,6 +27,7 @@ import {
 import { RTCView, type MediaStream } from "react-native-webrtc";
 
 import { Avatar } from "@/components/ui";
+import { SpeakingWave } from "./SpeakingWave";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import type { CallParticipant } from "../types";
 import { meetingTheme } from "../meetingTheme";
@@ -70,6 +71,8 @@ export type UserBoxProps = {
   showConnectingLoader?: boolean;
   /** 0–1 Meet-style speaking level for the pulsing ring. */
   speakingLevel?: number;
+  /** Right inset of the speaking-wave badge (PiP leaves room for its hide button). */
+  waveInsetRight?: number;
 };
 
 /** First word only — PIP tiles are too short for a wrapped full name. */
@@ -90,10 +93,10 @@ export function UserBox({
   streamOffHint,
   compact = false,
   showConnectingLoader = true,
-  speakingLevel: _speakingLevel = 0,
+  speakingLevel = 0,
+  waveInsetRight,
   onPress,
 }: UserBoxProps) {
-  void _speakingLevel;
   const remoteVideo = useContext(RemoteVideoStateContext);
   const streamId = (stream as any)?.toURL?.() ?? null;
   const videoTrackCount = stream?.getVideoTracks?.()?.length ?? 0;
@@ -185,6 +188,14 @@ export function UserBox({
     </View>
   );
 
+  const wave = (
+    <SpeakingWave
+      level={speakingLevel}
+      insetRight={waveInsetRight}
+      size={compact ? 22 : 28}
+    />
+  );
+
   if (onPress) {
     return (
       <Pressable
@@ -194,11 +205,17 @@ export function UserBox({
         accessibilityLabel={shownName}
       >
         {media}
+        {wave}
       </Pressable>
     );
   }
 
-  return <View style={boxStyle}>{media}</View>;
+  return (
+    <View style={boxStyle}>
+      {media}
+      {wave}
+    </View>
+  );
 }
 
 export type UserBoxMiniProps = UserBoxProps & {
