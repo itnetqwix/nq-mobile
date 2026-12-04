@@ -35,7 +35,8 @@ let queue: QueuedEvent[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 let anonId: string | null = null;
 
-async function anonymousId(): Promise<string> {
+/** Shared with the PostHog SDK so pre-login activity merges into the user once they sign in. */
+export async function anonymousId(): Promise<string> {
   if (anonId) return anonId;
   try {
     anonId = await AsyncStorage.getItem(ANON_KEY);

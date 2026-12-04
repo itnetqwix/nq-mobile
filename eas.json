@@ -66,7 +66,9 @@
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "1091317890785-h3crivkdgccmsi82th74b5p41p9dmr8e.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "1091317890785-mhmf8e37ge3v57cqi6u5r6iffqtne9n7.apps.googleusercontent.com",
         "SENTRY_ALLOW_FAILURE": "true",
-        "EXPO_PUBLIC_APP_ENV": "production"
+        "EXPO_PUBLIC_APP_ENV": "production",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_wx8T4J8MnhjktJbkRCfnHgPtGyaB9rP9pxcuGQcmpWjK",
+        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com"
       },
       "channel": "production"
     },
@@ -79,7 +81,8 @@
         "EXPO_PUBLIC_WEB_ORIGIN": "https://netqwix.com",
         "EXPO_PUBLIC_ICE_CONFIG_URL": "https://netqwix.com/api/peer",
         "EXPO_PUBLIC_APP_ENV": "production",
-        "EXPO_PUBLIC_LOGROCKET_ENABLED": "0"
+        "EXPO_PUBLIC_LOGROCKET_ENABLED": "0",
+        "EXPO_PUBLIC_POSTHOG_KEY": ""
       }
     }
   },

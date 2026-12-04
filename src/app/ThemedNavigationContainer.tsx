@@ -6,6 +6,7 @@ import { buildNavigationTheme } from "../theme/navigationTheme";
 import { useTheme } from "../theme/ThemeContext";
 import { RootNavigator } from "../navigation/RootNavigator";
 import { signalAppShellReady } from "../components/splash/splashHandoff";
+import { trackMobileScreen } from "../lib/posthog";
 import { setSentryScreen } from "../lib/sentry";
 import { syncZizzyNavScreen } from "../features/ai/ZizzyHost";
 
@@ -29,6 +30,7 @@ export function ThemedNavigationContainer({ children }: Props) {
       onReady={() => {
         routeNameRef.current = navigationRef.getCurrentRoute()?.name;
         setSentryScreen(routeNameRef.current);
+        trackMobileScreen(routeNameRef.current);
         syncZizzyNavScreen();
         // First screen is mounted: lets the splash dissolve over a finished Locker / intro / sign-in.
         signalAppShellReady();
@@ -38,6 +40,7 @@ export function ThemedNavigationContainer({ children }: Props) {
         if (routeNameRef.current !== current) {
           routeNameRef.current = current;
           setSentryScreen(current);
+          trackMobileScreen(current);
         }
         syncZizzyNavScreen();
       }}

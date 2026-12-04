@@ -54,6 +54,18 @@ export function useStorageCheckoutFlow() {
         const intent = await createStorageCheckout(planId, interval, {
           paymentMethod: "card",
         });
+        if (intent?.scheduledDowngrade) {
+          // Lower tier: nothing is charged now; it switches at the next renewal.
+          return {
+            ok: true as const,
+            paymentMethod: "card" as const,
+            scheduled: {
+              plan: intent.scheduledPlan,
+              effectiveAt: intent.effectiveAt,
+              overQuotaBytes: intent.overQuotaBytesAfterChange ?? 0,
+            },
+          };
+        }
         if (!intent?.client_secret) {
           throw new Error("Payment could not be started.");
         }

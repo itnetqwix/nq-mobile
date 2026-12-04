@@ -50,6 +50,7 @@ import i18n from "../i18n";
 import { normalizeAppLocale } from "../i18n/languages";
 import { loadPersistedAppLocale } from "../i18n/localeStorage";
 import { initMobileLogRocket, setLogRocketLiveLessonActive } from "../lib/logrocket";
+import { initMobilePostHog, setPostHogLiveLessonActive } from "../lib/posthog";
 import {
   setLiveLessonActiveListener,
   setLiveLessonMemoryReader,
@@ -108,14 +109,16 @@ export function AppRoot() {
   useEffect(() => {
     return whenSplashCalm(() => {
       initMobileLogRocket();
+      void initMobilePostHog();
     });
   }, []);
 
-  // LogRocket's screen capture stays paused while a lesson is live.
+  // Screen capture (LogRocket, PostHog replay) stays paused while a lesson is live.
   useEffect(() => {
     setLiveLessonMemoryReader(readNativeMemoryStats);
     setLiveLessonActiveListener((active) => {
       setLogRocketLiveLessonActive(active);
+      setPostHogLiveLessonActive(active);
     });
     return () => {
       setLiveLessonActiveListener(null);

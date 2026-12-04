@@ -89,6 +89,18 @@ export function StoragePlanScreen() {
     if (planId === "free" || planId === info?.planId) return;
     setDetailsPlanId(null);
     const result = await subscribe(planId, interval, paymentMethod);
+    if (result.ok && "scheduled" in result && result.scheduled) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
+      const when = result.scheduled.effectiveAt ? formatPeriod(result.scheduled.effectiveAt) : null;
+      const over = result.scheduled.overQuotaBytes
+        ? ` You'll be over the new limit, so you won't be able to add new uploads until you free up space. Nothing is deleted.`
+        : "";
+      Alert.alert(
+        "Plan change scheduled",
+        `You keep your current plan until ${when ?? "the end of this period"}, then switch. No charge now.${over}`
+      );
+      return;
+    }
     if (result.ok) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
       const end =

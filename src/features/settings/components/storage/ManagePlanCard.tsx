@@ -12,6 +12,7 @@ import {
   cancelStoragePlan,
   createStoragePortalSession,
   resumeStoragePlan,
+  cancelScheduledStorageChange,
   type StoragePlanInfo,
 } from "../../../home/api/homeApi";
 
@@ -32,7 +33,7 @@ function fmtDate(value?: string | null): string | null {
 export function ManagePlanCard({ info }: Props) {
   const c = useThemeColors();
   const queryClient = useQueryClient();
-  const [busy, setBusy] = useState<null | "cancel" | "resume" | "portal">(null);
+  const [busy, setBusy] = useState<null | "cancel" | "resume" | "portal" | "keep">(null);
   const { t } = useAppTranslation();
   const autopay = useAutopayToggle(info);
 
@@ -46,11 +47,14 @@ export function ManagePlanCard({ info }: Props) {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
 
-  const run = async (kind: "cancel" | "resume" | "portal") => {
+  const run = async (kind: "cancel" | "resume" | "portal" | "keep") => {
     setBusy(kind);
     try {
       if (kind === "cancel") {
         await cancelStoragePlan();
+        await refresh();
+      } else if (kind === "keep") {
+        await cancelScheduledStorageChange();
         await refresh();
       } else if (kind === "resume") {
         await resumeStoragePlan();
@@ -106,7 +110,7 @@ export function ManagePlanCard({ info }: Props) {
     : t("plans.autopay.endsOn", { date: apDate });
 
   const hasAnything =
-    headline || showAutopay || actions.canCancel || actions.canResume || actions.canManageBilling;
+    headline || info.scheduledChange || showAutopay || actions.canCancel || actions.canResume || actions.canManageBilling;
   if (!hasAnything) return null;
 
   return (
@@ -143,6 +147,21 @@ export function ManagePlanCard({ info }: Props) {
               disabled={autopay.busy || busy !== null}
               accessibilityLabel={t("plans.autopay.a11y")}
               accessibilityState={{ checked: !!ap?.enabled }}
+            />
+          </View>
+        ) : null}
+        {info.scheduledChange ? (
+          <View style={styles.actions}>
+            <AppText style={{ color: c.textMuted, flex: 1 }}>
+              {`Moving to ${info.scheduledChange.planLabel} on ${fmtDate(info.scheduledChange.at) ?? "your next renewal"}.`}
+            </AppText>
+            <Button
+              label="Keep my current plan"
+              size="sm"
+              variant="secondary"
+              loading={busy === "keep"}
+              disabled={busy !== null}
+              onPress={() => void run("keep")}
             />
           </View>
         ) : null}

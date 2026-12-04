@@ -882,6 +882,14 @@ export type StoragePlanInfo = {
   };
   /** ISO end of the 7-day payment grace window; only set while `state` is past_due. */
   graceEndsAt?: string | null;
+  /** Lower-tier change that takes effect at the next renewal. */
+  scheduledChange?: {
+    plan: string;
+    planLabel: string;
+    interval: string | null;
+    at: string | null;
+    quotaBytes: number | null;
+  } | null;
   autopay?: StorageAutopay;
   continuePrompt?: StorageContinuePrompt | null;
   /** When a paid plan lapsed to Free (period fields are cleared then). */
@@ -933,6 +941,12 @@ export async function cancelStoragePlan(): Promise<{ ok: boolean; cancelAtPeriod
   return (res.data?.data ?? res.data?.result ?? res.data) as { ok: boolean; cancelAtPeriodEnd: boolean };
 }
 
+/** Drop a pending lower-tier change and stay on the current plan. */
+export async function cancelScheduledStorageChange(): Promise<{ ok: boolean; released: boolean }> {
+  const res = await apiClient.post(API_ROUTES.user.storageScheduleCancel);
+  return (res.data?.data ?? res.data?.result ?? res.data) as { ok: boolean; released: boolean };
+}
+
 export async function resumeStoragePlan(): Promise<{ ok: boolean; cancelAtPeriodEnd: boolean }> {
   const res = await apiClient.post(API_ROUTES.user.storageResume);
   return (res.data?.data ?? res.data?.result ?? res.data) as { ok: boolean; cancelAtPeriodEnd: boolean };
@@ -967,6 +981,10 @@ export async function createStorageCheckout(
   ok?: boolean;
   periodEnd?: string;
   paymentMethod?: string;
+  scheduledDowngrade?: boolean;
+  scheduledPlan?: string;
+  effectiveAt?: string;
+  overQuotaBytesAfterChange?: number;
 }> {
   const res = await apiClient.post(
     API_ROUTES.user.storageCheckout,
@@ -985,6 +1003,10 @@ export async function createStorageCheckout(
     ok?: boolean;
     periodEnd?: string;
     paymentMethod?: string;
+    scheduledDowngrade?: boolean;
+    scheduledPlan?: string;
+    effectiveAt?: string;
+    overQuotaBytesAfterChange?: number;
   };
 }
 

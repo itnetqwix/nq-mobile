@@ -158,6 +158,7 @@ export const API_ROUTES = {
     approveExpert: (id: string) => `/user/approve-expert/${id}` as const,
     storage: "/user/storage",
     storageCheckout: "/user/storage/checkout",
+    storageScheduleCancel: "/user/storage/schedule/cancel",
     storageConfirm: "/user/storage/confirm",
     storageCancel: "/user/storage/cancel",
     storageResume: "/user/storage/resume",
