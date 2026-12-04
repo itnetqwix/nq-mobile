@@ -81,8 +81,7 @@
         "EXPO_PUBLIC_WEB_ORIGIN": "https://netqwix.com",
         "EXPO_PUBLIC_ICE_CONFIG_URL": "https://netqwix.com/api/peer",
         "EXPO_PUBLIC_APP_ENV": "production",
-        "EXPO_PUBLIC_LOGROCKET_ENABLED": "0",
-        "EXPO_PUBLIC_POSTHOG_KEY": ""
+        "EXPO_PUBLIC_LOGROCKET_ENABLED": "0"
       }
     }
   },

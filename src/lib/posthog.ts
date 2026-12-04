@@ -61,6 +61,8 @@ export async function initMobilePostHog(): Promise<void> {
       bootstrap: { distinctId },
       personProfiles: "identified_only",
       captureAppLifecycleEvents: true,
+      // Uncaught JS errors and unhandled rejections -> PostHog Error tracking. Console output stays with Sentry.
+      errorTracking: { autocapture: { uncaughtExceptions: true, unhandledRejections: true, console: false } },
       enableSessionReplay: REPLAY,
       sessionReplayConfig: {
         // Text inputs, images (profile photos, uploaded clips) and system pickers stay masked.
