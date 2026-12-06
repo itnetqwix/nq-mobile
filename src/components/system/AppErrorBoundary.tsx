@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BrandBootScreen } from "../splash/BrandBootScreen";
 import { reportActiveLessonJsCrash } from "../../features/calling/reportLiveLessonIncident";
 import { captureRenderError } from "../../lib/sentry";
+import { capturePostHogException } from "../../lib/posthog";
 import { space, typography, useThemedStyles } from "../../theme";
 
 type Props = {
@@ -26,6 +27,10 @@ export class AppErrorBoundary extends React.Component<Props, State> {
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     reportActiveLessonJsCrash(error);
     captureRenderError(error, info.componentStack);
+    capturePostHogException(error, {
+      handled: "error_boundary",
+      component_stack: info.componentStack?.slice(0, 1500),
+    });
     if (__DEV__) {
       const frame =
         info.componentStack

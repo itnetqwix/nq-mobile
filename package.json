@@ -162,6 +162,7 @@
     "@typescript-eslint/parser": "^8.71.1",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^5.2.0",
+    "hog": "^1.1.0",
     "jest": "~30.5.2",
     "patch-package": "^8.0.1",
     "react-test-renderer": "19.3.0",

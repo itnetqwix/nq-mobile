@@ -61,8 +61,16 @@ export async function initMobilePostHog(): Promise<void> {
       bootstrap: { distinctId },
       personProfiles: "identified_only",
       captureAppLifecycleEvents: true,
-      // Uncaught JS errors and unhandled rejections -> PostHog Error tracking. Console output stays with Sentry.
-      errorTracking: { autocapture: { uncaughtExceptions: true, unhandledRejections: true, console: false } },
+      // Uncaught JS errors, unhandled rejections, and native crashes -> PostHog Error tracking.
+      errorTracking: {
+        autocapture: {
+          uncaughtExceptions: true,
+          unhandledRejections: true,
+          nativeCrashes: true,
+          androidNdkCrashes: true,
+          console: false,
+        },
+      },
       enableSessionReplay: REPLAY,
       sessionReplayConfig: {
         // Text inputs, images (profile photos, uploaded clips) and system pickers stay masked.
@@ -113,4 +121,38 @@ export function resetPostHogUser(): void {
   userId = null;
   accountType = null;
   syncIdentity();
+}
+
+/** Report a handled exception (ErrorBoundary, 5xx API error) to PostHog Error tracking. */
+export function capturePostHogException(
+  error: unknown,
+  properties?: Record<string, string | number | boolean | null | undefined>
+): void {
+  if (!client) return;
+  try {
+    const clean: Record<string, string | number | boolean | null> = {};
+    if (properties) {
+      for (const [k, v] of Object.entries(properties)) {
+        if (v !== undefined) clean[k] = v;
+      }
+    }
+    client.captureException(error, Object.keys(clean).length ? clean : undefined);
+  } catch {
+    /* optional telemetry */
+  }
+}
+
+/** Propagates PostHog distinct/session ids to Express so server events, errors & AI traces link to mobile replay. */
+export function getPostHogTracingHeaders(): Record<string, string> {
+  if (!client) return {};
+  try {
+    const out: Record<string, string> = {};
+    const distinctId = client.getDistinctId?.();
+    if (distinctId) out["X-POSTHOG-DISTINCT-ID"] = String(distinctId);
+    const sessionId = client.getSessionId?.();
+    if (sessionId) out["X-POSTHOG-SESSION-ID"] = String(sessionId);
+    return out;
+  } catch {
+    return {};
+  }
 }

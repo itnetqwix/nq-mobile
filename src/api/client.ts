@@ -28,6 +28,15 @@ import {
 import { isInAuthGracePeriod } from "../lib/auth/authSessionGuard";
 import { refreshAccessToken } from "./authRefresh";
 import { recordApiFailure } from "../lib/sentry";
+import {
+  capturePostHogException,
+  getPostHogTracingHeaders,
+} from "../lib/posthog";
+
+function templateApiPath(url: string): string {
+  const path = url.split("?")[0].replace(/^https?:\/\/[^/]+/, "");
+  return path.replace(/[a-f0-9]{24}/gi, ":id").replace(/\/\d+(?=\/|$)/g, "/:n");
+}
 
 /** Short id sent as X-Request-Id; the API echoes it, tags its Sentry events with it and logs it. */
 function newRequestId(): string {
@@ -111,7 +120,8 @@ apiClient.interceptors.request.use(async (config) => {
     config.headers,
     getClientSessionHeaders({
       rich: isAuthCredentialExchangePath(config.url),
-    })
+    }),
+    getPostHogTracingHeaders()
   );
 
   // Hermes/iOS: axios fetch adapter loses Request body; stash for expoFetchForAxios.
@@ -157,13 +167,15 @@ apiClient.interceptors.response.use(
     }
 
     if (config && status !== 401) {
+      const method = (config.method ?? "get").toUpperCase();
+      const requestId =
+        (error?.response?.headers?.["x-request-id"] as string | undefined) ??
+        (config.headers?.["X-Request-Id"] as string | undefined);
       recordApiFailure({
-        method: (config.method ?? "get").toUpperCase(),
+        method,
         url: config.url ?? "",
         status,
-        requestId:
-          (error?.response?.headers?.["x-request-id"] as string | undefined) ??
-          (config.headers?.["X-Request-Id"] as string | undefined),
+        requestId,
         message:
           typeof error?.response?.data?.error === "string"
             ? error.response.data.error
@@ -171,6 +183,15 @@ apiClient.interceptors.response.use(
               ? error.response.data.message
               : undefined,
       });
+      if (status && status >= 500) {
+        const path = templateApiPath(config.url ?? "");
+        capturePostHogException(new Error(`API ${status}: ${method} ${path}`), {
+          api_status: status,
+          request_id: requestId,
+          method,
+          path,
+        });
+      }
     }
 
     if (status === 401 && config) {
