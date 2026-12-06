@@ -171,7 +171,8 @@
           "android": {
             "minSdkVersion": 25,
             "extraMavenRepos": [
-              "https://storage.googleapis.com/logrocket-maven/"
+              "https://storage.googleapis.com/logrocket-maven/",
+              "https://s3-us-west-2.amazonaws.com/android.wallet.google.com/m2/repository/"
             ]
           }
         }
