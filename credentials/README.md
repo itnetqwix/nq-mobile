@@ -27,4 +27,4 @@ Alternatively, `eas submit` will prompt for your Apple ID + app-specific passwor
 
    `credentials/play-store-service-account.json`
 
-`eas submit --platform android --profile production --latest` uploads to the **internal** track (see `eas.json`).
+`eas submit --platform android --profile production --latest` uploads to the **production** track (see `eas.json`). Temporarily set `"track": "internal"` for testing-only uploads.

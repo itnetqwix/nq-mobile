@@ -1,26 +1,34 @@
-import { Platform } from "react-native";
-
 /**
- * App Store Guideline 3.1.1: digital subscriptions (Locker storage plans) must
- * use Apple In-App Purchase on iOS. We don't ship IAP, so on iOS the app never
- * sells, prices, or links to a plan purchase — it only shows current usage.
- * Lessons (1:1 human coaching) stay on Stripe under 3.1.3(d).
+ * App Store Guideline 3.1.1 / Google Play Payments: digital subscriptions
+ * (Locker storage plans) must use store billing (Apple IAP / Play Billing).
+ * We don't ship those rails yet, so mobile store builds never sell, price, or
+ * link to a locker-plan purchase — they only show current usage.
+ * Lessons (1:1 human coaching) stay on Stripe under person-to-person / real-world
+ * services exceptions.
  *
- * Android keeps the Stripe checkout. Function (not const) so tests can mock
- * `Platform.OS` per case.
+ * Opt-in for TestFlight / internal experiments only via
+ * EXPO_PUBLIC_LOCKER_PLAN_PURCHASE=true (legacy: EXPO_PUBLIC_IOS_PLAN_PURCHASE).
+ * Leave unset for App Store / Play production builds until store billing exists.
+ *
+ * Function (not const) so tests can mock Platform if needed.
  */
 export function canPurchaseLockerPlans(): boolean {
-  if (Platform.OS !== "ios") return true;
-  // Opt-in for TestFlight / dev builds only. Leave unset for App Store builds until
-  // Apple IAP (or an approved external-purchase entitlement) is in place.
-  return String(process.env.EXPO_PUBLIC_IOS_PLAN_PURCHASE ?? "").trim().toLowerCase() === "true";
+  const flag = String(
+    process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE ??
+      process.env.EXPO_PUBLIC_IOS_PLAN_PURCHASE ??
+      ""
+  )
+    .trim()
+    .toLowerCase();
+  return flag === "true" || flag === "1" || flag === "yes";
 }
 
 /**
- * Which billing rail sells Locker plans on this device. Today only Stripe exists, so this is
- * `stripe` wherever `canPurchaseLockerPlans()` is true and `none` otherwise. It is the single
- * seam for Google Play Billing / Apple IAP: adding a provider means returning it here and
- * handling it in the checkout flow, not rewriting plan logic.
+ * Which billing rail sells Locker plans on this device. Today only Stripe exists
+ * as an experimental path (env opt-in), so this is `stripe` wherever
+ * `canPurchaseLockerPlans()` is true and `none` otherwise. It is the single seam
+ * for Google Play Billing / Apple IAP: adding a provider means returning it here
+ * and handling it in the checkout flow, not rewriting plan logic.
  * See nq-backend-main/docs/STORE_BILLING_COMPLIANCE.md.
  */
 export type PurchaseProvider = "stripe" | "none";

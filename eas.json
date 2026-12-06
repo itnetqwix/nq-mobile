@@ -93,7 +93,7 @@
         "appleTeamId": "ARB4LD5435"
       },
       "android": {
-        "track": "internal",
+        "track": "production",
         "releaseStatus": "completed",
         "serviceAccountKeyPath": "./credentials/play-store-service-account.json"
       }

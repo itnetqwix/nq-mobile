@@ -109,10 +109,10 @@ First submit: EAS asks for Apple credentials or uses API key on EAS servers (see
 
 1. [Play Console](https://play.google.com/console) → **Create app** → package **com.netqwix.app**.
 2. Complete **Dashboard** tasks:
-   - Privacy policy URL: `https://netqwix.com/privacy-policy`
-   - Terms URL: `https://netqwix.com/terms`
-   - Cancellation policy URL: `https://netqwix.com/cancellation-policy`
-   - Refund policy URL: `https://netqwix.com/refund-policy`
+   - Privacy policy URL: `https://www.netqwix.com/privacy-policy`
+   - Terms URL: `https://www.netqwix.com/terms`
+   - Cancellation policy URL: `https://www.netqwix.com/cancellation-policy`
+   - Refund policy URL: `https://www.netqwix.com/refund-policy`
    - App access (test login if required)
    - Ads: No
    - Content rating (IARC questionnaire)
@@ -135,7 +135,7 @@ Or:
 npm run deploy:play-internal
 ```
 
-Upload goes to **Internal testing** track (`eas.json` → `submit.production.android.track`).
+Upload goes to the **production** track (`eas.json` → `submit.production.android.track`). Use Play Console staged rollout if you need a soft launch; for internal-only testing temporarily set `"track": "internal"` in `eas.json` before submit.
 
 ### B3. Add testers
 
@@ -183,6 +183,25 @@ Copy **SHA-1** of the upload keystore → [Google Cloud Console](https://console
 Bump `expo.version` in `app.json` when you ship a new marketing version (1.0.1, 1.1.0, …).
 
 ---
+
+## Part B5 — Play Console Data safety & store listing (production)
+
+Align declarations with the published Privacy Policy (`https://www.netqwix.com/privacy-policy`):
+
+| Category | Collected | Shared | Notes |
+|----------|-----------|--------|-------|
+| Name, email, phone | Yes | Yes (Stripe, support) | Account |
+| User IDs | Yes | Yes (analytics, Sentry, Stripe) | Account id |
+| Photos / videos | Yes | No (CDN host only) | Locker clips, lesson media |
+| Audio | Yes | Optional AI (OpenAI) after consent | Lessons + Zizzy voice |
+| Messages | Yes | No | Chat |
+| Payment info | Yes (tokenized) | Stripe | No full PAN stored by NetQwix |
+| App interactions / diagnostics | Yes | PostHog, Sentry | Crash/replay masked |
+| Approximate location | Optional / IP | No ads | Infra only |
+
+Ads: **No**. Digital goods: locker plans **not sold in the Play app** (usage-only Storage). Lesson payments = real-world coaching services via Stripe.
+
+Also complete: content rating, target audience, app access (demo Enthusiast + Expert logins), screenshots, feature graphic, privacy/terms URLs above.
 
 ## Part C — App Store review (production release)
 

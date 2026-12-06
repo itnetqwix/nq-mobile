@@ -112,7 +112,7 @@ Bump `expo.version` in `app.json` only when marketing version changes (1.0.1, et
 
 NetQwix connects learners with human coaches for **live video lessons**. Payment is for **professional services** facilitated on-platform via **Stripe** (card, wallet balance, Expert payouts via Connect) — Guideline 3.1.3(d), person-to-person services. The app does **not** unlock digital goods or subscriptions through Apple In-App Purchase.
 
-**Locker storage plans are not sold on iOS.** They are a digital subscription, so the iOS app never shows prices, plan cards, "upgrade" links or a checkout for them (`canPurchaseLockerPlans()` in `src/config/storePolicy.ts`; the iOS Storage screen shows usage only). Android keeps the Stripe checkout. Do not re-enable it on iOS without Apple IAP products, receipt validation on the backend, and review notes updated. Accounts that already have a paid plan keep its features on iOS; if Apple asks, that is 3.1.3(b) multiplatform access, and the answer to a rejection there is to add IAP.
+**Locker storage plans are not sold in the iOS or Android store apps.** They are a digital subscription, so mobile never shows prices, plan cards, "upgrade" links or a checkout for them (`canPurchaseLockerPlans()` in `src/config/storePolicy.ts` defaults to false; Storage shows usage only). Opt-in for internal/TestFlight experiments only via `EXPO_PUBLIC_LOCKER_PLAN_PURCHASE`. Web still sells via Stripe. Do not re-enable in-app locker sales without Apple IAP / Play Billing, receipt validation on the backend, and review notes updated. Accounts that already have a paid plan keep its features on mobile; if Apple asks, that is 3.1.3(b) multiplatform access.
 
 ## AI features (Guideline 5.1.2(i))
 
@@ -123,6 +123,18 @@ Zizzy chat, voice messages, bio suggestions, lesson summaries, review insights a
 Signup states zero tolerance for objectionable content. Users can **report** a chat message, a profile, a review or shared clips (`promptReport`, `POST /user/report-user` with `contentType`/`contentId`; content reports land in the support inbox as high priority), and **block** the user straight after reporting or from Settings → Privacy → Blocked accounts. Chat also runs keyword/link filters server-side (`chat_flag`). The team must act on reports within 24 hours.
 
 ---
+
+## Owner checklist before Submit for Review (build 129)
+
+Fill these outside git (password manager / ASC / Play Console only):
+
+- [ ] Unlisted demo video URL pasted into App Review Notes (`[[VIDEO_URL]]`)
+- [ ] Enthusiast + Expert production passwords pasted into ASC Sign-in required fields
+- [ ] EAS production env has live `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+- [ ] App Store Connect Paid Apps / tax / banking agreements current
+- [ ] Play Console Data safety saved + privacy URL `https://www.netqwix.com/privacy-policy`
+- [ ] `eas login` as Expo org **netqwix**; Play service account JSON at `credentials/play-store-service-account.json`
+- [ ] After `eas metadata:push` (or manual ASC edit): age rating chat + UGC flags match `store.config.json`
 
 ## Related docs
 

@@ -1,33 +1,38 @@
-const mockPlatform = { OS: "ios" as string };
-jest.mock("react-native", () => ({ Platform: mockPlatform }));
-
 import { canPurchaseLockerPlans, purchaseProvider } from "../storePolicy";
 
-describe("canPurchaseLockerPlans (App Store 3.1.1)", () => {
-  it("blocks locker plan purchases on iOS (no Apple IAP)", () => {
-    mockPlatform.OS = "ios";
-    expect(canPurchaseLockerPlans()).toBe(false);
+describe("canPurchaseLockerPlans (store billing gate)", () => {
+  const prevLocker = process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE;
+  const prevIos = process.env.EXPO_PUBLIC_IOS_PLAN_PURCHASE;
+
+  afterEach(() => {
+    if (prevLocker === undefined) delete process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE;
+    else process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE = prevLocker;
+    if (prevIos === undefined) delete process.env.EXPO_PUBLIC_IOS_PLAN_PURCHASE;
+    else process.env.EXPO_PUBLIC_IOS_PLAN_PURCHASE = prevIos;
   });
 
-  it("allows iOS purchases only when EXPO_PUBLIC_IOS_PLAN_PURCHASE=true", () => {
-    mockPlatform.OS = "ios";
-    process.env.EXPO_PUBLIC_IOS_PLAN_PURCHASE = "true";
-    expect(canPurchaseLockerPlans()).toBe(true);
+  it("defaults to false on store builds (no env opt-in)", () => {
+    delete process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE;
     delete process.env.EXPO_PUBLIC_IOS_PLAN_PURCHASE;
     expect(canPurchaseLockerPlans()).toBe(false);
+    expect(purchaseProvider()).toBe("none");
   });
 
-  it("keeps Stripe checkout on Android", () => {
-    mockPlatform.OS = "android";
+  it("allows purchase when EXPO_PUBLIC_LOCKER_PLAN_PURCHASE is true", () => {
+    process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE = "true";
+    delete process.env.EXPO_PUBLIC_IOS_PLAN_PURCHASE;
+    expect(canPurchaseLockerPlans()).toBe(true);
+    expect(purchaseProvider()).toBe("stripe");
+  });
+
+  it("honors legacy EXPO_PUBLIC_IOS_PLAN_PURCHASE when the new flag is unset", () => {
+    delete process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE;
+    process.env.EXPO_PUBLIC_IOS_PLAN_PURCHASE = "true";
     expect(canPurchaseLockerPlans()).toBe(true);
   });
-});
 
-describe("purchaseProvider seam", () => {
-  it("is stripe where plans can be sold and none on iOS App Store builds", () => {
-    mockPlatform.OS = "android";
-    expect(purchaseProvider()).toBe("stripe");
-    mockPlatform.OS = "ios";
-    expect(purchaseProvider()).toBe("none");
+  it("treats empty / false-ish values as disabled", () => {
+    process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE = "false";
+    expect(canPurchaseLockerPlans()).toBe(false);
   });
 });

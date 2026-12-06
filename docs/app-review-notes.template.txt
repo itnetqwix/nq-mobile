@@ -23,7 +23,7 @@ seeking remote coaching; Experts are independent professionals.
 ================================================================================
 3) REVIEWER ACCESS — MAIN FEATURES
 ================================================================================
-Production backend: https://api-netqwix.com (store build 88 points here).
+Production backend: https://api-netqwix.com (store build 129 points here).
 
 ENTHUSIAST (student / trainee)
   Email:    [[ENTHUSIAST_EMAIL]]
