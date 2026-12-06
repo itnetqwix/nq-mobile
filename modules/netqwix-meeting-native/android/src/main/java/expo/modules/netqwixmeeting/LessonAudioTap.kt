@@ -6,8 +6,8 @@ import android.media.AudioFormat
 import android.os.SystemClock
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import org.webrtc.audio.AudioDeviceModule
-import org.webrtc.audio.JavaAudioDeviceModule
+import livekit.org.webrtc.audio.AudioDeviceModule
+import livekit.org.webrtc.audio.JavaAudioDeviceModule
 
 /**
  * Local mic for lesson recording, tapped from WebRTC's own capture (a second
