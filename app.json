@@ -74,7 +74,7 @@
         "android.permission.READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_AUDIO"
       ],
-      "package": "com.netqwix.app"
+      "package": "com.netqwix.mobile"
     },
     "web": {
       "favicon": "./assets/favicon.png"

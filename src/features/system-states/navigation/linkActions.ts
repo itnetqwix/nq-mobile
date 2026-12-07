@@ -193,7 +193,7 @@ export async function runSystemStateAction(
       const url =
         Platform.OS === "ios"
           ? `https://apps.apple.com/app/id${iosId ?? "netqwix"}`
-          : `https://play.google.com/store/apps/details?id=${androidPkg ?? "com.netqwix.app"}`;
+          : `https://play.google.com/store/apps/details?id=${androidPkg ?? "com.netqwix.mobile"}`;
       void Linking.openURL(url);
       break;
     }

@@ -25,7 +25,7 @@ export const MAX_LIFETIME_PROMPTS = 3;
 export const POSITIVE_STAR_MIN = 4;
 
 export const IOS_APP_ID = "6778370988";
-export const ANDROID_PACKAGE = "com.netqwix.app";
+export const ANDROID_PACKAGE = "com.netqwix.mobile";
 
 export type RatingScores = { session: number; audio: number; recommend: number };
 
