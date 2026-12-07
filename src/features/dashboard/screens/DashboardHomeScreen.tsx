@@ -1,4 +1,8 @@
 import { LockerTourTrigger } from "../../onboarding/tour";
+import { showResult } from "../../../lib/ui/resultPopup";
+import { confirmReject } from "../../../lib/ui/confirmReject";
+import { notify } from "../../../lib/ui/notify";
+import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import {
   Alert,
@@ -136,7 +140,9 @@ export function DashboardHomeScreen(_props: NativeStackScreenProps<HomeStackPara
   const marketplaceContentWidth = useMarketplaceContentWidth("sm");
   const isTrainee = accountType === AccountType.TRAINEE;
   const marketplaceScrollBottom = useMarketplaceScrollPadding({
-    extra: isTrainee ? 0 : 112,
+    // The trainer page has no sticky promo bar; just clear the Zizzy button.
+    stickyPromo: isTrainee,
+    extra: isTrainee ? 0 : space.xxl,
   });
   const homeScroll = useHomeScrollHandler();
   const { softGate: trainerSoftGate } = useTrainerSoftGate();
@@ -162,7 +168,7 @@ export function DashboardHomeScreen(_props: NativeStackScreenProps<HomeStackPara
           "Profile under review",
           "You can go online after NetQwix confirms your profile."
         );
-        return;
+        return false;
       }
       if (next) {
         const ready = getTrainerBookability(
@@ -182,7 +188,7 @@ export function DashboardHomeScreen(_props: NativeStackScreenProps<HomeStackPara
                 ? "Set your wallet PIN in Wallet → Security before going online."
                 : "Add your About, hourly rate, and wallet PIN first.")
           );
-          return;
+          return false;
         }
       }
       const previous = resolveShowAsOnline(user);
@@ -369,15 +375,42 @@ export function DashboardHomeScreen(_props: NativeStackScreenProps<HomeStackPara
     });
   }, [navigation, t, themeColors.brandNavy, unreadCount]);
 
-  const handleAccept = useCallback(async (requestId: string) => {
-    await postAcceptFriendRequest(requestId);
-    queryClient.invalidateQueries({ queryKey: queryKeys.friends.requests });
-  }, [queryClient]);
-
-  const handleReject = useCallback(async (requestId: string) => {
-    await postRejectFriendRequest(requestId);
-    queryClient.invalidateQueries({ queryKey: queryKeys.friends.requests });
-  }, [queryClient]);
+  const respondingRef = useRef(new Set<string>());
+  const respondToFriend = useCallback(
+    async (requestId: string, accept: boolean) => {
+      if (respondingRef.current.has(requestId)) return;
+      respondingRef.current.add(requestId);
+      try {
+        await (accept ? postAcceptFriendRequest : postRejectFriendRequest)(requestId);
+        showResult(
+          accept ? "success" : "declined",
+          t(accept ? "decisions.friendAccepted" : "decisions.friendRejected")
+        );
+      } catch (e) {
+        notify.error(getApiErrorMessage(e, t("common.error")));
+      } finally {
+        respondingRef.current.delete(requestId);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.friends.requests });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.friends.list });
+      }
+    },
+    [queryClient, t]
+  );
+  const handleAccept = useCallback(
+    (requestId: string) => void respondToFriend(requestId, true),
+    [respondToFriend]
+  );
+  const handleReject = useCallback(
+    (requestId: string) =>
+      confirmReject({
+        title: t("decisions.rejectFriendTitle"),
+        body: t("decisions.rejectFriendBody"),
+        confirmLabel: t("dashboardHome.reject"),
+        cancelLabel: t("common.cancel"),
+        onConfirm: () => void respondToFriend(requestId, false),
+      }),
+    [respondToFriend, t]
+  );
 
   const nowSessions = useMemo(
     () => sessions.filter((s: any) => isSessionInProgress(s)),
@@ -440,6 +473,7 @@ export function DashboardHomeScreen(_props: NativeStackScreenProps<HomeStackPara
 
   return (
     <>
+      <LockerTourTrigger />
       <PendingAuthResumeBridge onResumeBook={isTrainee ? resumeBook : undefined} />
       <InstantLessonBookingWizardModal
         visible={!!wizardTrainer}
@@ -492,7 +526,6 @@ export function DashboardHomeScreen(_props: NativeStackScreenProps<HomeStackPara
           }}
           leadingContent={
             <>
-              <LockerTourTrigger />
               <LockerHub accountType={accountType} onOpenFeature={openFeature} onOpenSurface={openShell} />
             </>
           }

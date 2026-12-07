@@ -13,17 +13,26 @@
       "leap": {
         "title": "Level up your game",
         "body": "Get 1-on-1 coaching from verified experts. The same edge pros use, built for every athlete.",
-        "badge": "Live coaching"
+        "badge": "Live coaching",
+        "chip1": "Instant lessons",
+        "chip2": "Scheduled lessons",
+        "chip3": "Video feedback"
       },
       "coaches": {
         "title": "Find your perfect expert",
         "body": "Browse by sport, skill level, and schedule. Save favorites and book instant or planned sessions.",
-        "badge": "Verified experts"
+        "badge": "Verified experts",
+        "chip1": "Search by sport",
+        "chip2": "Ratings",
+        "chip3": "Favorites"
       },
       "live": {
         "title": "Train live, anywhere",
         "body": "HD video sessions, shared videos, and game plans in your locker. Court, field, or living room.",
-        "badge": "All-in-one"
+        "badge": "All-in-one",
+        "chip1": "Game plans",
+        "chip2": "Video locker",
+        "chip3": "Secure wallet"
       }
     }
   },
@@ -426,7 +435,9 @@
     "accountSection": "Account",
     "themeSystemShort": "System",
     "themeLightShort": "Light",
-    "themeDarkShort": "Dark"
+    "themeDarkShort": "Dark",
+    "hibernateAccount": "Pause my account",
+    "hibernateSubtitle": "Hide your profile for a while. Nothing is deleted."
   },
   "storage": {
     "title": "Locker & recording",
@@ -1384,7 +1395,16 @@
       },
       "typingOne": "{{name}} is typing…",
       "typingTwo": "{{a}} and {{b}} are typing…",
-      "typingMany": "{{count}} people are typing…"
+      "typingMany": "{{count}} people are typing…",
+      "blocked": {
+        "confirmTitle": "Block {{name}}?",
+        "confirmBody": "They won't be able to message you, and neither of you will see when the other is online. They aren't told. You'll also be removed from each other's friends.",
+        "reportAndBlock": "Report and block",
+        "unblockUser": "Unblock user",
+        "unblockBody": "You'll be able to message each other again. Messages they sent while blocked won't appear.",
+        "bar": "You blocked {{name}}.",
+        "tapToUnblock": "Tap to unblock"
+      }
     },
     "you": "You",
     "yesterday": "Yesterday",
@@ -2412,7 +2432,22 @@
     "editProfessional": "Certificates, experience & education",
     "issued": "Issued",
     "expires": "Expires",
-    "present": "Present"
+    "present": "Present",
+    "setupTitle": "Complete your expert profile",
+    "intro": "Enthusiasts see this before they book. Each entry saves as soon as you add it.",
+    "progress": "{{done}} of {{total}} sections added",
+    "edit": "Edit",
+    "saveFailed": "Couldn't save",
+    "deleteTitle": "Delete this entry?",
+    "deleteBody": "It will be removed from your public profile.",
+    "discardTitle": "Discard your changes?",
+    "keepEditing": "Keep editing",
+    "discard": "Discard",
+    "errRequired": "This field is required",
+    "errMonth": "Use year and month, like 2024-03",
+    "errYear": "Enter a 4-digit year",
+    "errFuture": "This date can't be in the future",
+    "errOrder": "This is before the start date"
   },
   "guest": {
     "explorerName": "Explorer",
@@ -2986,7 +3021,10 @@
     "welcomeSupport": "Hi! How can we help today? You can also use \"Report a problem\" to attach diagnostic info.",
     "welcomeSupportNamed": "Hi {{name}}, how can we help today? You can also use \"Report a problem\" to attach diagnostic info.",
     "liveChatFollowUp": "Live chat follow-up",
-    "sendFailedDetail": "Couldn't reach support · {{detail}}. Try again or open Report a problem."
+    "sendFailedDetail": "Couldn't reach support · {{detail}}. Try again or open Report a problem.",
+    "errRequired": "This field is required",
+    "errEmail": "Enter a valid email address",
+    "errDescription": "Please describe it in at least 10 characters"
   },
   "about": {
     "tagline": "The Platform for Expert Coaching",
@@ -3058,7 +3096,15 @@
     "enhanceWithAi": "Enhance with AI",
     "apply": "Apply",
     "saveChanges": "Save changes",
-    "userDefault": "User"
+    "userDefault": "User",
+    "emailLabel": "Email",
+    "dobLabel": "Date of birth",
+    "emailLockedHint": "Your verified email. Contact support to change it.",
+    "errPhone": "Enter a valid phone number",
+    "errLink": "Enter a valid link or handle",
+    "hourlyRateRange": "Between ${{min}} and ${{max}} per hour",
+    "teachingStylePlaceholder": "How do you typically coach enthusiasts?",
+    "curriculumPlaceholder": "What do you usually cover in lessons?"
   },
   "invites": {
     "title": "Invite friends",
@@ -3354,7 +3400,8 @@
       "bookingId": "Booking ID: {{id}}",
       "rateSession": "Rate session",
       "reportIssue": "Report an issue",
-      "emDash": "—"
+      "emDash": "—",
+      "bookingInfo": "Booking history"
     },
     "actionModal": {
       "closeA11y": "Close session details",
@@ -3413,7 +3460,9 @@
       "declineFailedTitle": "Decline failed",
       "offlineDeclineBody": "You're offline: we'll send the decline when you're back online.",
       "declinedRefundReviewTitle": "Session declined",
-      "declinedRefundReviewBody": "The refund needs a manual review, our team will process it."
+      "declinedRefundReviewBody": "The refund needs a manual review, our team will process it.",
+      "booking": "Booking",
+      "bookingRef": "Booking ref {{id}}"
     },
     "status": {
       "booked": "Pending",
@@ -3429,7 +3478,9 @@
     "errorTitle": "Couldn't load sessions",
     "errorBody": "Check your connection and try again.",
     "refreshFailed": "Couldn't refresh: showing your last sessions",
-    "details": "Details"
+    "details": "Details",
+    "needsReply": "Needs your reply",
+    "waitingConfirm": "Waiting for your Expert to confirm"
   },
   "instantLesson": {
     "title": "Instant lesson",
@@ -3777,14 +3828,19 @@
       "usageLimit": "Total uses (0 = unlimited)",
       "perUser": "Per enthusiast limit",
       "visible": "Show in checkout suggestions",
-      "active": "Active"
+      "active": "Active",
+      "description": "Description (optional)",
+      "min_order_amount": "Minimum order ($)",
+      "max_discount_amount": "Maximum discount ($)"
     },
     "errors": {
       "title": "Promo code",
       "codeLength": "Code must be at least 4 characters.",
       "discount": "Enter a discount greater than zero.",
       "dates": "Start and end dates are required.",
-      "endAfterStart": "End date must be after start date."
+      "endAfterStart": "End date must be after start date.",
+      "percentMax": "A percentage can't be more than 100",
+      "dateFormat": "Enter a real date as YYYY-MM-DD"
     }
   },
   "schedule": {
@@ -3947,7 +4003,101 @@
     "next": "Next",
     "done": "Get started",
     "tour": {
-      "done": "Got it"
+      "done": "Got it",
+      "steps": {
+        "welcome": {
+          "title": "Welcome to NetQwix",
+          "body": "Let's walk through the app together. We'll open each page and show you what it does."
+        },
+        "approved": {
+          "title": "You're approved!",
+          "body": "Your profile is live. Here is how to get booked and get paid."
+        },
+        "review": {
+          "title": "Your profile is under review",
+          "body": "While our team reviews it, here is what you can set up now."
+        },
+        "done": {
+          "title": "You're all set",
+          "body": "That's the tour. You can replay it any time from the Account tab."
+        },
+        "reviewDone": {
+          "title": "That's it for now",
+          "body": "We'll notify you once you're approved. Sessions, Chats and your wallet unlock then."
+        },
+        "upload": {
+          "title": "Upload your videos",
+          "body": "Your Locker is home base for your clips.",
+          "b1": "Add videos of your swing or game",
+          "b2": "Have them ready for your next lesson"
+        },
+        "gamePlans": {
+          "title": "Game Plans",
+          "body": "Your written lesson reports live here.",
+          "b1": "Notes and screenshots from your lessons",
+          "b2": "Look back before you practise"
+        },
+        "book": {
+          "title": "Book an Expert",
+          "body": "Find the right coach for your sport.",
+          "b1": "Browse Experts and view their profiles",
+          "b2": "Book instantly or pick a time"
+        },
+        "sessions": {
+          "title": "Your sessions",
+          "body": "Every lesson you've booked, in one place.",
+          "b1": "See upcoming and past lessons",
+          "b2": "Join from here when it's time"
+        },
+        "wallet": {
+          "title": "Your wallet",
+          "body": "Pay for lessons from your NetQwix wallet.",
+          "b1": "Add funds and manage saved cards",
+          "b2": "Review activity and set a wallet PIN"
+        },
+        "requests": {
+          "title": "Requests and upcoming lessons",
+          "body": "Home is your daily dashboard.",
+          "b1": "See new lesson requests",
+          "b2": "Check what's coming up next"
+        },
+        "availability": {
+          "title": "Set your availability",
+          "body": "Tell Enthusiasts when they can book you.",
+          "b1": "Paint your free hours for each day",
+          "b2": "Check your time zone is correct"
+        },
+        "expertSessions": {
+          "title": "Your sessions",
+          "body": "Manage every lesson you teach.",
+          "b1": "See upcoming and past lessons",
+          "b2": "Switch to Availability at the top"
+        },
+        "earnings": {
+          "title": "Earnings and payouts",
+          "body": "Track what you earn and where it goes.",
+          "b1": "Connect a bank or debit card for payouts",
+          "b2": "See trends and payment history"
+        },
+        "community": {
+          "title": "Community",
+          "body": "Meet other members of NetQwix.",
+          "b1": "Search by name or skill",
+          "b2": "Connect and send a message"
+        },
+        "chats": {
+          "title": "Chats",
+          "body": "Keep the conversation going between lessons.",
+          "b1": "Message and share videos",
+          "b2": "Find archived and scheduled messages"
+        },
+        "account": {
+          "title": "Your account",
+          "body": "Your profile and settings.",
+          "b1": "Edit your profile and security options",
+          "b2": "Open your wallet and replay this tour"
+        }
+      }
     },
     "counter": "{{current}} of {{total}}",
     "goToStep": "Go to step {{n}}",
@@ -3984,6 +4134,65 @@
       "ready": {
         "title": "You're All Set",
         "body": "Explore the app, book your first session, and start your journey. We're glad to have you on NetQwix."
+      }
+    },
+    "welcome": {
+      "role": {
+        "enthusiast": "Enthusiast",
+        "expert": "Expert"
+      },
+      "start": "Show me around",
+      "later": "Explore on my own",
+      "trainee": {
+        "title": "Welcome to NetQwix",
+        "titleNamed": "Welcome, {{name}}",
+        "subtitle": "Personal coaching from Experts, wherever you play.",
+        "r1": {
+          "title": "Find your Expert",
+          "body": "Browse by sport and book at a time that suits you."
+        },
+        "r2": {
+          "title": "Train live",
+          "body": "Video lessons with feedback you can revisit."
+        },
+        "r3": {
+          "title": "One wallet",
+          "body": "Add funds once and pay for lessons in a tap."
+        }
+      },
+      "trainer_approved": {
+        "title": "Welcome to NetQwix",
+        "titleNamed": "Welcome, {{name}}",
+        "subtitle": "You're approved. Let's get you booked.",
+        "r1": {
+          "title": "Open your calendar",
+          "body": "Set the hours Enthusiasts can book."
+        },
+        "r2": {
+          "title": "Coach live",
+          "body": "Teach over video and share game plans."
+        },
+        "r3": {
+          "title": "Get paid",
+          "body": "Connect a payout method and track earnings."
+        }
+      },
+      "trainer_intro": {
+        "title": "Application received",
+        "titleNamed": "Thanks, {{name}}",
+        "subtitle": "Our team is reviewing your Expert profile.",
+        "r1": {
+          "title": "Application sent",
+          "body": "Your details are with us."
+        },
+        "r2": {
+          "title": "Under review",
+          "body": "We check your profile and will notify you."
+        },
+        "r3": {
+          "title": "Go live",
+          "body": "Once approved, take bookings and earn."
+        }
       }
     }
   },
@@ -4286,11 +4495,9 @@
     }
   },
   "deleteAccount": {
-    "title": "Delete account",
-    "warningBody": "Deleting your account will remove you from sessions, payments, and messaging. Support can restore your account for up to 15 days. After that everything is gone.",
-    "confirmPasswordTitle": "Confirm with your password",
-    "confirmPasswordBody": "Type your current sign-in password. This protects your account if your device was lost or stolen.",
-    "reasonTitle": "Tell us why (optional)",
+    "confirmPasswordTitle": "Confirm it's you",
+    "confirmPasswordBody": "Enter your current sign-in password.",
+    "reasonTitle": "Why are you leaving? (optional)",
     "reasonFoundAlternative": "Found a different app",
     "reasonTooExpensive": "It's too expensive",
     "reasonPrivacy": "Privacy concerns",
@@ -4298,27 +4505,32 @@
     "reasonSupport": "Couldn't get help when I needed it",
     "reasonOther": "Other",
     "otherReasonLabel": "Tell us more",
-    "channelTitle": "Where should we send the code?",
-    "channelEmail": "Email",
-    "channelSms": "SMS",
-    "sendCode": "Send verification code",
-    "enterCodeTitle": "Enter the 6-digit code",
-    "codeSentTo": "We sent it to",
-    "codeLabel": "Verification code",
     "confirmDelete": "Delete my account",
-    "pendingTitle": "Account scheduled for deletion",
-    "pendingHeading": "We'll permanently delete your account on:",
-    "pendingBody": "You can sign in any time before then to restore your account, or contact support for help.",
-    "cancelDeletion": "Cancel deletion",
-    "passwordRequiredTitle": "Enter your password",
-    "passwordRequiredBody": "Type your current password to confirm the deletion request.",
-    "errorTitle": "Couldn't send code",
-    "errorConfirmTitle": "Couldn't confirm",
-    "errorRestoreTitle": "Couldn't restore",
-    "successTitle": "Account scheduled",
-    "successBody": "We've scheduled your account for deletion. Support can restore it for the next {{days}} days: after that everything is permanently removed.",
-    "cancelledTitle": "Restored",
-    "cancelledBody": "Your account is no longer scheduled for deletion."
+    "pendingTitle": "Deletion scheduled",
+    "pendingBody": "Your account will be permanently deleted on {{date}}.",
+    "cancelDeletion": "Keep my account",
+    "successTitle": "Deletion scheduled",
+    "successBody": "Your account will be permanently deleted in {{days}} days. Until then you can still keep it.",
+    "heroTitle": "Delete your account",
+    "heroBody": "You have 15 days to change your mind. After that it's permanent.",
+    "pauseInsteadTitle": "Just need a break?",
+    "pauseInsteadBody": "Pause instead. Nothing gets deleted.",
+    "timelineTitle": "What happens",
+    "stepNowTitle": "Today",
+    "stepNowBody": "You're signed out and hidden. Your storage plan stops renewing.",
+    "stepWindowTitle": "For 15 days",
+    "stepWindowBody": "You can still keep your account. Sign in and open this page, or contact support.",
+    "stepAfterTitle": "After 15 days",
+    "stepAfterBody": "Your name, email, phone and photo are removed and session recordings are deleted. This can't be undone.",
+    "beforeTitle": "Before you delete",
+    "walletTitle": "Use or withdraw your wallet balance",
+    "walletBody": "You can't reach it once your account is gone.",
+    "sessionsTitle": "Cancel booked sessions",
+    "sessionsBody": "They aren't cancelled for you.",
+    "finalConfirmTitle": "Delete your account?",
+    "finalConfirmBody": "You'll be signed out. You have 15 days to change your mind.",
+    "keepAccount": "Keep my account",
+    "pendingBodyNoDate": "Your account is scheduled to be permanently deleted."
   },
   "ai": {
     "title": "Zizzy",
@@ -4467,5 +4679,57 @@
     "editScheduleHint": "Fine-tune your weekly hours",
     "editCredentials": "Credentials & experience",
     "editCredentialsHint": "Optional extras for your public profile"
+  },
+  "accountLifecycle": {
+    "email": "Email",
+    "sms": "Text message",
+    "noPhone": "No phone number on your account",
+    "channelTitle": "Where should we send your code?",
+    "sendCode": "Send verification code",
+    "codeTitle": "Enter your code",
+    "codeSentTo": "We sent a 6-digit code to {{target}}.",
+    "codeLabel": "Verification code",
+    "resend": "Send again",
+    "changeMethod": "Change method",
+    "signOut": "Sign out"
+  },
+  "hibernate": {
+    "heroTitle": "Take a break",
+    "heroBody": "Nothing is deleted. Come back whenever you like.",
+    "whatHappens": "While you're paused",
+    "hiddenTitle": "You're hidden",
+    "hiddenBody": "You won't show up in search or as online.",
+    "sessionsTitle": "Booked sessions stay booked",
+    "sessionsBody": "Cancel any you can't make before you pause.",
+    "keptTitle": "Everything is kept",
+    "keptBody": "Your videos, wallet balance and history stay as they are.",
+    "planTitle": "Storage plan won't renew",
+    "planBody": "It runs to the end of the period you've paid for.",
+    "signedOutTitle": "Signed out everywhere",
+    "signedOutBody": "When you're back, sign in and resume with a one-time code.",
+    "reasonLabel": "Why are you pausing? (optional)",
+    "confirm": "Pause account",
+    "doneTitle": "Your account is paused",
+    "doneBody": "Take your time. Everything will be here when you're back.",
+    "pausedTitle": "Your account is paused",
+    "pausedBody": "You're hidden from search. Resume to be visible again.",
+    "resumeConfirm": "Resume account",
+    "resumeUnavailable": "We couldn't send a resume code. Contact support for help."
+  },
+  "decisions": {
+    "friendAccepted": "You're now friends",
+    "friendRejected": "Request rejected",
+    "rejectFriendTitle": "Reject friend request?",
+    "rejectFriendBody": "They won't be told. They can send another one later.",
+    "inviteAccepted": "You joined the group",
+    "inviteDeclined": "Invite declined",
+    "declineInviteTitle": "Decline the invite to {{name}}?",
+    "bookingConfirmed": "Session confirmed",
+    "bookingDeclined": "Booking declined",
+    "reschedule_accept": "New time accepted",
+    "reschedule_decline": "Original time kept",
+    "reschedule_withdraw": "Request withdrawn",
+    "declineLessonTitle": "Decline this lesson?",
+    "lessonDeclined": "Lesson declined"
   }
 }

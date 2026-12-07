@@ -1,6 +1,6 @@
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, usePreventRemove, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View, type TextInputInstance } from "react-native";
 import {
   Button,
@@ -34,6 +34,7 @@ import {
   toMonthYearValue,
   validateSignupDateOfBirth,
 } from "../../auth/lib/agePolicy";
+import { isPhone } from "../../../lib/forms/validators";
 import { FeaturedMediaSection } from "../components/trainer/FeaturedMediaSection";
 import { useProfilePictureUpload } from "../hooks/useProfilePictureUpload";
 
@@ -50,96 +51,18 @@ function resolveHourlyRateFromUser(user: Record<string, unknown> | null | undefi
   return String(raw);
 }
 
-import { TextInput } from "react-native";
 import { Icon } from "@/components/ui";
 import { fetchEnhancedBio } from "../../ai/aiApi";
 import { ensureAiConsent } from "../../ai/aiConsent";
 
-function ZomatoFormField({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  rightAction,
-  keyboardType = "default",
-  secureTextEntry = false,
-  multiline = false,
-  inputStyle,
-  autoCapitalize,
-  autoCorrect,
-  inputRef,
-}: {
-  label: string;
-  value: string;
-  onChangeText?: (text: string) => void;
-  placeholder?: string;
-  rightAction?: React.ReactNode;
-  keyboardType?: "default" | "email-address" | "numeric" | "phone-pad" | "url";
-  secureTextEntry?: boolean;
-  multiline?: boolean;
-  inputStyle?: any;
-  autoCapitalize?: "none" | "sentences" | "words" | "characters";
-  autoCorrect?: boolean;
-  inputRef?: React.RefObject<TextInputInstance | null>;
-}) {
-  const c = useThemeColors();
-  return (
-    <View style={{ position: "relative", marginTop: 10, marginBottom: 12 }}>
-      {/* Absolute positioned top border cut label */}
-      <View
-        style={{
-          position: "absolute",
-          top: -9,
-          left: 12,
-          backgroundColor: c.surfaceElevated,
-          paddingHorizontal: 6,
-          zIndex: 10,
-        }}
-      >
-        <Text style={[typography.micro, { color: c.textMuted }]}>{label}</Text>
-      </View>
-
-      <View
-        style={[
-          {
-            borderWidth: 1,
-            borderColor: c.borderStrong,
-            borderRadius: 8,
-            paddingHorizontal: 12,
-            paddingVertical: multiline ? 8 : 10,
-            minHeight: multiline ? 96 : 52,
-            backgroundColor: c.surfaceElevated,
-            flexDirection: "row",
-            alignItems: "center",
-          },
-          inputStyle,
-        ]}
-      >
-        <TextInput
-          ref={inputRef}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={c.textMuted}
-          keyboardType={keyboardType}
-          secureTextEntry={secureTextEntry}
-          multiline={multiline}
-          autoCapitalize={autoCapitalize}
-          autoCorrect={autoCorrect}
-          style={{
-            ...typography.bodyLg,
-            flex: 1,
-            color: c.text,
-            paddingVertical: 0,
-            textAlignVertical: multiline ? "top" : "center",
-          }}
-          editable={!!onChangeText}
-        />
-        {rightAction}
-      </View>
-    </View>
-  );
-}
+const LONG_TEXT_MAX = 1000;
+const SOCIAL = [
+  ["instagram", "Instagram", "instagram.com/you or @handle", "instagram"],
+  ["facebook", "Facebook", "facebook.com/you", "fb"],
+  ["website", "Website", "yoursite.com", "slack"],
+  ["twitter", "X / Twitter", "x.com/you or @handle", "twitter"],
+  ["linkedin", "LinkedIn", "linkedin.com/in/you", "google"],
+] as const;
 
 export function EditProfileScreen() {
   const { t } = useAppTranslation();
@@ -167,7 +90,7 @@ export function EditProfileScreen() {
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,
-    borderColor: palette.danger,
+    borderColor: palette.brandAccent,
   },
   changePhotoText: {
     ...typography.label,
@@ -230,190 +153,148 @@ export function EditProfileScreen() {
   }, [focusField]);
   const cacheBust = useAvatarCacheBust();
 
-  const initial = useMemo(
-    () => {
-      const extra = (user?.extraInfo as Record<string, unknown> | undefined) ?? {};
-      return {
-        fullname: (user?.fullname as string) || (user?.fullName as string) || "",
-        bio:
-          (user?.bio as string) ||
-          (typeof extra.about === "string" ? extra.about : "") ||
-          (typeof extra.bio === "string" ? extra.bio : "") ||
-          "",
-        teaching_style:
-          typeof extra.teaching_style === "string" ? extra.teaching_style : "",
-        curriculum: typeof extra.curriculum === "string" ? extra.curriculum : "",
-        mobile_no: (user?.mobile_no as string) || "",
-        date_of_birth: toMonthYearValue(user?.date_of_birth)
-          ? `${toMonthYearValue(user?.date_of_birth)}-01`
-          : "",
-        hourly_rate: resolveHourlyRateFromUser(user as Record<string, unknown> | null),
-      };
-    },
-    [user]
-  );
-
-  const [fullname, setFullname] = useState(initial.fullname);
-  const [bio, setBio] = useState(initial.bio);
-  const [teachingStyle, setTeachingStyle] = useState(initial.teaching_style);
-  const [curriculum, setCurriculum] = useState(initial.curriculum);
-  const [mobile, setMobile] = useState(initial.mobile_no);
-  const [dateOfBirth, setDateOfBirth] = useState(initial.date_of_birth);
-  const [hourlyRate, setHourlyRate] = useState(initial.hourly_rate);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    setFullname(initial.fullname);
-    setBio(initial.bio);
-    setTeachingStyle(initial.teaching_style);
-    setCurriculum(initial.curriculum);
-    setMobile(initial.mobile_no);
-    setDateOfBirth(initial.date_of_birth);
-    setHourlyRate(initial.hourly_rate);
-  }, [initial]);
-
-  const initialSocial = useMemo(() => {
+  const initial = useMemo(() => {
+    const extra = (user?.extraInfo as Record<string, unknown> | undefined) ?? {};
     const links = getSocialLinksFromUser(user as Record<string, unknown> | null);
+    const dob = toMonthYearValue(user?.date_of_birth);
     return {
-      facebook: links.fb ?? "",
+      fullname: (user?.fullname as string) || (user?.fullName as string) || "",
+      bio:
+        (user?.bio as string) ||
+        (typeof extra.about === "string" ? extra.about : "") ||
+        (typeof extra.bio === "string" ? extra.bio : "") ||
+        "",
+      teaching_style: typeof extra.teaching_style === "string" ? extra.teaching_style : "",
+      curriculum: typeof extra.curriculum === "string" ? extra.curriculum : "",
+      mobile_no: (user?.mobile_no as string) || "",
+      date_of_birth: dob ? `${dob}-01` : "",
+      hourly_rate: resolveHourlyRateFromUser(user as Record<string, unknown> | null),
       instagram: links.instagram ?? "",
+      facebook: links.fb ?? "",
       website: links.slack ?? "",
       twitter: links.twitter ?? "",
       linkedin: links.google ?? "",
     };
   }, [user]);
 
-  const [facebook, setFacebook] = useState(initialSocial.facebook);
-  const [instagram, setInstagram] = useState(initialSocial.instagram);
-  const [website, setWebsite] = useState(initialSocial.website);
-  const [twitter, setTwitter] = useState(initialSocial.twitter);
-  const [linkedin, setLinkedin] = useState(initialSocial.linkedin);
+  type Form = typeof initial;
+  const [form, setForm] = useState<Form>(initial);
+  const [busy, setBusy] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const set = (key: keyof Form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
+  // A refresh (photo or media upload) updates untouched fields only.
+  const previousInitial = useRef(initial);
   useEffect(() => {
-    setFacebook(initialSocial.facebook);
-    setInstagram(initialSocial.instagram);
-    setWebsite(initialSocial.website);
-    setTwitter(initialSocial.twitter);
-    setLinkedin(initialSocial.linkedin);
-  }, [initialSocial]);
+    const before = previousInitial.current;
+    previousInitial.current = initial;
+    setForm((current) => {
+      const next = { ...current };
+      for (const key of Object.keys(initial) as (keyof Form)[]) {
+        if (current[key] === before[key]) next[key] = initial[key];
+      }
+      return next;
+    });
+  }, [initial]);
 
-  const dirty =
-    fullname !== initial.fullname ||
-    bio !== initial.bio ||
-    teachingStyle !== initial.teaching_style ||
-    curriculum !== initial.curriculum ||
-    mobile !== initial.mobile_no ||
-    dateOfBirth !== initial.date_of_birth ||
-    hourlyRate !== initial.hourly_rate ||
-    facebook !== initialSocial.facebook ||
-    instagram !== initialSocial.instagram ||
-    website !== initialSocial.website ||
-    twitter !== initialSocial.twitter ||
-    linkedin !== initialSocial.linkedin;
+  const dirty = (Object.keys(initial) as (keyof Form)[]).some((k) => form[k] !== initial[k]);
+
+  usePreventRemove(dirty && !saved, ({ data }) => {
+    Alert.alert(t("trainerProfile.discardTitle"), undefined, [
+      { text: t("trainerProfile.keepEditing"), style: "cancel" },
+      { text: t("trainerProfile.discard"), style: "destructive", onPress: () => navigation.dispatch(data.action) },
+    ]);
+  });
+  useEffect(() => {
+    if (saved) navigation.goBack();
+  }, [saved, navigation]);
+
+  const social = buildSocialLinksPayload(form);
+  const errors: Partial<Record<keyof Form, string>> = {};
+  if (!form.fullname.trim()) errors.fullname = t("profile.nameRequiredBody");
+  if (form.mobile_no.trim() && form.mobile_no !== initial.mobile_no && !isPhone(form.mobile_no)) {
+    errors.mobile_no = t("profile.errPhone");
+  }
+  for (const [key, , , stored] of SOCIAL) {
+    const url = social[stored];
+    if (form[key].trim() && (/\s/.test(form[key].trim()) || !url || !isValidSocialUrl(url))) {
+      errors[key] = t("profile.errLink");
+    }
+  }
+  const rate = form.hourly_rate.trim() ? Number(form.hourly_rate) : null;
+  if (isTrainer && rate !== null && !(rate >= HOURLY_RATE_MIN && rate <= HOURLY_RATE_MAX)) {
+    errors.hourly_rate = t("profile.hourlyRateRange", { min: HOURLY_RATE_MIN, max: HOURLY_RATE_MAX });
+  }
+  const ageErr = validateSignupDateOfBirth(form.date_of_birth, isTrainer ? "Trainer" : "Trainee");
+  if (ageErr) errors.date_of_birth = ageErr;
+  /** Links and rate are flagged as you type; the rest after the first Save. */
+  const errorFor = (key: keyof Form) => (showErrors || form[key] !== initial[key] ? errors[key] : undefined);
 
   const save = async () => {
-    if (!fullname.trim()) {
-      Alert.alert(t("profile.nameRequiredTitle"), t("profile.nameRequiredBody"));
-      return;
-    }
-    const accountRole = isTrainer ? "Trainer" : "Trainee";
-    const ageErr = validateSignupDateOfBirth(dateOfBirth, accountRole);
-    if (ageErr) {
-      Alert.alert(t("profile.saveFailedTitle"), ageErr);
+    if (Object.keys(errors).length) {
+      setShowErrors(true);
+      Alert.alert(t("profile.saveFailedTitle"), Object.values(errors)[0]);
       return;
     }
     setBusy(true);
     try {
-      const socialPayload = buildSocialLinksPayload({
-        facebook,
-        instagram,
-        website,
-        twitter,
-        linkedin,
-      });
-      for (const [label, url] of [
-        ["Facebook", socialPayload.fb],
-        ["Instagram", socialPayload.instagram],
-        ["Website", socialPayload.slack],
-        ["X / Twitter", socialPayload.twitter],
-        ["LinkedIn", socialPayload.google],
-      ] as const) {
-        if (url && !isValidSocialUrl(url)) {
-          Alert.alert(
-            t("profile.invalidLinkTitle", { defaultValue: "Invalid link" }),
-            t("profile.invalidLinkBody", {
-              defaultValue: "Please enter a valid {{label}} URL.",
-              label,
-            })
-          );
-          setBusy(false);
-          return;
-        }
-      }
-
       const existingExtra = ((user as Record<string, unknown>)?.extraInfo as Record<string, unknown>) ?? {};
-      const existingSocial =
-        (existingExtra.social_media_links as Record<string, unknown>) ?? {};
-
+      const existingSocial = (existingExtra.social_media_links as Record<string, unknown>) ?? {};
       const profile: ProfileUpdate = {
-        fullname: fullname.trim(),
-        date_of_birth: dateOfBirth.trim(),
-        bio: bio.trim(),
+        fullname: form.fullname.trim(),
+        date_of_birth: form.date_of_birth.trim(),
+        bio: form.bio.trim(),
         extraInfo: {
           ...existingExtra,
-          about: bio.trim(),
-          teaching_style: teachingStyle.trim(),
-          curriculum: curriculum.trim(),
+          about: form.bio.trim(),
+          teaching_style: form.teaching_style.trim(),
+          curriculum: form.curriculum.trim(),
           social_media_links: {
             ...existingSocial,
-            fb: socialPayload.fb ?? "",
-            instagram: socialPayload.instagram ?? "",
-            slack: socialPayload.slack ?? "",
-            twitter: socialPayload.twitter ?? "",
-            google: socialPayload.google ?? "",
+            fb: social.fb ?? "",
+            instagram: social.instagram ?? "",
+            slack: social.slack ?? "",
+            twitter: social.twitter ?? "",
+            google: social.google ?? "",
           },
         },
       };
-      if (isTrainer) {
-        const trimmed = hourlyRate.trim();
-        if (trimmed) {
-          const parsed = Number(trimmed);
-          if (!Number.isFinite(parsed) || parsed < HOURLY_RATE_MIN || parsed > HOURLY_RATE_MAX) {
-            Alert.alert(
-              t("profile.saveFailedTitle"),
-              t("profile.hourlyRateRange", {
-                defaultValue: `Hourly rate must be between $${HOURLY_RATE_MIN} and $${HOURLY_RATE_MAX}.`,
-                min: HOURLY_RATE_MIN,
-                max: HOURLY_RATE_MAX,
-              })
-            );
-            setBusy(false);
-            return;
-          }
-          profile.extraInfo = {
-            ...profile.extraInfo,
-            hourly_rate: parsed,
-          };
-          profile.hourly_rate = String(parsed);
-        }
+      if (isTrainer && rate !== null) {
+        profile.extraInfo = { ...profile.extraInfo, hourly_rate: rate };
+        profile.hourly_rate = String(rate);
       }
       await putProfile(isTrainer ? "Trainer" : "Trainee", profile);
-      if (mobile.trim() && mobile.trim() !== initial.mobile_no) {
+      const mobile = form.mobile_no.trim();
+      if (mobile && mobile !== initial.mobile_no) {
         try {
-          await postUpdateMobileNumber(mobile.trim());
+          await postUpdateMobileNumber(mobile);
         } catch (e) {
           Alert.alert(t("profile.mobileNotUpdatedTitle"), getApiErrorMessage(e, t("profile.mobileNotUpdatedBody")));
         }
       }
       await refreshUser();
       Alert.alert(t("profile.savedTitle"), t("profile.savedBody"));
-      navigation.goBack();
+      setSaved(true);
     } catch (e) {
       Alert.alert(t("profile.saveFailedTitle"), getApiErrorMessage(e));
     } finally {
       setBusy(false);
     }
   };
+
+  const longText = (key: "bio" | "teaching_style" | "curriculum", label: string, placeholder: string) => (
+    <FormField
+      label={label}
+      value={form[key]}
+      onChangeText={set(key)}
+      placeholder={placeholder}
+      multiline
+      maxLength={Math.max(LONG_TEXT_MAX, initial[key].length)}
+      hint={`${form[key].length} / ${LONG_TEXT_MAX}`}
+      inputStyle={{ minHeight: 96, textAlignVertical: "top" }}
+    />
+  );
 
   const displayName = initial.fullname || t("profile.userDefault");
 
@@ -447,58 +328,44 @@ export function EditProfileScreen() {
       <SectionHeader label={t("profile.identitySection")} variant="title" />
       <Card variant="outlined" padding="md" style={styles.sectionCard}>
         <View style={styles.fieldStack}>
-          <ZomatoFormField
+          <FormField
             label={t("profile.fullNameLabel")}
-            value={fullname}
-            onChangeText={setFullname}
+            value={form.fullname}
+            onChangeText={set("fullname")}
             placeholder={t("profile.fullNamePlaceholder")}
+            autoCapitalize="words"
+            textContentType="name"
+            maxLength={80}
+            required
+            error={errorFor("fullname")}
           />
-          <ZomatoFormField
+          <FormField
             label={t("profile.mobileLabel")}
-            value={mobile}
-            onChangeText={setMobile}
+            value={form.mobile_no}
+            onChangeText={set("mobile_no")}
             placeholder={t("profile.mobilePlaceholder")}
             keyboardType="phone-pad"
-            rightAction={
-              <Pressable onPress={() => Alert.alert(t("profile.changeMobileTitle", { defaultValue: "Change Mobile" }), t("profile.changeMobileBody", { defaultValue: "Please contact support to change your mobile number." }))}>
-                <Text style={{ color: c.danger, ...typography.labelStrong, marginRight: 4 }}>
-                  {t("profile.change", { defaultValue: "CHANGE" })}
-                </Text>
-              </Pressable>
-            }
+            textContentType="telephoneNumber"
+            maxLength={20}
+            error={errorFor("mobile_no")}
           />
-          <ZomatoFormField
-            label={t("profile.emailLabel", { defaultValue: "Email" })}
-            value={user?.email as string ?? ""}
-            placeholder={t("profile.emailPlaceholder", { defaultValue: "your@email.com" })}
-            rightAction={
-              <Pressable onPress={() => Alert.alert(t("profile.changeEmailTitle", { defaultValue: "Change Email" }), t("profile.changeEmailBody", { defaultValue: "Please contact support to change your verified email address." }))}>
-                <Text style={{ color: c.danger, ...typography.labelStrong, marginRight: 4 }}>
-                  {t("profile.change", { defaultValue: "CHANGE" })}
-                </Text>
-              </Pressable>
-            }
+          <FormField
+            label={t("profile.emailLabel")}
+            value={(user?.email as string) ?? ""}
+            editable={false}
+            hint={t("profile.emailLockedHint")}
+            trailing={<Icon name="lock-closed-outline" size={16} color={c.textMuted} />}
           />
-
           {/* DOB — month + year only (matches signup). */}
           <MonthYearDobField
-            label={t("profile.dobLabel", { defaultValue: "Date of birth" })}
-            value={dateOfBirth}
-            onChange={setDateOfBirth}
+            label={t("profile.dobLabel")}
+            value={form.date_of_birth}
+            onChange={set("date_of_birth")}
             defaultYear=""
           />
-          <ZomatoFormField
-            label={t("profile.anniversaryLabel", { defaultValue: "Anniversary" })}
-            value=""
-            placeholder="Select date"
-            rightAction={<Icon name="calendar-outline" size={18} color={c.textMuted} style={{ marginRight: 4 }} />}
-          />
-          <ZomatoFormField
-            label={t("profile.genderLabel", { defaultValue: "Gender" })}
-            value="Male"
-            placeholder="Select gender"
-            rightAction={<Icon name="chevron-down" size={18} color={c.textMuted} style={{ marginRight: 4 }} />}
-          />
+          {errorFor("date_of_birth") ? (
+            <Text style={[typography.caption, { color: c.danger }]}>{errorFor("date_of_birth")}</Text>
+          ) : null}
         </View>
       </Card>
 
@@ -507,43 +374,20 @@ export function EditProfileScreen() {
           <SectionHeader label={t("profile.trainerSection")} variant="title" />
           <Card variant="outlined" padding="md" style={styles.sectionCard}>
             <View style={styles.fieldStack}>
-              <ZomatoFormField
-                inputRef={hourlyRateInputRef}
+              <FormField
+                ref={hourlyRateInputRef}
                 label={t("profile.hourlyRateLabel")}
-                value={hourlyRate}
-                onChangeText={setHourlyRate}
+                value={form.hourly_rate}
+                onChangeText={(v) => set("hourly_rate")(v.replace(/[^\d.]/g, ""))}
                 placeholder={t("profile.hourlyRatePlaceholder")}
-                keyboardType="numeric"
+                keyboardType="decimal-pad"
+                leading={<Text style={[typography.bodyMd, { color: c.textMuted }]}>$</Text>}
+                hint={t("profile.hourlyRateRange", { min: HOURLY_RATE_MIN, max: HOURLY_RATE_MAX })}
+                error={errorFor("hourly_rate")}
               />
-              <ZomatoFormField
-                label={t("profile.bioLabel")}
-                value={bio}
-                onChangeText={setBio}
-                placeholder={t("profile.bioPlaceholder")}
-                multiline
-              />
-              <ZomatoFormField
-                label={t("expertProfile.teachingStyle", {
-                  defaultValue: "Teaching style",
-                })}
-                value={teachingStyle}
-                onChangeText={setTeachingStyle}
-                placeholder={t("profile.teachingStylePlaceholder", {
-                  defaultValue: "How do you typically coach enthusiasts?",
-                })}
-                multiline
-              />
-              <ZomatoFormField
-                label={t("expertProfile.curriculum", {
-                  defaultValue: "Curriculum",
-                })}
-                value={curriculum}
-                onChangeText={setCurriculum}
-                placeholder={t("profile.curriculumPlaceholder", {
-                  defaultValue: "What do you usually cover in lessons?",
-                })}
-                multiline
-              />
+              {longText("bio", t("profile.bioLabel"), t("profile.bioPlaceholder"))}
+              {longText("teaching_style", t("expertProfile.teachingStyle"), t("profile.teachingStylePlaceholder"))}
+              {longText("curriculum", t("expertProfile.curriculum"), t("profile.curriculumPlaceholder"))}
               <Pressable
                 onPress={() =>
                   openShellSurface(navigation, { surfaceId: "professionalProfile" })
@@ -565,7 +409,7 @@ export function EditProfileScreen() {
                         r.enhancedBio,
                         [
                           { text: t("common.cancel"), style: "cancel" },
-                          { text: t("profile.apply"), onPress: () => setBio(r.enhancedBio) },
+                          { text: t("profile.apply"), onPress: () => set("bio")(r.enhancedBio) },
                         ]
                       );
                     }
@@ -603,61 +447,21 @@ export function EditProfileScreen() {
           })}
         </Text>
         <View style={styles.fieldStack}>
-          <ZomatoFormField
-            label={t("profile.instagramLabel", { defaultValue: "Instagram" })}
-            value={instagram}
-            onChangeText={setInstagram}
-            placeholder={t("profile.instagramPlaceholder", {
-              defaultValue: "instagram.com/you or @handle",
-            })}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
-          <ZomatoFormField
-            label={t("profile.facebookLabel", { defaultValue: "Facebook" })}
-            value={facebook}
-            onChangeText={setFacebook}
-            placeholder={t("profile.facebookPlaceholder", {
-              defaultValue: "facebook.com/you",
-            })}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
-          <ZomatoFormField
-            label={t("profile.websiteLabel", { defaultValue: "Website" })}
-            value={website}
-            onChangeText={setWebsite}
-            placeholder={t("profile.websitePlaceholder", {
-              defaultValue: "yoursite.com",
-            })}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
-          <ZomatoFormField
-            label={t("profile.twitterLabel", { defaultValue: "X / Twitter" })}
-            value={twitter}
-            onChangeText={setTwitter}
-            placeholder={t("profile.twitterPlaceholder", {
-              defaultValue: "x.com/you or @handle",
-            })}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
-          <ZomatoFormField
-            label={t("profile.linkedinLabel", { defaultValue: "LinkedIn" })}
-            value={linkedin}
-            onChangeText={setLinkedin}
-            placeholder={t("profile.linkedinPlaceholder", {
-              defaultValue: "linkedin.com/in/you",
-            })}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
+          {SOCIAL.map(([key, name, example]) => (
+            <FormField
+              key={key}
+              label={t(`profile.${key}Label`, { defaultValue: name })}
+              value={form[key]}
+              onChangeText={set(key)}
+              placeholder={t(`profile.${key}Placeholder`, { defaultValue: example })}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              maxLength={200}
+              clearable
+              error={errorFor(key)}
+            />
+          ))}
         </View>
       </Card>
 
@@ -677,13 +481,7 @@ export function EditProfileScreen() {
         <>
           <SectionHeader label={t("profile.aboutSection", { defaultValue: "About you" })} variant="title" />
           <Card variant="outlined" padding="md" style={styles.sectionCard}>
-            <ZomatoFormField
-              label={t("profile.bioLabel")}
-              value={bio}
-              onChangeText={setBio}
-              placeholder={t("profile.bioPlaceholder")}
-              multiline
-            />
+            {longText("bio", t("profile.bioLabel"), t("profile.bioPlaceholder"))}
           </Card>
         </>
       )}
@@ -695,13 +493,7 @@ export function EditProfileScreen() {
         disabled={!dirty}
         onPress={save}
         size="lg"
-        style={{
-          backgroundColor: c.neutral600,
-          borderRadius: radii.md,
-          marginTop: space.md,
-          marginBottom: space.lg,
-          borderWidth: 0,
-        }}
+        style={{ marginTop: space.md, marginBottom: space.lg }}
       />
     </ScreenContainer>
   );

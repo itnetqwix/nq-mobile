@@ -5,10 +5,11 @@ import { brandImages } from "../../../constants/images";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { emailFromIdToken, nameFromIdToken, pictureFromIdToken } from "../../../lib/jwt/decodeJwtPayload";
-import { radii, space, ssoBrandColors, typography } from "../../../theme";
+import { ssoBrandColors, typography } from "../../../theme";
 import type { AuthScreenProps } from "../../../navigation/types";
 import { isGoogleConfiguredForPlatform, postGoogleVerify, useGoogleAuthRequest } from "../api/socialAuth";
 import { setLastAuthMethod } from "../lib/lastAuthMethod";
+import { socialButtonStyle } from "./socialButtonStyle";
 
 type Props = {
   navigation: AuthScreenProps<"Login">["navigation"];
@@ -151,23 +152,10 @@ function GoogleSignInButtonInner({
 }
 
 const styles = StyleSheet.create({
-  socialBtn: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.sm,
-    paddingVertical: space.md,
-    paddingHorizontal: space.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: ssoBrandColors.googleBorder,
-    backgroundColor: ssoBrandColors.googleBg,
-    minHeight: 52,
-  },
-  googleMark: { width: 22, height: 22 },
+  socialBtn: { ...socialButtonStyle, backgroundColor: ssoBrandColors.googleBg },
+  googleMark: { width: 20, height: 20 },
   socialLabel: {
-    ...typography.labelStrong,
+    ...typography.button,
     color: ssoBrandColors.googleText,
   },
   disabled: { opacity: 0.5 },

@@ -21,6 +21,7 @@ import {
 } from "react-native";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useCoachMarkContext, type CoachMarkAnchor } from "./CoachMarkProvider";
+import { useTour } from "../tour/TourContext";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Icon, type IconName } from "@/components/ui";
 
@@ -70,6 +71,7 @@ function computeLayout(anchor: CoachMarkAnchor, preferred: "top" | "bottom" | "a
 export function CoachMarkOverlay() {
   const { t  } = useAppTranslation();
   const { active, dismiss } = useCoachMarkContext();
+  const { active: tour, welcome } = useTour();
   const c = useThemeColors();
   const styles = useCoachMarkStyles();
 
@@ -78,7 +80,8 @@ export function CoachMarkOverlay() {
     [active]
   );
 
-  if (!active || !layout) return null;
+  // Hints wait while the welcome screen or guided tour has the floor.
+  if (!active || !layout || tour || welcome) return null;
 
   const onPrimary = () => {
     active.cta?.onPress();

@@ -10,7 +10,9 @@
     "error": "Error",
     "ok": "OK",
     "openMenu": "打开菜单",
-    "action": "操作"
+    "action": "操作",
+    "delete": "删除",
+    "continue": "继续"
   },
   "nav": {
     "dashboard": "仪表盘",
@@ -803,7 +805,10 @@
     "requiredBody": "Please fill in both subject and description.",
     "sentTitle": "Sent!",
     "sentBody": "Your message has been sent. We'll get back to you soon.",
-    "sendFailed": "Failed to send message. Please try again."
+    "sendFailed": "Failed to send message. Please try again.",
+    "errRequired": "此项必填",
+    "errEmail": "请输入有效邮箱",
+    "errDescription": "请至少用 10 个字符描述"
   },
   "about": {
     "tagline": "The Platform for Expert Coaching",
@@ -872,7 +877,15 @@
     "enhanceWithAi": "Enhance with AI",
     "apply": "Apply",
     "saveChanges": "Save changes",
-    "userDefault": "User"
+    "userDefault": "User",
+    "emailLabel": "邮箱",
+    "dobLabel": "出生日期",
+    "emailLockedHint": "您的已验证邮箱。如需更改请联系客服。",
+    "errPhone": "请输入有效的电话号码",
+    "errLink": "请输入有效的链接或账号",
+    "hourlyRateRange": "每小时 ${{min}} 至 ${{max}}",
+    "teachingStylePlaceholder": "您通常如何指导学员？",
+    "curriculumPlaceholder": "课程通常包含哪些内容？"
   },
   "invites": {
     "title": "Invite friends",
@@ -1557,6 +1570,257 @@
     "clipTooLarge": {
       "upgradeBody": "{{plan}} 支持最大 {{next}} 的视频。",
       "cta": "查看选项"
+    }
+  },
+  "onboarding": {
+    "tour": {
+      "steps": {
+        "welcome": {
+          "title": "欢迎使用 NetQwix",
+          "body": "我们一起逛逛应用，逐一打开每个页面并介绍它的用途。"
+        },
+        "approved": {
+          "title": "您已通过审核！",
+          "body": "您的主页已上线。下面介绍如何接单和收款。"
+        },
+        "review": {
+          "title": "您的资料正在审核中",
+          "body": "团队审核期间，您可以先完成这些设置。"
+        },
+        "done": {
+          "title": "一切就绪",
+          "body": "导览结束。可随时在“账户”标签页重新观看。"
+        },
+        "reviewDone": {
+          "title": "暂时就这些",
+          "body": "通过审核后我们会通知您，届时将解锁课程、聊天和钱包。"
+        },
+        "upload": {
+          "title": "上传视频",
+          "body": "Locker 是您存放视频的地方。",
+          "b1": "添加您的动作或比赛视频",
+          "b2": "为下一节课做好准备"
+        },
+        "gamePlans": {
+          "title": "训练计划",
+          "body": "课程报告都在这里。",
+          "b1": "课堂笔记和截图",
+          "b2": "练习前回顾"
+        },
+        "book": {
+          "title": "预约专家",
+          "body": "找到适合您项目的教练。",
+          "b1": "浏览专家及其主页",
+          "b2": "立即上课或选择时间"
+        },
+        "sessions": {
+          "title": "我的课程",
+          "body": "所有已预约课程集中显示。",
+          "b1": "查看即将开始和过往课程",
+          "b2": "到时间从这里加入"
+        },
+        "wallet": {
+          "title": "我的钱包",
+          "body": "用 NetQwix 钱包支付课程。",
+          "b1": "充值并管理已保存的卡",
+          "b2": "查看记录并设置支付密码"
+        },
+        "requests": {
+          "title": "预约请求与即将开始的课程",
+          "body": "首页是您的每日看板。",
+          "b1": "查看新的课程请求",
+          "b2": "了解接下来的安排"
+        },
+        "availability": {
+          "title": "设置可约时间",
+          "body": "告诉学员何时可以预约您。",
+          "b1": "标记每天的空闲时段",
+          "b2": "确认时区正确"
+        },
+        "expertSessions": {
+          "title": "我的课程",
+          "body": "管理您教授的所有课程。",
+          "b1": "查看即将开始和过往课程",
+          "b2": "在顶部切换到可约时间"
+        },
+        "earnings": {
+          "title": "收入与提现",
+          "body": "了解收入及去向。",
+          "b1": "绑定银行账户或借记卡收款",
+          "b2": "查看趋势和付款记录"
+        },
+        "community": {
+          "title": "社区",
+          "body": "认识其他 NetQwix 成员。",
+          "b1": "按姓名或技能搜索",
+          "b2": "添加好友并发消息"
+        },
+        "chats": {
+          "title": "聊天",
+          "body": "课后继续交流。",
+          "b1": "发消息、分享视频",
+          "b2": "查看归档和定时消息"
+        },
+        "account": {
+          "title": "我的账户",
+          "body": "个人资料与设置。",
+          "b1": "编辑资料和安全选项",
+          "b2": "打开钱包、重看导览"
+        }
+      },
+      "done": "知道了"
+    },
+    "welcome": {
+      "role": {
+        "enthusiast": "爱好者",
+        "expert": "专家"
+      },
+      "start": "带我看看",
+      "later": "我自己探索",
+      "trainee": {
+        "title": "欢迎使用 NetQwix",
+        "titleNamed": "欢迎您，{{name}}",
+        "subtitle": "无论在哪运动，都能获得专家的个人指导。",
+        "r1": {
+          "title": "找到您的专家",
+          "body": "按项目浏览，选择合适的时间。"
+        },
+        "r2": {
+          "title": "实时训练",
+          "body": "视频课程，反馈可随时回看。"
+        },
+        "r3": {
+          "title": "一个钱包",
+          "body": "充值一次，一键支付课程。"
+        }
+      },
+      "trainer_approved": {
+        "title": "欢迎使用 NetQwix",
+        "titleNamed": "欢迎您，{{name}}",
+        "subtitle": "您已通过审核，开始接单吧。",
+        "r1": {
+          "title": "开放日程",
+          "body": "设置可预约的时段。"
+        },
+        "r2": {
+          "title": "实时授课",
+          "body": "视频教学并分享训练计划。"
+        },
+        "r3": {
+          "title": "收款",
+          "body": "绑定收款方式并查看收入。"
+        }
+      },
+      "trainer_intro": {
+        "title": "申请已收到",
+        "titleNamed": "感谢您，{{name}}",
+        "subtitle": "团队正在审核您的专家资料。",
+        "r1": {
+          "title": "申请已提交",
+          "body": "我们已收到您的信息。"
+        },
+        "r2": {
+          "title": "审核中",
+          "body": "审核完成后会通知您。"
+        },
+        "r3": {
+          "title": "正式上线",
+          "body": "通过后即可接单赚钱。"
+        }
+      }
+    },
+    "skip": "跳过",
+    "next": "下一步",
+    "counter": "{{current}} / {{total}}"
+  },
+  "intro": {
+    "slides": {
+      "leap": {
+        "chip1": "即时课程",
+        "chip2": "预约课程",
+        "chip3": "视频反馈",
+        "title": "提升您的水平",
+        "body": "与认证专家一对一训练，适合每位运动者。",
+        "badge": "实时指导"
+      },
+      "coaches": {
+        "chip1": "按项目搜索",
+        "chip2": "评分",
+        "chip3": "收藏",
+        "title": "找到理想专家",
+        "body": "按项目、水平和时间浏览，收藏并预约。",
+        "badge": "认证专家"
+      },
+      "live": {
+        "chip1": "训练计划",
+        "chip2": "视频库",
+        "chip3": "安全钱包",
+        "title": "随时随地实时训练",
+        "body": "高清视频课程、共享视频和训练计划，尽在 Locker。",
+        "badge": "一站式"
+      }
+    },
+    "skip": "跳过",
+    "next": "继续",
+    "getStarted": "开始使用"
+  },
+  "trainerProfile": {
+    "certificatesTitle": "证书",
+    "certificatesHint": "添加学员应了解的认证或执照。",
+    "certTitle": "证书名称",
+    "certIssuer": "颁发机构",
+    "certIssued": "颁发时间",
+    "certExpires": "到期时间",
+    "addCertificate": "添加证书",
+    "workTitle": "工作经历",
+    "workHint": "分享您的执教、教学或运动经历。",
+    "workRoleTitle": "职位",
+    "workCompany": "机构",
+    "workLocation": "地点",
+    "workStart": "开始时间",
+    "workEnd": "结束时间",
+    "workCurrent": "我目前在此任职",
+    "workDescription": "描述",
+    "addWork": "添加经历",
+    "degreesTitle": "教育背景",
+    "degreesHint": "添加学位或培训项目。",
+    "degreeName": "学位",
+    "fieldOfStudy": "专业",
+    "institution": "院校",
+    "degreeLocation": "地点",
+    "graduationYear": "毕业年份",
+    "addDegree": "添加学历",
+    "skipForNow": "暂时跳过",
+    "present": "至今",
+    "setupTitle": "完善您的专家资料",
+    "intro": "学员预约前会看到这些内容。每条添加后即时保存。",
+    "progress": "已填写 {{done}} / {{total}} 个版块",
+    "edit": "编辑",
+    "saveFailed": "保存失败",
+    "deleteTitle": "删除此条目？",
+    "deleteBody": "它将从您的公开资料中移除。",
+    "discardTitle": "放弃更改？",
+    "keepEditing": "继续编辑",
+    "discard": "放弃",
+    "errRequired": "此项必填",
+    "errMonth": "请输入年月，例如 2024-03",
+    "errYear": "请输入 4 位年份",
+    "errFuture": "日期不能晚于今天",
+    "errOrder": "早于开始时间"
+  },
+  "expertProfile": {
+    "teachingStyle": "教学风格",
+    "curriculum": "课程大纲"
+  },
+  "trainerPromo": {
+    "fields": {
+      "description": "描述（可选）",
+      "min_order_amount": "最低订单金额（$）",
+      "max_discount_amount": "最高优惠（$）"
+    },
+    "errors": {
+      "percentMax": "百分比不能超过 100",
+      "dateFormat": "请输入有效日期 YYYY-MM-DD"
     }
   }
 }

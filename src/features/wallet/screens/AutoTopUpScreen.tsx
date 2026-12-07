@@ -144,6 +144,11 @@ export function AutoTopUpScreen() {
       queryClient.invalidateQueries({ queryKey: queryKeys.wallet.autoTopUp });
       setEnabled(false);
     },
+    onError: (err: any) => {
+      notify.error(
+        err?.response?.data?.error ?? err?.message ?? t("common.somethingWentWrong", { defaultValue: "Something went wrong" })
+      );
+    },
   });
 
   const handleSave = () => {

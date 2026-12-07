@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { STORAGE_KEYS } from "../../../constants/storageKeys";
+import { clearProfileCache } from "./profileCache";
 import { getRememberMe } from "./rememberMe";
 
 /** In-memory fallback when Remember me is off (cleared when the process dies). */
@@ -92,5 +93,5 @@ async function clearSecureOnly(): Promise<void> {
 
 export async function clearSession(): Promise<void> {
   clearMemory();
-  await clearSecureOnly();
+  await Promise.all([clearSecureOnly(), clearProfileCache()]);
 }

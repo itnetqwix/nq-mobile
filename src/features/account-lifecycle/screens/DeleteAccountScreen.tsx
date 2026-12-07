@@ -1,33 +1,38 @@
 /**
  * Account deletion (Phase 2 item 15).
  *
- * Two-step flow:
- *   1. Re-enter password + (optional) reason → backend sends a 6-digit code
- *      to the user's email / phone.
- *   2. Enter the code → backend marks the account `pending_deletion_at`
- *      and opens a 15-day support-restore window. We sign out locally.
+ *   1. Review the timeline, give a reason, re-enter password → backend sends a
+ *      6-digit code.
+ *   2. Enter the code → backend marks the account `pending_deletion_at` and
+ *      opens a 15-day restore window. We sign out locally.
  *
- * The legacy one-tap delete is hidden behind `cancelPendingDeletion()` —
- * which the UI offers if the user reopens this screen while still inside
- * the 15-day window.
+ * Reopening this screen inside the window shows "Keep my account"
+ * (`cancelPendingDeletion()`).
  */
 
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
+  Banner,
   Button,
   Card,
+  Chip,
   ConfirmSheet,
   FormField,
+  ListRow,
   PasswordVisibilityToggle,
   ScreenContainer,
-  SectionHeader,
+  ScreenLoadingState,
 } from "../../../components/ui";
+import { haptics } from "../../../lib/haptics";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { space, typography, useThemeColors, useThemedStyles } from "../../../theme";
-import { useAuth } from "../../auth/context/AuthContext";
+import { openShellSurface } from "../../../navigation/openShellSurface";
+import type { HomeStackParamList } from "../../../navigation/types";
+import { space } from "../../../theme";
 import {
   cancelPendingDeletion,
   confirmAccountDeletionOtp,
@@ -35,10 +40,17 @@ import {
   startAccountDeletion,
   type DeletionOtpStartResult,
 } from "../../auth/api/accountDeletionApi";
-import { haptics } from "../../../lib/haptics";
-import { Icon } from "@/components/ui";
-
-const LIFECYCLE_KEY = ["account-lifecycle", "state"] as const;
+import { useAuth } from "../../auth/context/AuthContext";
+import {
+  ChannelPicker,
+  CodeActions,
+  CodeField,
+  FactList,
+  LifecycleHero,
+  LifecycleSection,
+  Timeline,
+  type LifecycleChannel,
+} from "../components/LifecycleLayout";
 
 const REASON_OPTIONS = [
   { id: "found_alternative", labelKey: "deleteAccount.reasonFoundAlternative" },
@@ -49,373 +61,298 @@ const REASON_OPTIONS = [
   { id: "other", labelKey: "deleteAccount.reasonOther" },
 ] as const;
 
+const CONTENT = { gap: space.lg } as const;
+
 export function DeleteAccountScreen() {
-  const { t  } = useAppTranslation();
-  const c = useThemeColors();
-  const { signOut } = useAuth();
+  const { t } = useAppTranslation();
+  const { signOut, user } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
+  const email = (user?.email as string) || "";
+  const phone = (user?.mobile_no as string) || "";
 
-  const styles = useThemedStyles((p) =>
-    StyleSheet.create({
-      heading: { ...typography.titleMd, color: p.text },
-      paragraph: {
-        ...typography.bodyMd,
-        color: p.textSecondary,
-        marginTop: space.xs,
-      },
-      warningCard: {
-        flexDirection: "row",
-        gap: space.sm,
-        padding: space.md,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: p.danger,
-        backgroundColor: p.dangerSubtle,
-      },
-      warningText: { ...typography.bodySm, color: p.dangerText, flex: 1 },
-      reasonRow: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 8,
-      },
-      reasonPill: {
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: p.border,
-        backgroundColor: p.surface,
-      },
-      reasonPillActive: {
-        borderColor: p.brandAccent,
-        backgroundColor: p.brandAccentSubtle,
-      },
-      reasonPillText: { ...typography.bodySm, color: p.textSecondary },
-      reasonPillTextActive: { color: p.brandAccent, fontWeight: "700" },
-      maskedTarget: { color: p.brandAccent, fontWeight: "700" },
-      stepHelper: {
-        ...typography.bodySm,
-        color: p.textSecondary,
-        marginBottom: space.xs,
-      },
-      restoreCard: {
-        padding: space.md,
-        gap: space.sm,
-      },
-    })
-  );
-
-  const [stage, setStage] = useState<"intro" | "otp">("intro");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [reasonId, setReasonId] = useState<string | null>(null);
   const [otherReason, setOtherReason] = useState("");
-  const [channel, setChannel] = useState<"email" | "sms">("email");
-  const [otp, setOtp] = useState<DeletionOtpStartResult | null>(null);
+  const [channel, setChannel] = useState<LifecycleChannel>("email");
+  const [sent, setSent] = useState<DeletionOtpStartResult | null>(null);
   const [code, setCode] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [formError, setFormError] = useState<string | undefined>();
+  const [error, setError] = useState<string | undefined>();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [done, setDone] = useState<{ days: number } | null>(null);
+  const [doneDays, setDoneDays] = useState<number | null>(null);
 
   const lifecycle = useQuery({
-    queryKey: LIFECYCLE_KEY,
+    queryKey: ["account-lifecycle", "state"],
     queryFn: getLifecycleState,
     staleTime: 30_000,
   });
 
-  const startMutation = useMutation({
-    mutationFn: async () => {
-      if (!password) {
-        throw new Error("password");
-      }
-      const reasonText =
-        reasonId === "other"
-          ? otherReason.trim() || t("deleteAccount.reasonOther")
-          : t(REASON_OPTIONS.find((r) => r.id === reasonId)?.labelKey ?? "deleteAccount.reasonOther");
+  const needsPassword = lifecycle.data?.requiresPassword !== false;
 
-      return startAccountDeletion({
+  const reasonText = () => {
+    if (reasonId === "other" && otherReason.trim()) return otherReason.trim();
+    const option = REASON_OPTIONS.find((r) => r.id === reasonId);
+
+    return option ? t(option.labelKey) : undefined;
+  };
+
+  const fail = (err: unknown) => {
+    haptics.error();
+    setConfirmOpen(false);
+    setError(getApiErrorMessage(err));
+  };
+
+  const send = useMutation({
+    mutationFn: () =>
+      startAccountDeletion({
         password,
-        reason: reasonText,
+        reason: reasonText(),
         feedback_category: reasonId ?? undefined,
         channel,
-      });
-    },
+      }),
     onSuccess: (info) => {
-      setFormError(undefined);
-      setOtp(info);
-      setStage("otp");
-      haptics.success?.();
+      haptics.success();
+      setError(undefined);
+      setCode("");
+      setSent(info);
     },
-    onError: (err) => {
-      haptics.error();
-      setFormError(
-        (err as Error).message === "password"
-          ? t("deleteAccount.passwordRequiredBody")
-          : getApiErrorMessage(err)
-      );
-    },
+    onError: fail,
   });
 
-  const confirmMutation = useMutation({
-    mutationFn: async () => {
-      if (!code.trim()) throw new Error("code");
-      const reasonText =
-        reasonId === "other"
-          ? otherReason.trim() || t("deleteAccount.reasonOther")
-          : t(REASON_OPTIONS.find((r) => r.id === reasonId)?.labelKey ?? "deleteAccount.reasonOther");
-
-      return confirmAccountDeletionOtp({ code: code.trim(), reason: reasonText });
-    },
-    onSuccess: async (info) => {
-      haptics.success?.();
+  const confirm = useMutation({
+    mutationFn: () => confirmAccountDeletionOtp({ code, reason: reasonText() }),
+    onSuccess: (info) => {
+      haptics.success();
       setConfirmOpen(false);
-      setDone({ days: info.restoreWindowDays ?? 15 });
+      setDoneDays(info.restoreWindowDays);
     },
-    onError: (err) => {
-      haptics.error();
-      setConfirmOpen(false);
-      setFormError(getApiErrorMessage(err));
-    },
+    onError: fail,
   });
 
-  const cancelMutation = useMutation({
+  const keep = useMutation({
     mutationFn: cancelPendingDeletion,
     onSuccess: () => {
-      haptics.success?.();
-      lifecycle.refetch();
+      haptics.success();
+      setError(undefined);
+      void lifecycle.refetch();
     },
-    onError: (err) => {
-      haptics.error();
-      setFormError(getApiErrorMessage(err));
-    },
+    onError: fail,
   });
 
-  const restoreDeadlineDate = useMemo(() => {
-    const raw = lifecycle.data?.restoreDeadline;
-
-    return raw ? new Date(raw) : null;
-  }, [lifecycle.data?.restoreDeadline]);
-
-  if (done) {
+  if (lifecycle.isLoading) {
     return (
-      <ScreenContainer>
-        <View style={{ flex: 1, justifyContent: "center", padding: space.lg, gap: space.md }}>
-          <View style={{ alignItems: "center", gap: space.sm }}>
-            <Icon name="checkmark-circle" size={56} color={c.brandAccent} />
-            <Text style={[styles.heading, { textAlign: "center" }]}>
-              {t("deleteAccount.successTitle")}
-            </Text>
-            <Text style={[styles.paragraph, { textAlign: "center" }]}>
-              {t("deleteAccount.successBody", { days: done.days })}
-            </Text>
-          </View>
-          <Button label={t("common.ok")} size="lg" onPress={() => void signOut()} />
-        </View>
+      <ScreenContainer scroll={false}>
+        <ScreenLoadingState variant="skeleton" />
+      </ScreenContainer>
+    );
+  }
+
+  if (doneDays != null) {
+    return (
+      <ScreenContainer
+        contentStyle={{ justifyContent: "center" }}
+        footer={<Button size="lg" label={t("accountLifecycle.signOut")} onPress={() => void signOut()} />}
+      >
+        <LifecycleHero
+          icon="time-outline"
+          tone="red"
+          title={t("deleteAccount.successTitle")}
+          body={t("deleteAccount.successBody", { days: doneDays })}
+        />
       </ScreenContainer>
     );
   }
 
   if (lifecycle.data?.pendingDeletion) {
-    // Already deleted — offer to cancel the restore window.
+    const deadline = lifecycle.data.restoreDeadline;
+
     return (
-      <ScreenContainer>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: space.md, paddingTop: space.md, gap: space.md }}>
-          <SectionHeader label={t("deleteAccount.pendingTitle")} />
-          <Card style={styles.restoreCard}>
-            <Text style={styles.heading}>
-              {t("deleteAccount.pendingHeading")}
-            </Text>
-            <Text style={[typography.titleSm, { color: c.brandAccent }]}>
-              {restoreDeadlineDate ? restoreDeadlineDate.toLocaleString() : "—"}
-            </Text>
-            <Text style={styles.paragraph}>
-              {t("deleteAccount.pendingBody")}
-            </Text>
-            <Button
-              variant="primary"
-              onPress={() => cancelMutation.mutate()}
-              loading={cancelMutation.isPending}
-              label={t("deleteAccount.cancelDeletion")}
-            />
-          </Card>
-        </ScrollView>
+      <ScreenContainer
+        contentStyle={{ ...CONTENT, justifyContent: "center" }}
+        footer={
+          <Button
+            size="lg"
+            label={t("deleteAccount.cancelDeletion")}
+            loading={keep.isPending}
+            onPress={() => keep.mutate()}
+          />
+        }
+      >
+        <LifecycleHero
+          icon="time-outline"
+          tone="red"
+          title={t("deleteAccount.pendingTitle")}
+          body={
+            deadline
+              ? t("deleteAccount.pendingBody", {
+                  date: new Date(deadline).toLocaleDateString(undefined, {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  }),
+                })
+              : t("deleteAccount.pendingBodyNoDate")
+          }
+        />
+        {error ? <Banner tone="danger" title={error} /> : null}
       </ScreenContainer>
     );
   }
 
-  return (
-    <ScreenContainer>
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingTop: space.md, gap: space.md, paddingBottom: space.xl }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <SectionHeader label={t("deleteAccount.title")} />
-
-        <View style={styles.warningCard}>
-          <Icon name="alert-circle" size={20} color={c.dangerText} />
-          <Text style={styles.warningText}>
-            {t("deleteAccount.warningBody")}
-          </Text>
-        </View>
-
-        {stage === "intro" ? (
-          <>
-            <Card style={{ padding: space.md, gap: space.sm }}>
-              <Text style={styles.heading}>
-                {t("deleteAccount.confirmPasswordTitle")}
-              </Text>
-              <Text style={styles.paragraph}>
-                {t("deleteAccount.confirmPasswordBody")}
-              </Text>
-              <FormField
-                label={t("auth.password")}
-                secureTextEntry={!showPassword}
-                autoCapitalize="none"
-                autoCorrect={false}
-                textContentType="password"
-                autoComplete="current-password"
-                returnKeyType="done"
-                value={password}
-                onChangeText={(v) => {
-                  setPassword(v);
-                  if (formError) setFormError(undefined);
-                }}
-                error={formError}
-                required
-                trailing={
-                  <PasswordVisibilityToggle
-                    visible={showPassword}
-                    onToggle={() => setShowPassword((v) => !v)}
-                  />
-                }
-              />
-            </Card>
-
-            <Card style={{ padding: space.md, gap: space.sm }}>
-              <Text style={styles.heading}>
-                {t("deleteAccount.reasonTitle")}
-              </Text>
-              <View style={styles.reasonRow}>
-                {REASON_OPTIONS.map((opt) => {
-                  const active = reasonId === opt.id;
-
-                  return (
-                    <Pressable
-                      key={opt.id}
-                      style={[styles.reasonPill, active && styles.reasonPillActive]}
-                      onPress={() => setReasonId(active ? null : opt.id)}
-                    >
-                      <Text
-                        style={[
-                          styles.reasonPillText,
-                          active && styles.reasonPillTextActive,
-                        ]}
-                      >
-                        {t(opt.labelKey)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              {reasonId === "other" ? (
-                <FormField
-                  label={t("deleteAccount.otherReasonLabel")}
-                  value={otherReason}
-                  onChangeText={setOtherReason}
-                  multiline
-                />
-              ) : null}
-            </Card>
-
-            <Card style={{ padding: space.md, gap: space.sm }}>
-              <Text style={styles.heading}>
-                {t("deleteAccount.channelTitle")}
-              </Text>
-              <View style={styles.reasonRow}>
-                {(["email", "sms"] as const).map((ch) => {
-                  const active = channel === ch;
-
-                  return (
-                    <Pressable
-                      key={ch}
-                      style={[styles.reasonPill, active && styles.reasonPillActive]}
-                      onPress={() => setChannel(ch)}
-                    >
-                      <Text
-                        style={[
-                          styles.reasonPillText,
-                          active && styles.reasonPillTextActive,
-                        ]}
-                      >
-                        {ch === "email" ? t("deleteAccount.channelEmail") : t("deleteAccount.channelSms")}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </Card>
-
+  if (sent) {
+    return (
+      <>
+        <ScreenContainer
+          contentStyle={CONTENT}
+          footer={
             <Button
+              size="lg"
               variant="danger"
-              onPress={() => startMutation.mutate()}
-              loading={startMutation.isPending}
-              label={t("deleteAccount.sendCode")}
+              label={t("deleteAccount.confirmDelete")}
+              disabled={code.length < 6}
+              onPress={() => setConfirmOpen(true)}
             />
-          </>
-        ) : (
-          <>
-            <Card style={{ padding: space.md, gap: space.sm }}>
-              <Text style={styles.heading}>
-                {t("deleteAccount.enterCodeTitle")}
-              </Text>
-              {otp?.target ? (
-                <Text style={styles.stepHelper}>
-                  {t("deleteAccount.codeSentTo")}{" "}
-                  <Text style={styles.maskedTarget}>{otp.target}</Text>
-                </Text>
-              ) : null}
-              <FormField
-                label={t("deleteAccount.codeLabel")}
-                keyboardType="number-pad"
-                textContentType="oneTimeCode"
-                autoComplete="sms-otp"
-                maxLength={6}
-                value={code}
-                onChangeText={(v) => {
-                  setCode(v);
-                  if (formError) setFormError(undefined);
-                }}
-                error={formError}
-                required
-              />
-              <Button
-                variant="danger"
-                onPress={() => setConfirmOpen(true)}
-                disabled={!code.trim()}
-                label={t("deleteAccount.confirmDelete")}
-              />
-              <Button
-                variant="ghost"
-                onPress={() => setStage("intro")}
-                label={t("common.back")}
-              />
-            </Card>
-          </>
-        )}
-      </ScrollView>
-      <ConfirmSheet
-        visible={confirmOpen}
-        destructive
-        busy={confirmMutation.isPending}
-        title={t("deleteAccount.finalConfirmTitle", { defaultValue: "Delete your account?" })}
-        description={t("deleteAccount.finalConfirmBody", {
-          defaultValue:
-            "Your profile will be hidden and your sessions closed. You can restore it by contacting support within 15 days.",
-        })}
-        confirmLabel={t("deleteAccount.confirmDelete")}
-        cancelLabel={t("common.cancel", { defaultValue: "Keep my account" })}
-        onConfirm={() => confirmMutation.mutate()}
-        onCancel={() => setConfirmOpen(false)}
+          }
+        >
+          <LifecycleHero
+            icon={channel === "sms" ? "chatbubble-outline" : "mail-outline"}
+            tone="red"
+            title={t("accountLifecycle.codeTitle")}
+            body={t("accountLifecycle.codeSentTo", {
+              target: sent.target || (channel === "sms" ? phone : email),
+            })}
+          />
+          <CodeField
+            value={code}
+            onChange={(v) => {
+              setCode(v);
+              setError(undefined);
+            }}
+            error={error}
+          />
+          <CodeActions
+            onResend={() => send.mutate()}
+            resending={send.isPending}
+            onBack={() => {
+              setSent(null);
+              setError(undefined);
+            }}
+          />
+        </ScreenContainer>
+        <ConfirmSheet
+          visible={confirmOpen}
+          destructive
+          busy={confirm.isPending}
+          title={t("deleteAccount.finalConfirmTitle")}
+          description={t("deleteAccount.finalConfirmBody")}
+          confirmLabel={t("deleteAccount.confirmDelete")}
+          cancelLabel={t("deleteAccount.keepAccount")}
+          onConfirm={() => confirm.mutate()}
+          onCancel={() => setConfirmOpen(false)}
+        />
+      </>
+    );
+  }
+
+  return (
+    <ScreenContainer
+      contentStyle={CONTENT}
+      footer={
+        <Button
+          size="lg"
+          variant="danger"
+          label={t("accountLifecycle.sendCode")}
+          disabled={needsPassword && !password}
+          loading={send.isPending}
+          onPress={() => send.mutate()}
+        />
+      }
+    >
+      <LifecycleHero
+        icon="trash-outline"
+        tone="red"
+        title={t("deleteAccount.heroTitle")}
+        body={t("deleteAccount.heroBody")}
       />
+
+      <Card variant="outlined" padding={0}>
+        <ListRow
+          icon="moon-outline"
+          title={t("deleteAccount.pauseInsteadTitle")}
+          subtitle={t("deleteAccount.pauseInsteadBody")}
+          onPress={() => openShellSurface(navigation, { surfaceId: "hibernateAccount" })}
+        />
+      </Card>
+
+      <LifecycleSection title={t("deleteAccount.timelineTitle")}>
+        <Timeline
+          steps={[
+            { when: t("deleteAccount.stepNowTitle"), body: t("deleteAccount.stepNowBody") },
+            { when: t("deleteAccount.stepWindowTitle"), body: t("deleteAccount.stepWindowBody") },
+            { when: t("deleteAccount.stepAfterTitle"), body: t("deleteAccount.stepAfterBody") },
+          ]}
+        />
+      </LifecycleSection>
+
+      <LifecycleSection title={t("deleteAccount.beforeTitle")}>
+        <FactList
+          facts={[
+            { icon: "wallet-outline", title: t("deleteAccount.walletTitle"), body: t("deleteAccount.walletBody") },
+            { icon: "calendar-outline", title: t("deleteAccount.sessionsTitle"), body: t("deleteAccount.sessionsBody") },
+          ]}
+        />
+      </LifecycleSection>
+
+      <LifecycleSection title={t("deleteAccount.reasonTitle")}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          {REASON_OPTIONS.map((option) => (
+            <Chip
+              key={option.id}
+              label={t(option.labelKey)}
+              selected={reasonId === option.id}
+              onPress={() => setReasonId(reasonId === option.id ? null : option.id)}
+            />
+          ))}
+        </View>
+        {reasonId === "other" ? (
+          <FormField
+            label={t("deleteAccount.otherReasonLabel")}
+            value={otherReason}
+            onChangeText={setOtherReason}
+            multiline
+          />
+        ) : null}
+      </LifecycleSection>
+
+      <LifecycleSection title={t("accountLifecycle.channelTitle")}>
+        <ChannelPicker value={channel} onChange={setChannel} email={email} phone={phone} />
+      </LifecycleSection>
+
+      {needsPassword ? (
+        <LifecycleSection title={t("deleteAccount.confirmPasswordTitle")}>
+          <FormField
+            label={t("auth.password")}
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            textContentType="password"
+            autoComplete="current-password"
+            returnKeyType="done"
+            value={password}
+            onChangeText={(v) => {
+              setPassword(v);
+              setError(undefined);
+            }}
+            error={error}
+            hint={t("deleteAccount.confirmPasswordBody")}
+            trailing={
+              <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />
+            }
+          />
+        </LifecycleSection>
+      ) : error ? (
+        <Banner tone="danger" title={error} />
+      ) : null}
     </ScreenContainer>
   );
 }

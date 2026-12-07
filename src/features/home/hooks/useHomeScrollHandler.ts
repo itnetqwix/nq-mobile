@@ -8,7 +8,11 @@ export function useHomeScrollHandler() {
 
   const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      tabBar?.reportScroll(e.nativeEvent.contentOffset.y);
+      const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+      // At the very end, the bounce (and the list resizing as the bar leaves)
+      // looks like scrolling up and would pop the bar straight back.
+      if (contentOffset.y >= contentSize.height - layoutMeasurement.height - 2) return;
+      tabBar?.reportScroll(contentOffset.y);
     },
     [tabBar]
   );

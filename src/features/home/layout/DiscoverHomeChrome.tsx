@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { Pressable, StyleSheet, Text, View, Platform } from "react-native";
+import Animated, { interpolateColor, useAnimatedStyle } from "react-native-reanimated";
 import { Skeleton } from "../../../components/ui";
 import { AccountType, type AccountTypeValue } from "../../../constants/accountType";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -9,6 +10,7 @@ import { useCompactA11yGuard } from "../../../lib/layout";
 import { radii, space, useScaledTypography, useThemeColors, useThemedStyles } from "../../../theme";
 import { fetchMyTrainerStats } from "../../home/api/homeApi";
 import { HomeUserAvatar } from "../../dashboard/components/home/HomeUserAvatar";
+import { PresenceWave, usePresenceProgress } from "../../dashboard/components/trainer/PresenceWave";
 import { TrainerOnlineToggle } from "../../dashboard/components/TrainerOnlineToggle";
 import {
   HomeCategoryChipsRow,
@@ -49,7 +51,7 @@ type Props = {
   voiceState?: VoiceInputState;
   onVoicePress?: () => void;
   showAsOnline?: boolean;
-  onAvailabilityToggle?: (next: boolean) => Promise<void>;
+  onAvailabilityToggle?: (next: boolean) => Promise<boolean | void>;
   /** When true, blocks turning online (offline still allowed). */
   availabilityToggleDisabled?: boolean;
 };
@@ -103,7 +105,7 @@ function TrainerProfileMeta({
   user?: Record<string, unknown> | null;
   onPressReviews?: () => void;
   showAsOnline?: boolean;
-  onAvailabilityToggle?: (next: boolean) => Promise<void>;
+  onAvailabilityToggle?: (next: boolean) => Promise<boolean | void>;
   availabilityToggleDisabled?: boolean;
   onPressHourlyRate?: () => void;
 }) {
@@ -283,7 +285,7 @@ function useMetaStyles() {
         maxWidth: "100%",
       },
       ratingPill: {
-        backgroundColor: palette.surfaceMuted,
+        backgroundColor: palette.surfaceElevated,
         borderColor: palette.borderSubtle,
         flexShrink: 1,
       },
@@ -330,6 +332,15 @@ function useChromeStyles() {
         borderBottomWidth: 1,
         borderBottomColor: palette.borderSubtle,
         overflow: "hidden",
+      },
+      // Trainer: no box or edge line, just the shade melting into the page below.
+      profileCardShaded: {
+        backgroundColor: palette.background,
+        borderBottomWidth: 0,
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+        paddingBottom: space.lg,
+        marginBottom: 0,
       },
       topRow: {
         flexDirection: "row",
@@ -433,19 +444,20 @@ export function DiscoverHomeChrome({
 
   const displayName = profileName?.trim() || t("dashboardHome.userDefault", { defaultValue: "Member" });
 
+  // Trainers: the ring turns green with the box's water (see PresenceWave).
+  const presence = usePresenceProgress(isTrainer && !!showAsOnline);
+  const ringTint = useAnimatedStyle(() =>
+    isTrainer
+      ? { borderColor: interpolateColor(presence.value, [0, 1], [c.iconMuted, c.success]) }
+      : {},
+    [isTrainer, c]
+  );
+
   const avatarNode = (
     <View style={styles.avatarWrap}>
-      <View
-        style={[
-          styles.avatarRing,
-          isTrainer && {
-            borderWidth: showAsOnline ? 3 : 2,
-            borderColor: showAsOnline ? c.success : c.danger,
-          },
-        ]}
-      >
+      <Animated.View style={[styles.avatarRing, isTrainer && { borderWidth: 3 }, ringTint]}>
         <HomeUserAvatar uri={profilePicture} name={displayName} size={PROFILE_AVATAR_SIZE} />
-      </View>
+      </Animated.View>
     </View>
   );
 
@@ -471,7 +483,8 @@ export function DiscoverHomeChrome({
         },
       ]}
     >
-      <View style={styles.profileCard}>
+      <View style={[styles.profileCard, isTrainer && styles.profileCardShaded]}>
+        {isTrainer ? <PresenceWave online={!!showAsOnline} /> : null}
         <View style={styles.topRow}>
           {avatar}
           <View style={styles.profileCol}>

@@ -225,10 +225,7 @@ export function DangerSection({
         density="compact"
         icon="moon-outline"
         title={t("settings.hibernateAccount", { defaultValue: "Pause my account" })}
-        subtitle={t("settings.hibernateSubtitle", {
-          defaultValue:
-            "Hide your profile, pause messages and bookings. Come back anytime with a one-time code.",
-        })}
+        subtitle={t("settings.hibernateSubtitle")}
         onPress={onHibernate}
       />
       <ListRow

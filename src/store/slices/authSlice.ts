@@ -18,6 +18,7 @@ import {
   getSessionId,
   saveSession,
 } from "../../features/auth/session/tokenStorage";
+import { loadProfileCache } from "../../features/auth/session/profileCache";
 import { getKeepOtherDevicesSignedIn } from "../../features/auth/session/keepOtherDevices";
 import {
   isDefinitiveAuthFailure,
@@ -47,92 +48,112 @@ const initialState: AuthState = {
   accountType: null,
 };
 
+/** How long a cold start waits for the server before opening the app on the cached profile. */
+export const HYDRATE_WAIT_BUDGET_MS = 1000;
+
+type SessionCheck =
+  | { kind: "ok"; user: AuthUser; accountType: string | null }
+  /** Server could not be reached — tokens are kept. */
+  | { kind: "offline"; accountType: string | null }
+  | { kind: "invalid" }
+  | { kind: "superseded" };
+
+async function loadVerifiedProfile(isSuperseded: () => boolean): Promise<SessionCheck> {
+  const [me, at] = await Promise.all([
+    getCurrentUser({ skipAuthSignOut: true }),
+    getAccountType(),
+  ]);
+  if (isSuperseded()) return { kind: "superseded" };
+  void applyLanguageFromUser(me);
+  const sid = await getSessionId();
+  if (!sid) await ensureAuthSessionRegistered().catch(() => undefined);
+  return { kind: "ok", user: me, accountType: at ?? resolveAccountType(me) };
+}
+
+/** Confirms the stored session with the server. Wipes tokens only when auth is definitively invalid. */
+async function checkSession(
+  tokenAtStart: string,
+  isSuperseded: () => boolean
+): Promise<SessionCheck> {
+  try {
+    return await loadVerifiedProfile(isSuperseded);
+  } catch (firstError) {
+    if (isSuperseded()) return { kind: "superseded" };
+    const refreshResult = await refreshAccessTokenResult();
+    if (refreshResult === "ok") {
+      try {
+        return await loadVerifiedProfile(isSuperseded);
+      } catch (afterRefreshError) {
+        if (isDefinitiveAuthFailure(afterRefreshError)) {
+          const tokenNow = await getAccessToken();
+          if (tokenNow) await clearSession();
+          return { kind: "invalid" };
+        }
+        // Network blip after a successful refresh — keep the session.
+        return { kind: "offline", accountType: await getAccountType() };
+      }
+    }
+
+    // Only wipe tokens when auth is definitively invalid (web parity).
+    if (refreshResult === "unauthorized" || isDefinitiveAuthFailure(firstError)) {
+      const tokenNow = await getAccessToken();
+      if (tokenNow && tokenNow === tokenAtStart) {
+        await clearSession();
+      }
+      return { kind: "invalid" };
+    }
+
+    // Transport / transient failure — keep SecureStore tokens.
+    return { kind: "offline", accountType: await getAccountType() };
+  }
+}
+
 export const hydrateAuth = createAsyncThunk(
   "auth/hydrate",
-  async (_, { rejectWithValue }) => {
-    const hydrateEpoch = getAuthEpoch();
+  async (_, { dispatch, rejectWithValue }) => {
+    let expectedEpoch = getAuthEpoch();
     const tokenAtStart = await getAccessToken();
     if (!tokenAtStart) {
       return { user: null, accountType: null, signedIn: false as const };
     }
-    try {
-      const [me, at] = await Promise.all([
-        getCurrentUser({ skipAuthSignOut: true }),
-        getAccountType(),
-      ]);
-      if (hydrateEpoch !== getAuthEpoch()) {
-        return rejectWithValue("superseded");
-      }
-      void applyLanguageFromUser(me);
-      const sid = await getSessionId();
-      if (!sid) await ensureAuthSessionRegistered().catch(() => undefined);
-      markAuthSessionEstablished();
-      return {
-        user: me,
-        accountType: at ?? resolveAccountType(me),
-        signedIn: true as const,
-      };
-    } catch (firstError) {
-      if (hydrateEpoch !== getAuthEpoch()) {
-        return rejectWithValue("superseded");
-      }
-      const refreshResult = await refreshAccessTokenResult();
-      if (refreshResult === "ok") {
-        try {
-          const [me, at] = await Promise.all([
-            getCurrentUser({ skipAuthSignOut: true }),
-            getAccountType(),
-          ]);
-          if (hydrateEpoch !== getAuthEpoch()) {
-            return rejectWithValue("superseded");
-          }
-          void applyLanguageFromUser(me);
-          const sid = await getSessionId();
-          if (!sid) await ensureAuthSessionRegistered().catch(() => undefined);
-          markAuthSessionEstablished();
-          return {
-            user: me,
-            accountType: at ?? resolveAccountType(me),
-            signedIn: true as const,
-          };
-        } catch (afterRefreshError) {
-          if (isDefinitiveAuthFailure(afterRefreshError)) {
-            const tokenNow = await getAccessToken();
-            if (tokenNow) await clearSession();
-            return rejectWithValue("hydrate_failed");
-          }
-          // Network blip after a successful refresh — keep the session.
-          const at = await getAccountType();
-          markAuthSessionEstablished();
-          return {
-            user: null,
-            accountType: at,
-            signedIn: true as const,
-          };
-        }
-      }
 
-      // Only wipe tokens when auth is definitively invalid (web parity).
-      if (
-        refreshResult === "unauthorized" ||
-        isDefinitiveAuthFailure(firstError)
-      ) {
-        const tokenNow = await getAccessToken();
-        if (tokenNow && tokenNow === tokenAtStart) {
-          await clearSession();
-        }
-        return rejectWithValue("hydrate_failed");
-      }
+    const cached = await loadProfileCache();
+    const check = checkSession(tokenAtStart, () => expectedEpoch !== getAuthEpoch());
 
-      // Transport / transient failure — keep SecureStore tokens.
-      const at = await getAccountType();
+    let waitTimer: ReturnType<typeof setTimeout> | undefined;
+    const result = cached
+      ? await Promise.race([
+          check,
+          new Promise<null>((resolve) => {
+            waitTimer = setTimeout(() => resolve(null), HYDRATE_WAIT_BUDGET_MS);
+          }),
+        ])
+      : await check;
+    if (waitTimer) clearTimeout(waitTimer);
+
+    // Slow server: open on the cached profile now and apply the answer when it arrives.
+    if (result === null) {
       markAuthSessionEstablished();
-      return {
-        user: null,
-        accountType: at,
-        signedIn: true as const,
-      };
+      expectedEpoch = getAuthEpoch();
+      void check.then((late) => {
+        if (expectedEpoch !== getAuthEpoch() && late.kind !== "invalid") return;
+        if (late.kind === "invalid") void dispatch(clearSessionLocalThunk());
+        else if (late.kind === "ok") {
+          dispatch(sessionVerified({ user: late.user, accountType: late.accountType }));
+        }
+      });
+      return { user: cached!.user, accountType: cached!.accountType, signedIn: true as const };
     }
+
+    if (result.kind === "superseded") return rejectWithValue("superseded");
+    if (result.kind === "invalid") return rejectWithValue("hydrate_failed");
+
+    markAuthSessionEstablished();
+    return {
+      user: result.kind === "ok" ? result.user : (cached?.user ?? null),
+      accountType: result.accountType,
+      signedIn: true as const,
+    };
   }
 );
 
@@ -277,6 +298,12 @@ const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
+    /** Server answer that arrived after the app had already opened on the cached profile. */
+    sessionVerified(state, action: PayloadAction<{ user: AuthUser; accountType: string | null }>) {
+      if (state.status !== "signedIn") return;
+      state.user = action.payload.user;
+      if (action.payload.accountType) state.accountType = action.payload.accountType;
+    },
     patchUser(state, action: PayloadAction<Record<string, unknown>>) {
       state.user = state.user
         ? { ...state.user, ...action.payload }
@@ -339,5 +366,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { patchUser } = authSlice.actions;
+export const { patchUser, sessionVerified } = authSlice.actions;
 export default authSlice.reducer;

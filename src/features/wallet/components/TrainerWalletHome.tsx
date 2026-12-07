@@ -1,4 +1,5 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { TourTarget } from "../../onboarding/tour";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -66,7 +67,9 @@ export function TrainerWalletHome({ navigation }: Props) {
         <Text style={[styles.sectionTitle, { marginTop: 0 }]}>
           {t("wallet.earningsSection", { defaultValue: "Earnings" })}
         </Text>
-        <TrainerEarningsPanel />
+        <TourTarget id="wallet.balance">
+          <TrainerEarningsPanel />
+        </TourTarget>
 
         <StaggerIn index={3}>
           <Text style={styles.sectionTitle}>

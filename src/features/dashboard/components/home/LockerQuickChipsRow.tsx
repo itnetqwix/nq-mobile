@@ -49,7 +49,6 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
     icon: IconName;
     label: string;
     a11y: string;
-    primary?: boolean;
     onPress: () => void;
   }> = [
     {
@@ -58,7 +57,6 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
       icon: "cloud-upload-outline",
       label: t("locker.chips.upload", { defaultValue: "Upload" }),
       a11y: t("locker.chips.uploadA11y", { defaultValue: "Open video upload" }),
-      primary: true,
       onPress: () => onOpenSurface("clips", { triggerUpload: true }),
     },
     {
@@ -114,7 +112,6 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
             <Pressable
               style={({ pressed }) => [
                 styles.cell,
-                a.primary && styles.cellPrimary,
                 pressed && styles.cellPressed,
               ]}
               onPress={a.onPress}
@@ -125,13 +122,10 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
               <Icon
                 name={a.icon}
                 size={20}
-                color={a.primary ? c.brandNavy : c.textSecondary}
+                color={c.textSecondary}
               />
               <Text
-                style={[
-                  styles.cellText,
-                  a.primary ? styles.cellTextPrimary : styles.cellTextMuted,
-                ]}
+                style={styles.cellText}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
@@ -173,14 +167,8 @@ function useStyles() {
         borderColor: palette.border,
         backgroundColor: palette.surfaceElevated,
       },
-      cellPrimary: {
-        borderColor: palette.brandNavy,
-        backgroundColor: palette.brandSubtle,
-      },
       cellPressed: { opacity: 0.7 },
-      cellText: { ...typography.label, maxWidth: "100%" },
-      cellTextPrimary: { color: palette.brandNavy, fontWeight: "700" },
-      cellTextMuted: { color: palette.textSecondary, fontWeight: "600" },
+      cellText: { ...typography.label, maxWidth: "100%", color: palette.textSecondary, fontWeight: "600" },
     }),
   );
 }

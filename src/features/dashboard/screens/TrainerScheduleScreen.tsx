@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { TourTarget } from "../../onboarding/tour";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -439,32 +440,34 @@ export function TrainerScheduleScreen() {
         </Text> */}
 
         <FadeInView>
-        <View style={styles.hero}>
-          <View style={styles.heroHead}>
-            <View style={styles.heroIcon}>
-              <Icon name="calendar-outline" size={22} color={c.brandTextOn} />
+        <TourTarget id="availability.editor">
+          <View style={styles.hero}>
+            <View style={styles.heroHead}>
+              <View style={styles.heroIcon}>
+                <Icon name="calendar-outline" size={22} color={c.brandTextOn} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroTitle}>{t("trainerAvailability.weeklyTitle", { defaultValue: "Weekly availability" })}</Text>
+                <Text style={styles.heroSub}>
+                  {t("trainerAvailability.weeklyLead", {
+                    defaultValue: "Paint or list your hours for each day. Enthusiasts book inside these windows for the next {{days}} days.",
+                    days: SCHEDULE_BOOKING_HORIZON_DAYS,
+                  })}
+                </Text>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.heroTitle}>{t("trainerAvailability.weeklyTitle", { defaultValue: "Weekly availability" })}</Text>
-              <Text style={styles.heroSub}>
-                {t("trainerAvailability.weeklyLead", {
-                  defaultValue: "Paint or list your hours for each day. Enthusiasts book inside these windows for the next {{days}} days.",
-                  days: SCHEDULE_BOOKING_HORIZON_DAYS,
-                })}
-              </Text>
+            <View style={styles.heroStats}>
+              <View style={styles.heroStat}>
+                <Text style={styles.heroStatValue}>{formatHours(weeklyMinutes)}</Text>
+                <Text style={styles.heroStatLabel}>{t("trainerAvailability.statHours", { defaultValue: "per week" })}</Text>
+              </View>
+              <View style={[styles.heroStat, styles.heroStatDivider]}>
+                <Text style={styles.heroStatValue}>{activeDays}/7</Text>
+                <Text style={styles.heroStatLabel}>{t("trainerAvailability.statDays", { defaultValue: "days open" })}</Text>
+              </View>
             </View>
           </View>
-          <View style={styles.heroStats}>
-            <View style={styles.heroStat}>
-              <Text style={styles.heroStatValue}>{formatHours(weeklyMinutes)}</Text>
-              <Text style={styles.heroStatLabel}>{t("trainerAvailability.statHours", { defaultValue: "per week" })}</Text>
-            </View>
-            <View style={[styles.heroStat, styles.heroStatDivider]}>
-              <Text style={styles.heroStatValue}>{activeDays}/7</Text>
-              <Text style={styles.heroStatLabel}>{t("trainerAvailability.statDays", { defaultValue: "days open" })}</Text>
-            </View>
-          </View>
-        </View>
+        </TourTarget>
 
         <View style={styles.tzCard}>
           <View style={styles.tzTitleRow}>

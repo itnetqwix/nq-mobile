@@ -13,17 +13,26 @@
       "leap": {
         "title": "Da el salto",
         "body": "Mejora tu juego con coaching 1:1 en vivo — la misma ventaja que usan los pros, para cada atleta.",
-        "badge": "Coaching en vivo"
+        "badge": "Coaching en vivo",
+        "chip1": "Clases al instante",
+        "chip2": "Clases programadas",
+        "chip3": "Comentarios en video"
       },
       "coaches": {
         "title": "Encuentra tu entrenador",
         "body": "Explora expertos verificados por deporte, nivel y horario. Guarda favoritos y reserva cuando quieras.",
-        "badge": "Expertos verificados"
+        "badge": "Expertos verificados",
+        "chip1": "Busca por deporte",
+        "chip2": "Valoraciones",
+        "chip3": "Favoritos"
       },
       "live": {
         "title": "Entrena en vivo, donde sea",
         "body": "Sesiones por video, videos y planes de juego en un solo locker — desde la cancha o desde casa.",
-        "badge": "Todo en uno"
+        "badge": "Todo en uno",
+        "chip1": "Planes de juego",
+        "chip2": "Videoteca",
+        "chip3": "Cartera segura"
       }
     }
   },
@@ -52,7 +61,9 @@
     "error": "Error",
     "ok": "OK",
     "openMenu": "Abrir menú",
-    "action": "Acción"
+    "action": "Acción",
+    "delete": "Eliminar",
+    "continue": "Continuar"
   },
   "nav": {
     "dashboard": "Panel",
@@ -884,7 +895,10 @@
     "requiredBody": "Please fill in both subject and description.",
     "sentTitle": "Sent!",
     "sentBody": "Your message has been sent. We'll get back to you soon.",
-    "sendFailed": "Failed to send message. Please try again."
+    "sendFailed": "Failed to send message. Please try again.",
+    "errRequired": "Campo obligatorio",
+    "errEmail": "Introduce un correo válido",
+    "errDescription": "Descríbelo con al menos 10 caracteres"
   },
   "about": {
     "tagline": "The Platform for Expert Coaching",
@@ -953,7 +967,15 @@
     "enhanceWithAi": "Enhance with AI",
     "apply": "Apply",
     "saveChanges": "Save changes",
-    "userDefault": "User"
+    "userDefault": "User",
+    "emailLabel": "Correo",
+    "dobLabel": "Fecha de nacimiento",
+    "emailLockedHint": "Tu correo verificado. Contacta con soporte para cambiarlo.",
+    "errPhone": "Introduce un teléfono válido",
+    "errLink": "Introduce un enlace o usuario válido",
+    "hourlyRateRange": "Entre ${{min}} y ${{max}} por hora",
+    "teachingStylePlaceholder": "¿Cómo sueles entrenar?",
+    "curriculumPlaceholder": "¿Qué sueles tratar en las clases?"
   },
   "invites": {
     "title": "Invite friends",
@@ -1687,6 +1709,226 @@
     "clipTooLarge": {
       "upgradeBody": "{{plan}} permite videos de hasta {{next}}.",
       "cta": "Ver opciones"
+    }
+  },
+  "onboarding": {
+    "tour": {
+      "steps": {
+        "welcome": {
+          "title": "Te damos la bienvenida a NetQwix",
+          "body": "Recorramos la app juntos. Abriremos cada página y te mostraremos para qué sirve."
+        },
+        "approved": {
+          "title": "¡Estás aprobado!",
+          "body": "Tu perfil ya está activo. Así consigues reservas y cobras."
+        },
+        "review": {
+          "title": "Tu perfil está en revisión",
+          "body": "Mientras nuestro equipo lo revisa, esto es lo que puedes preparar."
+        },
+        "done": {
+          "title": "Todo listo",
+          "body": "Fin del recorrido. Puedes repetirlo cuando quieras desde la pestaña Cuenta."
+        },
+        "reviewDone": {
+          "title": "Eso es todo por ahora",
+          "body": "Te avisaremos cuando te aprobemos. Entonces se desbloquean Sesiones, Chats y la cartera."
+        },
+        "upload": {
+          "title": "Sube tus videos",
+          "body": "Tu Locker es la base de tus clips.",
+          "b1": "Añade videos de tu técnica o partido",
+          "b2": "Tenlos listos para tu próxima clase"
+        },
+        "gamePlans": {
+          "title": "Planes de juego",
+          "body": "Aquí están los informes de tus clases.",
+          "b1": "Notas y capturas de tus clases",
+          "b2": "Repásalos antes de practicar"
+        },
+        "book": {
+          "title": "Reserva un Experto",
+          "body": "Encuentra al entrenador ideal para tu deporte.",
+          "b1": "Explora Expertos y sus perfiles",
+          "b2": "Reserva al instante o elige hora"
+        },
+        "sessions": {
+          "title": "Tus sesiones",
+          "body": "Todas tus clases reservadas en un solo lugar.",
+          "b1": "Consulta clases próximas y pasadas",
+          "b2": "Únete desde aquí cuando sea la hora"
+        },
+        "wallet": {
+          "title": "Tu cartera",
+          "body": "Paga las clases con tu cartera NetQwix.",
+          "b1": "Añade fondos y gestiona tarjetas",
+          "b2": "Revisa movimientos y crea un PIN"
+        },
+        "requests": {
+          "title": "Solicitudes y próximas clases",
+          "body": "Inicio es tu panel diario.",
+          "b1": "Ve las nuevas solicitudes",
+          "b2": "Consulta lo que viene"
+        },
+        "availability": {
+          "title": "Define tu disponibilidad",
+          "body": "Indica cuándo pueden reservarte.",
+          "b1": "Marca tus horas libres cada día",
+          "b2": "Comprueba tu zona horaria"
+        },
+        "expertSessions": {
+          "title": "Tus sesiones",
+          "body": "Gestiona todas las clases que impartes.",
+          "b1": "Consulta clases próximas y pasadas",
+          "b2": "Cambia a Disponibilidad arriba"
+        },
+        "earnings": {
+          "title": "Ganancias y pagos",
+          "body": "Controla lo que ganas y adónde va.",
+          "b1": "Conecta un banco o tarjeta de débito",
+          "b2": "Mira tendencias e historial"
+        },
+        "community": {
+          "title": "Comunidad",
+          "body": "Conoce a otros miembros de NetQwix.",
+          "b1": "Busca por nombre o habilidad",
+          "b2": "Conecta y envía un mensaje"
+        },
+        "chats": {
+          "title": "Chats",
+          "body": "Sigue la conversación entre clases.",
+          "b1": "Escribe y comparte videos",
+          "b2": "Encuentra mensajes archivados y programados"
+        },
+        "account": {
+          "title": "Tu cuenta",
+          "body": "Tu perfil y ajustes.",
+          "b1": "Edita tu perfil y seguridad",
+          "b2": "Abre la cartera y repite este recorrido"
+        }
+      },
+      "done": "Entendido"
+    },
+    "welcome": {
+      "role": {
+        "enthusiast": "Entusiasta",
+        "expert": "Experto"
+      },
+      "start": "Enséñame la app",
+      "later": "Explorar por mi cuenta",
+      "trainee": {
+        "title": "Te damos la bienvenida",
+        "titleNamed": "Hola, {{name}}",
+        "subtitle": "Entrenamiento personal con Expertos, juegues donde juegues.",
+        "r1": {
+          "title": "Encuentra tu Experto",
+          "body": "Busca por deporte y reserva cuando te convenga."
+        },
+        "r2": {
+          "title": "Entrena en vivo",
+          "body": "Clases por video con comentarios para repasar."
+        },
+        "r3": {
+          "title": "Una sola cartera",
+          "body": "Añade fondos y paga tus clases con un toque."
+        }
+      },
+      "trainer_approved": {
+        "title": "Te damos la bienvenida",
+        "titleNamed": "Hola, {{name}}",
+        "subtitle": "Estás aprobado. Vamos a conseguirte reservas.",
+        "r1": {
+          "title": "Abre tu calendario",
+          "body": "Define las horas en que pueden reservarte."
+        },
+        "r2": {
+          "title": "Enseña en vivo",
+          "body": "Da clases por video y comparte planes de juego."
+        },
+        "r3": {
+          "title": "Cobra",
+          "body": "Conecta un método de pago y sigue tus ganancias."
+        }
+      },
+      "trainer_intro": {
+        "title": "Solicitud recibida",
+        "titleNamed": "Gracias, {{name}}",
+        "subtitle": "Nuestro equipo está revisando tu perfil de Experto.",
+        "r1": {
+          "title": "Solicitud enviada",
+          "body": "Ya tenemos tus datos."
+        },
+        "r2": {
+          "title": "En revisión",
+          "body": "Revisamos tu perfil y te avisaremos."
+        },
+        "r3": {
+          "title": "En marcha",
+          "body": "Al aprobarte, recibe reservas y gana dinero."
+        }
+      }
+    },
+    "skip": "Omitir",
+    "next": "Siguiente",
+    "counter": "{{current}} de {{total}}"
+  },
+  "trainerProfile": {
+    "certificatesTitle": "Certificados",
+    "certificatesHint": "Añade certificaciones o licencias que los entusiastas deban conocer.",
+    "certTitle": "Nombre del certificado",
+    "certIssuer": "Entidad emisora",
+    "certIssued": "Emitido",
+    "certExpires": "Caduca",
+    "addCertificate": "Añadir certificado",
+    "workTitle": "Experiencia laboral",
+    "workHint": "Comparte tu experiencia como entrenador, docente o deportista.",
+    "workRoleTitle": "Puesto",
+    "workCompany": "Organización",
+    "workLocation": "Ubicación",
+    "workStart": "Fecha de inicio",
+    "workEnd": "Fecha de fin",
+    "workCurrent": "Trabajo aquí actualmente",
+    "workDescription": "Descripción",
+    "addWork": "Añadir experiencia",
+    "degreesTitle": "Formación",
+    "degreesHint": "Añade títulos o programas de formación.",
+    "degreeName": "Título",
+    "fieldOfStudy": "Área de estudio",
+    "institution": "Centro de estudios",
+    "degreeLocation": "Ubicación",
+    "graduationYear": "Año de graduación",
+    "addDegree": "Añadir título",
+    "skipForNow": "Omitir por ahora",
+    "present": "Actualidad",
+    "setupTitle": "Completa tu perfil de experto",
+    "intro": "Los entusiastas lo ven antes de reservar. Cada entrada se guarda al añadirla.",
+    "progress": "{{done}} de {{total}} secciones añadidas",
+    "edit": "Editar",
+    "saveFailed": "No se pudo guardar",
+    "deleteTitle": "¿Eliminar esta entrada?",
+    "deleteBody": "Se quitará de tu perfil público.",
+    "discardTitle": "¿Descartar los cambios?",
+    "keepEditing": "Seguir editando",
+    "discard": "Descartar",
+    "errRequired": "Campo obligatorio",
+    "errMonth": "Usa año y mes, como 2024-03",
+    "errYear": "Introduce un año de 4 dígitos",
+    "errFuture": "La fecha no puede ser futura",
+    "errOrder": "Es anterior a la fecha de inicio"
+  },
+  "expertProfile": {
+    "teachingStyle": "Estilo de enseñanza",
+    "curriculum": "Programa"
+  },
+  "trainerPromo": {
+    "fields": {
+      "description": "Descripción (opcional)",
+      "min_order_amount": "Pedido mínimo ($)",
+      "max_discount_amount": "Descuento máximo ($)"
+    },
+    "errors": {
+      "percentMax": "El porcentaje no puede superar 100",
+      "dateFormat": "Introduce una fecha real AAAA-MM-DD"
     }
   }
 }

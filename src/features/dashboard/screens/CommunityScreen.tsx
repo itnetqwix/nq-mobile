@@ -1,4 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
+import { TourTarget } from "../../onboarding/tour";
+import { showResult } from "../../../lib/ui/resultPopup";
 import { FlashList } from "@shopify/flash-list";
 import { useDebouncedValue, SEARCH_API_DEBOUNCE_MS } from "../../../lib/timing";
 import {
@@ -519,7 +521,7 @@ export function CommunityScreen() {
           const ok = await runOptimistic(userId, "friends", async () => {
             if (requestId) await postAcceptFriendRequest(requestId);
           });
-          if (ok) notify.success(t("community.acceptedBody", { defaultValue: "You are now friends." }));
+          if (ok) showResult("success", t("decisions.friendAccepted"));
         }
       } finally {
         setActionBusy(false);
@@ -749,16 +751,18 @@ export function CommunityScreen() {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.searchWrap, gutter]}>
-        <SearchBar
-          value={search}
-          onChangeText={setSearch}
-          placeholder={t("community.searchPlaceholder", {
-            defaultValue: "Search by name or skill",
-          })}
-          clearLabel={t("common.clear", { defaultValue: "Clear search" })}
-        />
-      </View>
+      <TourTarget id="community.search">
+        <View style={[styles.searchWrap, gutter]}>
+          <SearchBar
+            value={search}
+            onChangeText={setSearch}
+            placeholder={t("community.searchPlaceholder", {
+              defaultValue: "Search by name or skill",
+            })}
+            clearLabel={t("common.clear", { defaultValue: "Clear search" })}
+          />
+        </View>
+      </TourTarget>
 
       <MorphRefreshScrollSurface
         style={{ flex: 1 }}

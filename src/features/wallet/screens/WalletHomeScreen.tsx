@@ -1,4 +1,5 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { TourTarget } from "../../onboarding/tour";
 import React from "react";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -100,44 +101,46 @@ function TraineeWalletHome({ navigation }: Props) {
           />
         }
       >
-      <WalletBalanceCard
-        label={t("wallet.availableBalance")}
-        amount={available}
-        formatAmount={(value) => fmt(value, { currency: balance?.currency })}
-        pinSet={Boolean(balance?.pinSet)}
-        loading={isLoading && !balance}
-        error={isError && !balance}
-        onRetry={() => void refetch()}
-        footnote={
-          balanceParts.showPendingTopUp
-            ? t("wallet.pendingTopUp", {
-                amount: fmt(balanceParts.pendingTopUp, { currency: balance?.currency }),
-              })
-            : undefined
-        }
-        actions={[
-          {
-            key: "add",
-            label: t("wallet.addFunds"),
-            icon: "add-circle",
-            primary: true,
-            testID: "wallet-add-funds",
-            onPress: () => navigation.navigate("WalletTopUp", undefined),
-          },
-          {
-            key: "activity",
-            label: t("wallet.activity"),
-            icon: "time-outline",
-            onPress: () => navigation.navigate("WalletActivity"),
-          },
-          {
-            key: "cards",
-            label: t("wallet.cards.title"),
-            icon: "card-outline",
-            onPress: () => navigation.navigate("WalletPaymentMethods"),
-          },
-        ]}
-      />
+      <TourTarget id="wallet.balance">
+        <WalletBalanceCard
+          label={t("wallet.availableBalance")}
+          amount={available}
+          formatAmount={(value) => fmt(value, { currency: balance?.currency })}
+          pinSet={Boolean(balance?.pinSet)}
+          loading={isLoading && !balance}
+          error={isError && !balance}
+          onRetry={() => void refetch()}
+          footnote={
+            balanceParts.showPendingTopUp
+              ? t("wallet.pendingTopUp", {
+                  amount: fmt(balanceParts.pendingTopUp, { currency: balance?.currency }),
+                })
+              : undefined
+          }
+          actions={[
+            {
+              key: "add",
+              label: t("wallet.addFunds"),
+              icon: "add-circle",
+              primary: true,
+              testID: "wallet-add-funds",
+              onPress: () => navigation.navigate("WalletTopUp", undefined),
+            },
+            {
+              key: "activity",
+              label: t("wallet.activity"),
+              icon: "time-outline",
+              onPress: () => navigation.navigate("WalletActivity"),
+            },
+            {
+              key: "cards",
+              label: t("wallet.cards.title"),
+              icon: "card-outline",
+              onPress: () => navigation.navigate("WalletPaymentMethods"),
+            },
+          ]}
+        />
+      </TourTarget>
 
       {!balance?.pinSet ? (
         <WalletPinSetupBanner

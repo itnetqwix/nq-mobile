@@ -7,18 +7,23 @@ import { isGoogleConfiguredForPlatform } from "../api/socialAuth";
 import { peekLastAuthMethod } from "../lib/lastAuthMethod";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 import { AppleSignInButton } from "./AppleSignInButton";
+import { socialButtonStyle } from "./socialButtonStyle";
 import type { AuthScreenProps } from "../../../navigation/types";
 
 type Props = {
   navigation: AuthScreenProps<"Login">["navigation"];
   onTokens: (tokens: { access_token: string; account_type: string }) => Promise<void>;
   mode?: "login" | "signup";
+  /** Extra sign-in options listed under the providers, in the same stack. */
+  children?: React.ReactNode;
 };
+
+export { socialButtonStyle };
 
 /**
  * Social sign-in row — Google (all platforms) + Apple (iOS only).
  */
-export function SocialAuthButtons({ navigation, onTokens, mode = "login" }: Props) {
+export function SocialAuthButtons({ navigation, onTokens, mode = "login", children }: Props) {
   const { t } = useAppTranslation();
   const styles = useSocialAuthStyles();
   const [busy, setBusy] = useState(false);
@@ -32,7 +37,7 @@ export function SocialAuthButtons({ navigation, onTokens, mode = "login" }: Prop
   const hasGoogle = isGoogleConfiguredForPlatform();
   const hasApple = Platform.OS === "ios" && appleAvailable;
 
-  if (!hasGoogle && !hasApple) {
+  if (!hasGoogle && !hasApple && !children) {
     return null;
   }
 
@@ -72,15 +77,16 @@ export function SocialAuthButtons({ navigation, onTokens, mode = "login" }: Prop
             {lastMethod === "apple" ? <LastUsedBadge label={t("auth.lastUsed")} /> : null}
           </View>
         ) : null}
+        {children}
       </View>
     </View>
   );
 }
 
-function LastUsedBadge({ label }: { label: string }) {
+export function LastUsedBadge({ label }: { label: string }) {
   const styles = useSocialAuthStyles();
   return (
-    <View style={styles.lastUsedPill}>
+    <View style={styles.lastUsedPill} pointerEvents="none">
       <Text style={styles.lastUsedText}>{label}</Text>
     </View>
   );
@@ -89,21 +95,24 @@ function LastUsedBadge({ label }: { label: string }) {
 function useSocialAuthStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      wrap: { marginTop: space.xs },
+      wrap: { marginTop: space.md },
       dividerRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: space.sm,
-        marginBottom: space.sm,
+        gap: space.smd,
+        marginBottom: space.md,
       },
-      line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: palette.border },
-      or: { ...typography.captionStrong, color: palette.textMuted },
-      providerRow: { flexDirection: "column", gap: space.sm },
-      providerSlot: { width: "100%", gap: 6 },
+      line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: palette.inputBorder },
+      or: { ...typography.caption, color: palette.textMuted },
+      providerRow: { flexDirection: "column", gap: space.smd },
+      providerSlot: { width: "100%" },
+      // Sits on the button's top edge, so marking a method never shifts the layout.
       lastUsedPill: {
-        alignSelf: "center",
-        paddingHorizontal: 10,
-        paddingVertical: 3,
+        position: "absolute",
+        top: -8,
+        right: space.md,
+        paddingHorizontal: space.sm,
+        paddingVertical: 1,
         borderRadius: 999,
         backgroundColor: palette.brandAccent,
       },

@@ -1,9 +1,12 @@
 /**
- * Role-aware guided Locker tour — pure step definitions + selection logic.
+ * Role-aware guided tour: pure step definitions + selection logic.
  *
- *  - Trainee: no admin approval, so the tour runs on the first Locker visit.
+ *  - Trainee: no admin approval, so the tour runs on first sign-in.
  *  - Trainer: two parts. `trainer_intro` while the profile is under admin review,
  *    `trainer_approved` once the trainer is confirmed.
+ *
+ * A step with a `route` opens that page before explaining it. Copy lives in the
+ * locale files under `onboarding.tour.steps.<copy>`.
  *
  * Bump a tour's version in {@link TOUR_VERSIONS} to show it again to everyone.
  */
@@ -18,55 +21,84 @@ export const TOUR_VERSIONS: Record<TourId, number> = {
   trainer_approved: 1,
 };
 
+export type TourRoute =
+  | "home"
+  | "book"
+  | "sessions"
+  | "availability"
+  | "wallet"
+  | "community"
+  | "chats"
+  | "account";
+
 export type TourStep = {
   id: string;
-  /** Registered `<TourTarget id>` or `tab.<RouteName>`; `null` → centred card. */
+  /** Page to open for this step; omitted → centred card over Home. */
+  route?: TourRoute;
+  /** Registered `<TourTarget id>` to spotlight on that page. */
   targetId: string | null;
   icon: IconName;
   titleKey: string;
-  titleDefault: string;
   bodyKey: string;
-  bodyDefault: string;
+  /** "What you can do here" lines. */
+  bulletKeys: string[];
 };
 
 const step = (
-  tour: TourId,
   id: string,
-  targetId: string | null,
   icon: IconName,
-  titleDefault: string,
-  bodyDefault: string
+  opts: { route?: TourRoute; target?: string; bullets?: number } = {}
 ): TourStep => ({
   id,
-  targetId,
+  route: opts.route,
+  targetId: opts.target ?? null,
   icon,
-  titleKey: `onboarding.tour.${tour}.${id}.title`,
-  titleDefault,
-  bodyKey: `onboarding.tour.${tour}.${id}.body`,
-  bodyDefault,
+  titleKey: `onboarding.tour.steps.${id}.title`,
+  bodyKey: `onboarding.tour.steps.${id}.body`,
+  bulletKeys: Array.from({ length: opts.bullets ?? 0 }, (_, i) => `onboarding.tour.steps.${id}.b${i + 1}`),
 });
+
+const UPLOAD = step("upload", "cloud-upload-outline", { route: "home", target: "locker.upload", bullets: 2 });
+const GAME_PLANS = step("gamePlans", "document-text-outline", { route: "home", target: "locker.gamePlans", bullets: 2 });
+const COMMUNITY = step("community", "people-outline", { route: "community", target: "community.search", bullets: 2 });
+const ACCOUNT = step("account", "person-outline", { route: "account", target: "account.profile", bullets: 2 });
+const AVAILABILITY = step("availability", "calendar-outline", { route: "availability", target: "availability.editor", bullets: 2 });
+const DONE = step("done", "checkmark-circle-outline");
 
 export const TOUR_STEPS: Record<TourId, TourStep[]> = {
   trainee: [
-    step("trainee", "welcome", null, "hand-right-outline", "Welcome to NetQwix", "Take a quick tour of your Locker and the app. It takes less than a minute."),
-    step("trainee", "upload", "locker.upload", "cloud-upload-outline", "Upload your videos", "Add clips of your swing or game here so a coach can review them."),
-    step("trainee", "gamePlans", "locker.gamePlans", "document-text-outline", "Game Plans", "Coaches share written game plans with you. Find them here."),
-    step("trainee", "schedule", "tab.Schedule", "calendar-outline", "Your sessions", "See upcoming and past lessons, and join when it is time."),
-    step("trainee", "chats", "tab.Chats", "chatbubbles-outline", "Chat with coaches", "Message your coach before and after a lesson."),
-    step("trainee", "account", "tab.Account", "person-outline", "Your account", "Edit your profile, wallet and settings. You can replay this tour from Settings."),
-  ],
-  trainer_intro: [
-    step("trainer_intro", "welcome", null, "shield-checkmark-outline", "Your profile is under review", "Our team is reviewing your profile. Until you are approved you can set up your Locker and profile. Schedule and Chats unlock after approval."),
-    step("trainer_intro", "upload", "locker.upload", "cloud-upload-outline", "Your Locker", "Upload clips and material you want to use with trainees."),
-    step("trainer_intro", "gamePlans", "locker.gamePlans", "document-text-outline", "Game Plans", "Build game plans to share with trainees once you are live."),
-    step("trainer_intro", "account", "tab.Account", "person-outline", "Finish your profile", "Complete your profile and payout setup here so you are ready the moment you are approved. We will notify you."),
+    step("welcome", "hand-right-outline"),
+    UPLOAD,
+    GAME_PLANS,
+    step("book", "search-outline", { route: "book", bullets: 2 }),
+    step("sessions", "calendar-outline", { route: "sessions", target: "sessions.header", bullets: 2 }),
+    step("wallet", "wallet-outline", { route: "wallet", target: "wallet.balance", bullets: 2 }),
+    COMMUNITY,
+    step("chats", "chatbubbles-outline", { route: "chats", target: "chats.search", bullets: 2 }),
+    ACCOUNT,
+    DONE,
   ],
   trainer_approved: [
-    step("trainer_approved", "welcome", null, "checkmark-circle-outline", "You are approved!", "Your profile is live. Here is how to start getting booked."),
-    step("trainer_approved", "schedule", "tab.Schedule", "calendar-outline", "Set your availability", "Open your schedule and add the times you are free so trainees can book you."),
-    step("trainer_approved", "chats", "tab.Chats", "chatbubbles-outline", "Chats", "Answer trainee questions and confirm lesson details."),
-    step("trainer_approved", "home", "tab.Home", "home-outline", "Requests and earnings", "Your Home tab shows session requests and your upcoming lessons."),
-    step("trainer_approved", "account", "tab.Account", "wallet-outline", "Payouts", "Check your payout setup and wallet in your account."),
+    step("approved", "checkmark-circle-outline"),
+    step("requests", "home-outline", { route: "home", bullets: 2 }),
+    AVAILABILITY,
+    step("expertSessions", "videocam-outline", { route: "sessions", target: "sessions.header", bullets: 2 }),
+    step("earnings", "wallet-outline", { route: "wallet", target: "wallet.balance", bullets: 2 }),
+    UPLOAD,
+    GAME_PLANS,
+    COMMUNITY,
+    step("chats", "chatbubbles-outline", { route: "chats", target: "chats.search", bullets: 2 }),
+    ACCOUNT,
+    DONE,
+  ],
+  // Sessions, Chats and Wallet are locked while a profile is under review.
+  trainer_intro: [
+    step("review", "shield-checkmark-outline"),
+    UPLOAD,
+    GAME_PLANS,
+    AVAILABILITY,
+    ACCOUNT,
+    step("reviewDone", "time-outline"),
   ],
 };
 
@@ -101,6 +133,12 @@ export function selectTour({ eligible, accountType, reviewStatus, progress }: Se
   return null;
 }
 
+/** The welcome screen is only for people who have never finished or skipped any tour. */
+export function selectWelcome(input: SelectTourInput): TourId | null {
+  if (Object.values(input.progress ?? {}).some((entry) => (entry?.version ?? 0) > 0)) return null;
+  return selectTour(input);
+}
+
 /** Tour used by "Replay tour" in Settings (ignores completion state). */
 export function replayTourFor(
   accountType: string | null | undefined,
@@ -110,6 +148,3 @@ export function replayTourFor(
   if (accountType === "Trainer") return reviewStatus === "confirmed" ? "trainer_approved" : "trainer_intro";
   return null;
 }
-
-/** Bottom tabs left→right as rendered (BookNow / Capture are hidden). */
-export const VISIBLE_TABS = ["Home", "Schedule", "Chats", "Account"] as const;

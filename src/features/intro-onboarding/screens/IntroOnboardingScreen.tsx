@@ -63,7 +63,7 @@ export function IntroOnboardingScreen({ onGetStarted }: Props) {
   const reduceMotion = useReduceMotion();
   const styles = useIntroOnboardingStyles();
   const insets = useSafeAreaInsets();
-  const { width: pageWidth } = useWindowDimensions();
+  const { width: pageWidth, height: pageHeight } = useWindowDimensions();
   const listRef = useRef<Animated.FlatList<IntroSlide>>(null);
   const pageRef = useRef(0);
   const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -233,6 +233,7 @@ export function IntroOnboardingScreen({ onGetStarted }: Props) {
                 index={index}
                 pageWidth={pageWidth}
                 scrollX={scrollX}
+                maxImageHeight={pageHeight * 0.4}
                 active={item.id === activeSlide.id}
               />
             </View>
@@ -261,20 +262,32 @@ export function IntroOnboardingScreen({ onGetStarted }: Props) {
 
             <Text style={[styles.title, { color: c.text }]}>{title}</Text>
             <Text style={[styles.body, { color: c.textMuted }]}>{body}</Text>
+            <View style={styles.chips}>
+              {activeSlide.chipKeys.map((key) => (
+                <View key={key} style={[styles.chip, { borderColor: c.borderSubtle }]}>
+                  <Icon name="checkmark-circle" size={14} color={activeSlide.accent} />
+                  <Text style={[styles.chipText, { color: c.text }]}>{t(key)}</Text>
+                </View>
+              ))}
+            </View>
           </Animated.View>
 
-          <View
-            style={[styles.autoTrack]}
-            onLayout={(e) => {
-              trackWidth.value = e.nativeEvent.layout.width;
-            }}
-          >
-            <Animated.View style={[styles.autoFill, progressStyle]} />
-          </View>
-
-          <View style={styles.dots}>
-            {INTRO_SLIDES.map((s, i) => (
-              <IntroDot key={s.id} index={i} pageWidth={pageWidth} scrollX={scrollX} />
+          <View style={styles.segments}>
+            {INTRO_SLIDES.map((slide, i) => (
+              <View
+                key={slide.id}
+                style={styles.segment}
+                onLayout={(e) => {
+                  trackWidth.value = e.nativeEvent.layout.width;
+                }}
+              >
+                {i < page ? <View style={[styles.autoFill, { width: "100%" }]} /> : null}
+                {i === page ? (
+                  <Animated.View
+                    style={[styles.autoFill, reduceMotion || page >= lastPage ? { width: "100%" } : progressStyle]}
+                  />
+                ) : null}
+              </View>
             ))}
           </View>
 
@@ -293,55 +306,20 @@ export function IntroOnboardingScreen({ onGetStarted }: Props) {
   );
 }
 
-function IntroDot({
-  index,
-  pageWidth,
-  scrollX,
-}: {
-  index: number;
-  pageWidth: number;
-  scrollX: SharedValue<number>;
-}) {
-  const c = useThemeColors();
-  const styles = useIntroOnboardingStyles();
-  const style = useAnimatedStyle(() => {
-    const input = [
-      (index - 1) * pageWidth,
-      index * pageWidth,
-      (index + 1) * pageWidth,
-    ];
-    const width = interpolate(scrollX.value, input, [8, 24, 8], Extrapolation.CLAMP);
-    const opacity = interpolate(scrollX.value, input, [0.45, 1, 0.45], Extrapolation.CLAMP);
-    return {
-      width,
-      opacity,
-      backgroundColor: introSplashAccent,
-    };
-  });
-
-  return (
-    <Animated.View
-      style={[
-        styles.dot,
-        { backgroundColor: c.neutral300 },
-        style,
-      ]}
-    />
-  );
-}
-
 function IntroSlideHero({
   slide,
   index,
   pageWidth,
   scrollX,
   active,
+  maxImageHeight,
 }: {
   slide: IntroSlide;
   index: number;
   pageWidth: number;
   scrollX: SharedValue<number>;
   active: boolean;
+  maxImageHeight: number;
 }) {
   const c = useThemeColors();
   const styles = useIntroOnboardingStyles();
@@ -379,6 +357,7 @@ function IntroSlideHero({
           style={[
             styles.imageFrame,
             {
+              maxWidth: Math.min(320, maxImageHeight * 0.8),
               borderColor: `${slide.accent}44`,
               shadowColor: slide.accent,
             },
@@ -515,29 +494,26 @@ function useIntroOnboardingStyles() {
         textAlign: "center",
         lineHeight: 23,
       },
-      autoTrack: {
-        height: 3,
+      segments: { flexDirection: "row", gap: 6, marginVertical: space.xs },
+      segment: {
+        flex: 1,
+        height: 4,
         borderRadius: 2,
         overflow: "hidden",
-        marginTop: space.xs,
         backgroundColor: palette.neutral200,
       },
-      autoFill: {
-        height: "100%",
-        borderRadius: 2,
-        backgroundColor: introSplashAccent,
-      },
-      dots: {
+      autoFill: { height: "100%", borderRadius: 2, backgroundColor: introSplashAccent },
+      chips: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 },
+      chip: {
         flexDirection: "row",
-        justifyContent: "center",
         alignItems: "center",
-        gap: 6,
-        marginVertical: space.xs,
+        gap: 5,
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: radii.pill,
+        borderWidth: StyleSheet.hairlineWidth,
       },
-      dot: {
-        height: 8,
-        borderRadius: 4,
-      },
+      chipText: { ...typography.caption },
     })
   );
 }

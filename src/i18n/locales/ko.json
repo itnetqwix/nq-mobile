@@ -10,7 +10,9 @@
     "error": "Error",
     "ok": "OK",
     "openMenu": "메뉴 열기",
-    "action": "동작"
+    "action": "동작",
+    "delete": "삭제",
+    "continue": "계속"
   },
   "nav": {
     "dashboard": "대시보드",
@@ -803,7 +805,10 @@
     "requiredBody": "Please fill in both subject and description.",
     "sentTitle": "Sent!",
     "sentBody": "Your message has been sent. We'll get back to you soon.",
-    "sendFailed": "Failed to send message. Please try again."
+    "sendFailed": "Failed to send message. Please try again.",
+    "errRequired": "필수 항목입니다",
+    "errEmail": "올바른 이메일을 입력하세요",
+    "errDescription": "10자 이상 설명해 주세요"
   },
   "about": {
     "tagline": "The Platform for Expert Coaching",
@@ -872,7 +877,15 @@
     "enhanceWithAi": "Enhance with AI",
     "apply": "Apply",
     "saveChanges": "Save changes",
-    "userDefault": "User"
+    "userDefault": "User",
+    "emailLabel": "이메일",
+    "dobLabel": "생년월일",
+    "emailLockedHint": "인증된 이메일입니다. 변경은 고객센터에 문의하세요.",
+    "errPhone": "올바른 전화번호를 입력하세요",
+    "errLink": "올바른 링크나 아이디를 입력하세요",
+    "hourlyRateRange": "시간당 ${{min}}~${{max}}",
+    "teachingStylePlaceholder": "주로 어떻게 코칭하나요?",
+    "curriculumPlaceholder": "레슨에서 주로 무엇을 다루나요?"
   },
   "invites": {
     "title": "Invite friends",
@@ -1557,6 +1570,257 @@
     "clipTooLarge": {
       "upgradeBody": "{{plan}}은 최대 {{next}}까지의 동영상을 지원해요.",
       "cta": "옵션 보기"
+    }
+  },
+  "onboarding": {
+    "tour": {
+      "steps": {
+        "welcome": {
+          "title": "NetQwix에 오신 것을 환영합니다",
+          "body": "함께 앱을 둘러봐요. 각 페이지를 열고 기능을 알려 드립니다."
+        },
+        "approved": {
+          "title": "승인되었습니다!",
+          "body": "프로필이 공개되었습니다. 예약과 정산 방법을 알려 드릴게요."
+        },
+        "review": {
+          "title": "프로필 검토 중입니다",
+          "body": "검토하는 동안 미리 설정할 수 있는 항목입니다."
+        },
+        "done": {
+          "title": "준비 완료",
+          "body": "둘러보기가 끝났습니다. 계정 탭에서 언제든 다시 볼 수 있어요."
+        },
+        "reviewDone": {
+          "title": "지금은 여기까지",
+          "body": "승인되면 알려 드립니다. 그때 세션, 채팅, 지갑이 열립니다."
+        },
+        "upload": {
+          "title": "영상 업로드",
+          "body": "Locker는 내 영상 보관함입니다.",
+          "b1": "자세나 경기 영상을 추가",
+          "b2": "다음 레슨에 대비"
+        },
+        "gamePlans": {
+          "title": "게임 플랜",
+          "body": "레슨 리포트가 여기에 있습니다.",
+          "b1": "레슨 노트와 화면 캡처",
+          "b2": "연습 전에 다시 보기"
+        },
+        "book": {
+          "title": "전문가 예약",
+          "body": "종목에 맞는 코치를 찾아보세요.",
+          "b1": "전문가 프로필 둘러보기",
+          "b2": "바로 또는 원하는 시간에 예약"
+        },
+        "sessions": {
+          "title": "내 세션",
+          "body": "예약한 레슨을 한곳에서 확인합니다.",
+          "b1": "예정 및 지난 레슨",
+          "b2": "시간이 되면 여기서 참여"
+        },
+        "wallet": {
+          "title": "내 지갑",
+          "body": "NetQwix 지갑으로 결제합니다.",
+          "b1": "충전 및 저장 카드 관리",
+          "b2": "내역 확인과 PIN 설정"
+        },
+        "requests": {
+          "title": "요청과 예정 레슨",
+          "body": "홈은 매일 보는 대시보드입니다.",
+          "b1": "새 레슨 요청 확인",
+          "b2": "다음 일정 확인"
+        },
+        "availability": {
+          "title": "가능 시간 설정",
+          "body": "예약 가능한 시간을 알려 주세요.",
+          "b1": "요일별 빈 시간 지정",
+          "b2": "시간대 확인"
+        },
+        "expertSessions": {
+          "title": "내 세션",
+          "body": "진행하는 모든 레슨을 관리합니다.",
+          "b1": "예정 및 지난 레슨",
+          "b2": "상단에서 가능 시간으로 전환"
+        },
+        "earnings": {
+          "title": "수익과 정산",
+          "body": "수익과 입금처를 확인합니다.",
+          "b1": "은행 계좌나 체크카드 연결",
+          "b2": "추이와 결제 내역"
+        },
+        "community": {
+          "title": "커뮤니티",
+          "body": "NetQwix 회원을 만나 보세요.",
+          "b1": "이름이나 기술로 검색",
+          "b2": "연결하고 메시지 보내기"
+        },
+        "chats": {
+          "title": "채팅",
+          "body": "레슨 사이에도 대화를 이어가세요.",
+          "b1": "메시지와 영상 공유",
+          "b2": "보관 및 예약 메시지"
+        },
+        "account": {
+          "title": "내 계정",
+          "body": "프로필과 설정.",
+          "b1": "프로필과 보안 수정",
+          "b2": "지갑 열기와 둘러보기 다시 보기"
+        }
+      },
+      "done": "확인"
+    },
+    "welcome": {
+      "role": {
+        "enthusiast": "애호가",
+        "expert": "전문가"
+      },
+      "start": "둘러보기",
+      "later": "직접 살펴보기",
+      "trainee": {
+        "title": "NetQwix에 오신 것을 환영합니다",
+        "titleNamed": "환영합니다, {{name}}님",
+        "subtitle": "어디서 운동하든 전문가의 개인 코칭.",
+        "r1": {
+          "title": "전문가 찾기",
+          "body": "종목별로 찾아 원하는 시간에 예약."
+        },
+        "r2": {
+          "title": "실시간 훈련",
+          "body": "다시 볼 수 있는 피드백이 있는 영상 레슨."
+        },
+        "r3": {
+          "title": "지갑 하나로",
+          "body": "충전하고 한 번에 결제하세요."
+        }
+      },
+      "trainer_approved": {
+        "title": "NetQwix에 오신 것을 환영합니다",
+        "titleNamed": "환영합니다, {{name}}님",
+        "subtitle": "승인되었습니다. 예약을 받아 볼까요.",
+        "r1": {
+          "title": "일정 열기",
+          "body": "예약 가능한 시간을 설정하세요."
+        },
+        "r2": {
+          "title": "실시간 코칭",
+          "body": "영상으로 가르치고 게임 플랜 공유."
+        },
+        "r3": {
+          "title": "정산 받기",
+          "body": "정산 수단을 연결하고 수익 확인."
+        }
+      },
+      "trainer_intro": {
+        "title": "신청이 접수되었습니다",
+        "titleNamed": "감사합니다, {{name}}님",
+        "subtitle": "전문가 프로필을 검토하고 있습니다.",
+        "r1": {
+          "title": "신청 완료",
+          "body": "정보를 받았습니다."
+        },
+        "r2": {
+          "title": "검토 중",
+          "body": "확인 후 알려 드립니다."
+        },
+        "r3": {
+          "title": "시작",
+          "body": "승인 후 예약을 받고 수익을 올리세요."
+        }
+      }
+    },
+    "skip": "건너뛰기",
+    "next": "다음",
+    "counter": "{{total}}개 중 {{current}}"
+  },
+  "intro": {
+    "slides": {
+      "leap": {
+        "chip1": "즉시 레슨",
+        "chip2": "예약 레슨",
+        "chip3": "영상 피드백",
+        "title": "실력을 높이세요",
+        "body": "검증된 전문가의 1:1 코칭.",
+        "badge": "실시간 코칭"
+      },
+      "coaches": {
+        "chip1": "종목 검색",
+        "chip2": "평점",
+        "chip3": "즐겨찾기",
+        "title": "나에게 맞는 전문가",
+        "body": "종목, 수준, 일정으로 찾아 예약하세요.",
+        "badge": "검증된 전문가"
+      },
+      "live": {
+        "chip1": "게임 플랜",
+        "chip2": "영상 보관함",
+        "chip3": "안전한 지갑",
+        "title": "어디서나 실시간 훈련",
+        "body": "HD 영상 레슨, 공유 영상, 게임 플랜을 Locker에.",
+        "badge": "올인원"
+      }
+    },
+    "skip": "건너뛰기",
+    "next": "계속",
+    "getStarted": "시작하기"
+  },
+  "trainerProfile": {
+    "certificatesTitle": "자격증",
+    "certificatesHint": "수강생이 알아야 할 자격증이나 면허를 추가하세요.",
+    "certTitle": "자격증 이름",
+    "certIssuer": "발급 기관",
+    "certIssued": "발급일",
+    "certExpires": "만료일",
+    "addCertificate": "자격증 추가",
+    "workTitle": "경력",
+    "workHint": "코칭, 강의, 운동 경력을 알려 주세요.",
+    "workRoleTitle": "직책",
+    "workCompany": "소속",
+    "workLocation": "지역",
+    "workStart": "시작일",
+    "workEnd": "종료일",
+    "workCurrent": "현재 재직 중",
+    "workDescription": "설명",
+    "addWork": "경력 추가",
+    "degreesTitle": "학력",
+    "degreesHint": "학위나 교육 과정을 추가하세요.",
+    "degreeName": "학위",
+    "fieldOfStudy": "전공",
+    "institution": "학교 / 기관",
+    "degreeLocation": "지역",
+    "graduationYear": "졸업 연도",
+    "addDegree": "학력 추가",
+    "skipForNow": "나중에 하기",
+    "present": "현재",
+    "setupTitle": "전문가 프로필 완성하기",
+    "intro": "수강생이 예약 전에 확인합니다. 항목은 추가하는 즉시 저장됩니다.",
+    "progress": "{{total}}개 중 {{done}}개 섹션 작성",
+    "edit": "수정",
+    "saveFailed": "저장하지 못했습니다",
+    "deleteTitle": "이 항목을 삭제할까요?",
+    "deleteBody": "공개 프로필에서 제거됩니다.",
+    "discardTitle": "변경 사항을 버릴까요?",
+    "keepEditing": "계속 편집",
+    "discard": "버리기",
+    "errRequired": "필수 항목입니다",
+    "errMonth": "연-월 형식으로 입력 (예: 2024-03)",
+    "errYear": "4자리 연도를 입력하세요",
+    "errFuture": "미래 날짜는 입력할 수 없습니다",
+    "errOrder": "시작일보다 빠릅니다"
+  },
+  "expertProfile": {
+    "teachingStyle": "지도 스타일",
+    "curriculum": "커리큘럼"
+  },
+  "trainerPromo": {
+    "fields": {
+      "description": "설명 (선택)",
+      "min_order_amount": "최소 주문 금액 ($)",
+      "max_discount_amount": "최대 할인 ($)"
+    },
+    "errors": {
+      "percentMax": "100%를 넘을 수 없습니다",
+      "dateFormat": "실제 날짜를 YYYY-MM-DD로 입력"
     }
   }
 }

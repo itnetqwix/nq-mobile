@@ -1,4 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Alert } from "react-native";
@@ -122,7 +123,9 @@ export function StoragePlanScreen() {
   return (
     <StackSwipeBackShell>
       <ScreenContainer scroll padding="md">
-        {q.isLoading ? (
+        {q.isError && !info ? (
+          <ErrorState onRetry={() => void q.refetch()} />
+        ) : q.isLoading ? (
           <ActivityIndicator color={c.brandNavy} />
         ) : (
           <StorageUsageCard

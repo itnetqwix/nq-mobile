@@ -10,7 +10,9 @@
     "error": "Error",
     "ok": "OK",
     "openMenu": "メニューを開く",
-    "action": "アクション"
+    "action": "アクション",
+    "delete": "削除",
+    "continue": "続ける"
   },
   "nav": {
     "dashboard": "ダッシュボード",
@@ -803,7 +805,10 @@
     "requiredBody": "Please fill in both subject and description.",
     "sentTitle": "Sent!",
     "sentBody": "Your message has been sent. We'll get back to you soon.",
-    "sendFailed": "Failed to send message. Please try again."
+    "sendFailed": "Failed to send message. Please try again.",
+    "errRequired": "必須項目です",
+    "errEmail": "有効なメールを入力してください",
+    "errDescription": "10 文字以上で入力してください"
   },
   "about": {
     "tagline": "The Platform for Expert Coaching",
@@ -872,7 +877,15 @@
     "enhanceWithAi": "Enhance with AI",
     "apply": "Apply",
     "saveChanges": "Save changes",
-    "userDefault": "User"
+    "userDefault": "User",
+    "emailLabel": "メール",
+    "dobLabel": "生年月日",
+    "emailLockedHint": "認証済みメールです。変更はサポートへご連絡ください。",
+    "errPhone": "有効な電話番号を入力してください",
+    "errLink": "有効なリンクかユーザー名を入力してください",
+    "hourlyRateRange": "1時間あたり ${{min}}〜${{max}}",
+    "teachingStylePlaceholder": "普段の指導方法は？",
+    "curriculumPlaceholder": "レッスンで扱う内容は？"
   },
   "invites": {
     "title": "Invite friends",
@@ -1557,6 +1570,257 @@
     "clipTooLarge": {
       "upgradeBody": "{{plan}}なら{{next}}までの動画を扱えます。",
       "cta": "選択肢を見る"
+    }
+  },
+  "onboarding": {
+    "tour": {
+      "steps": {
+        "welcome": {
+          "title": "NetQwix へようこそ",
+          "body": "アプリを一緒に見ていきましょう。各ページを開いて使い方をご紹介します。"
+        },
+        "approved": {
+          "title": "承認されました！",
+          "body": "プロフィールが公開されました。予約と受け取りの方法をご紹介します。"
+        },
+        "review": {
+          "title": "プロフィールは審査中です",
+          "body": "審査の間に準備できることをご紹介します。"
+        },
+        "done": {
+          "title": "準備完了です",
+          "body": "ツアーは以上です。「アカウント」タブからいつでも見直せます。"
+        },
+        "reviewDone": {
+          "title": "今回はここまでです",
+          "body": "承認されたらお知らせします。セッション、チャット、ウォレットが使えるようになります。"
+        },
+        "upload": {
+          "title": "動画をアップロード",
+          "body": "Locker は動画の保管場所です。",
+          "b1": "フォームや試合の動画を追加",
+          "b2": "次のレッスンに備える"
+        },
+        "gamePlans": {
+          "title": "ゲームプラン",
+          "body": "レッスンのレポートはここにあります。",
+          "b1": "レッスンのメモと画像",
+          "b2": "練習前に振り返る"
+        },
+        "book": {
+          "title": "エキスパートを予約",
+          "body": "競技に合うコーチを見つけましょう。",
+          "b1": "プロフィールを見て比較",
+          "b2": "今すぐ、または日時を指定"
+        },
+        "sessions": {
+          "title": "セッション",
+          "body": "予約したレッスンをまとめて確認。",
+          "b1": "今後と過去のレッスン",
+          "b2": "時間になったらここから参加"
+        },
+        "wallet": {
+          "title": "ウォレット",
+          "body": "NetQwix ウォレットで支払えます。",
+          "b1": "入金とカードの管理",
+          "b2": "履歴の確認と PIN 設定"
+        },
+        "requests": {
+          "title": "リクエストと今後の予定",
+          "body": "ホームは毎日のダッシュボードです。",
+          "b1": "新しいリクエストを確認",
+          "b2": "次の予定をチェック"
+        },
+        "availability": {
+          "title": "空き時間を設定",
+          "body": "予約を受けられる時間を知らせます。",
+          "b1": "曜日ごとに空き時間を指定",
+          "b2": "タイムゾーンを確認"
+        },
+        "expertSessions": {
+          "title": "セッション",
+          "body": "担当するレッスンを管理します。",
+          "b1": "今後と過去のレッスン",
+          "b2": "上部で空き時間に切り替え"
+        },
+        "earnings": {
+          "title": "収益と振込",
+          "body": "収益と受取先を確認できます。",
+          "b1": "銀行口座かデビットカードを登録",
+          "b2": "推移と支払い履歴"
+        },
+        "community": {
+          "title": "コミュニティ",
+          "body": "NetQwix のメンバーと交流。",
+          "b1": "名前やスキルで検索",
+          "b2": "つながってメッセージ"
+        },
+        "chats": {
+          "title": "チャット",
+          "body": "レッスンの合間も会話できます。",
+          "b1": "メッセージと動画共有",
+          "b2": "アーカイブと予約送信"
+        },
+        "account": {
+          "title": "アカウント",
+          "body": "プロフィールと設定。",
+          "b1": "プロフィールとセキュリティを編集",
+          "b2": "ウォレットとツアーの再表示"
+        }
+      },
+      "done": "OK"
+    },
+    "welcome": {
+      "role": {
+        "enthusiast": "愛好者",
+        "expert": "エキスパート"
+      },
+      "start": "案内してもらう",
+      "later": "自分で見てみる",
+      "trainee": {
+        "title": "NetQwix へようこそ",
+        "titleNamed": "ようこそ、{{name}}さん",
+        "subtitle": "どこでプレーしても、エキスパートの個別指導を。",
+        "r1": {
+          "title": "エキスパートを探す",
+          "body": "競技で探して都合の良い時間に予約。"
+        },
+        "r2": {
+          "title": "ライブで練習",
+          "body": "見返せるフィードバック付きの動画レッスン。"
+        },
+        "r3": {
+          "title": "ウォレットひとつ",
+          "body": "入金すればワンタップで支払い。"
+        }
+      },
+      "trainer_approved": {
+        "title": "NetQwix へようこそ",
+        "titleNamed": "ようこそ、{{name}}さん",
+        "subtitle": "承認されました。予約を受けましょう。",
+        "r1": {
+          "title": "カレンダーを公開",
+          "body": "予約可能な時間を設定。"
+        },
+        "r2": {
+          "title": "ライブで指導",
+          "body": "動画で教え、ゲームプランを共有。"
+        },
+        "r3": {
+          "title": "報酬を受け取る",
+          "body": "振込先を登録して収益を確認。"
+        }
+      },
+      "trainer_intro": {
+        "title": "申請を受け付けました",
+        "titleNamed": "{{name}}さん、ありがとうございます",
+        "subtitle": "エキスパートプロフィールを審査しています。",
+        "r1": {
+          "title": "申請済み",
+          "body": "情報を受け取りました。"
+        },
+        "r2": {
+          "title": "審査中",
+          "body": "確認後にお知らせします。"
+        },
+        "r3": {
+          "title": "公開",
+          "body": "承認後、予約を受けられます。"
+        }
+      }
+    },
+    "skip": "スキップ",
+    "next": "次へ",
+    "counter": "{{current}} / {{total}}"
+  },
+  "intro": {
+    "slides": {
+      "leap": {
+        "chip1": "今すぐレッスン",
+        "chip2": "予約レッスン",
+        "chip3": "動画フィードバック",
+        "title": "上達を目指そう",
+        "body": "認定エキスパートとのマンツーマン指導。",
+        "badge": "ライブ指導"
+      },
+      "coaches": {
+        "chip1": "競技で検索",
+        "chip2": "評価",
+        "chip3": "お気に入り",
+        "title": "理想のエキスパートを",
+        "body": "競技、レベル、日程で探して予約できます。",
+        "badge": "認定エキスパート"
+      },
+      "live": {
+        "chip1": "ゲームプラン",
+        "chip2": "動画ライブラリ",
+        "chip3": "安全なウォレット",
+        "title": "どこでもライブ練習",
+        "body": "HD 動画レッスン、共有動画、ゲームプランを Locker に。",
+        "badge": "オールインワン"
+      }
+    },
+    "skip": "スキップ",
+    "next": "次へ",
+    "getStarted": "はじめる"
+  },
+  "trainerProfile": {
+    "certificatesTitle": "資格・認定",
+    "certificatesHint": "受講者に知ってほしい資格や免許を追加します。",
+    "certTitle": "資格名",
+    "certIssuer": "発行団体",
+    "certIssued": "取得日",
+    "certExpires": "有効期限",
+    "addCertificate": "資格を追加",
+    "workTitle": "職歴",
+    "workHint": "指導や競技の経験を紹介してください。",
+    "workRoleTitle": "役職",
+    "workCompany": "所属",
+    "workLocation": "勤務地",
+    "workStart": "開始",
+    "workEnd": "終了",
+    "workCurrent": "現在も在籍中",
+    "workDescription": "説明",
+    "addWork": "職歴を追加",
+    "degreesTitle": "学歴",
+    "degreesHint": "学位や研修プログラムを追加します。",
+    "degreeName": "学位",
+    "fieldOfStudy": "専攻",
+    "institution": "学校名",
+    "degreeLocation": "所在地",
+    "graduationYear": "卒業年",
+    "addDegree": "学歴を追加",
+    "skipForNow": "あとで入力する",
+    "present": "現在",
+    "setupTitle": "エキスパートプロフィールを完成させる",
+    "intro": "予約前に受講者が確認します。追加した項目はすぐ保存されます。",
+    "progress": "{{total}} 項目中 {{done}} 項目入力済み",
+    "edit": "編集",
+    "saveFailed": "保存できませんでした",
+    "deleteTitle": "この項目を削除しますか？",
+    "deleteBody": "公開プロフィールから削除されます。",
+    "discardTitle": "変更を破棄しますか？",
+    "keepEditing": "編集を続ける",
+    "discard": "破棄",
+    "errRequired": "必須項目です",
+    "errMonth": "年月を入力してください（例：2024-03）",
+    "errYear": "4 桁の年を入力してください",
+    "errFuture": "未来の日付は指定できません",
+    "errOrder": "開始より前の日付です"
+  },
+  "expertProfile": {
+    "teachingStyle": "指導スタイル",
+    "curriculum": "カリキュラム"
+  },
+  "trainerPromo": {
+    "fields": {
+      "description": "説明（任意）",
+      "min_order_amount": "最低注文額（$）",
+      "max_discount_amount": "最大割引額（$）"
+    },
+    "errors": {
+      "percentMax": "100% を超えることはできません",
+      "dateFormat": "実在する日付を YYYY-MM-DD で入力"
     }
   }
 }

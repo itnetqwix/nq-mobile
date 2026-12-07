@@ -22,6 +22,7 @@ import { useAuth } from "../../auth/context/AuthContext";
 import { postWriteUs } from "../../home/api/homeApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { useSubmitGuard } from "../../../lib/timing";
+import { isEmail, isPhone } from "../../../lib/forms/validators";
 import type { MenuStackParamList } from "../../../navigation/types";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 
@@ -50,23 +51,34 @@ export function ContactUsScreen() {
   const [description, setDescription] = useState("");
   const { submitting: loading, guard: guardSubmit } = useSubmitGuard();
 
+  const [showErrors, setShowErrors] = useState(false);
+  const errors = {
+    name: name.trim() ? undefined : t("support.errRequired"),
+    email: isEmail(email) ? undefined : t("support.errEmail"),
+    phone: !phone.trim() || isPhone(phone) ? undefined : t("profile.errPhone"),
+    subject: subject.trim() ? undefined : t("support.errRequired"),
+    description: description.trim().length >= 10 ? undefined : t("support.errDescription"),
+  };
+  const errorFor = (key: keyof typeof errors) => (showErrors ? errors[key] : undefined);
+
   const handleSubmit = async () => {
     await guardSubmit(async () => {
-      if (!subject.trim() || !description.trim()) {
-        Alert.alert(t("support.requiredTitle"), t("support.requiredBody"));
+      if (Object.values(errors).some(Boolean)) {
+        setShowErrors(true);
         return;
       }
       try {
         await postWriteUs({
-          name: name.trim() || presetName,
-          email: (email.trim() || presetEmail).toLowerCase(),
-          phone_number: phone.trim() || presetPhone,
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          phone_number: phone.trim(),
           subject: subject.trim(),
           description: description.trim(),
         });
         Alert.alert(t("support.sentTitle"), t("support.sentBody"));
         setSubject("");
         setDescription("");
+        setShowErrors(false);
       } catch (e) {
         Alert.alert(t("common.error"), getApiErrorMessage(e, t("support.sendFailed")));
       }
@@ -113,12 +125,18 @@ export function ContactUsScreen() {
             label={t("support.nameLabel")}
             value={name}
             onChangeText={setName}
+            required
+            maxLength={80}
+            error={errorFor("name")}
             placeholder={t("support.namePlaceholder")}
           />
           <FormField
             label={t("support.emailLabel")}
             value={email}
             onChangeText={setEmail}
+            required
+            maxLength={120}
+            error={errorFor("email")}
             placeholder={t("support.emailPlaceholder")}
             autoCapitalize="none"
             keyboardType="email-address"
@@ -127,6 +145,8 @@ export function ContactUsScreen() {
             label={t("support.phoneLabel")}
             value={phone}
             onChangeText={setPhone}
+            maxLength={20}
+            error={errorFor("phone")}
             placeholder={t("support.phonePlaceholder")}
             keyboardType="phone-pad"
           />
@@ -134,6 +154,9 @@ export function ContactUsScreen() {
             label={t("support.subjectLabel")}
             value={subject}
             onChangeText={setSubject}
+            required
+            maxLength={120}
+            error={errorFor("subject")}
             placeholder={t("support.subjectPlaceholder")}
             returnKeyType="next"
           />
@@ -141,6 +164,10 @@ export function ContactUsScreen() {
             label={t("support.descriptionLabel")}
             value={description}
             onChangeText={setDescription}
+            required
+            maxLength={2000}
+            hint={`${description.length} / 2000`}
+            error={errorFor("description")}
             placeholder={t("support.descriptionPlaceholder")}
             multiline
             numberOfLines={6}

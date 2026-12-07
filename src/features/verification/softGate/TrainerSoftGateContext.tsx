@@ -82,4 +82,7 @@ export const SOFT_GATE_ALLOWED_SURFACES = new Set([
   "trainerSchedule",
   "reportIssue",
   "supportChat",
+  // Leaving must never depend on being approved (App Store guideline 5.1.1(v)).
+  "hibernateAccount",
+  "deleteAccount",
 ]);

@@ -1,9 +1,10 @@
 import React from "react";
-import { StyleSheet, Text, type ViewStyle } from "react-native";
+import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import { ScreenContainer } from "../../../components/ui";
+import { CloseButton } from "../../../components/ui/CloseButton";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { space, typography, useThemeColors } from "../../../theme";
 
@@ -11,39 +12,19 @@ type Props = {
   title: string;
   subtitle?: string;
   children: React.ReactNode;
+  /** Pinned to the bottom of the screen; scrolls with the form on short screens. */
   footer?: React.ReactNode;
+  /** Shows a close button above the logo (auth opened on top of guest browsing). */
+  onClose?: () => void;
   style?: ViewStyle;
 };
 
-export function AuthScreenLayout({ title, subtitle, children, footer, style }: Props) {
+/** Widest the form gets on tablets and landscape. */
+const FORM_MAX_WIDTH = 440;
+
+export function AuthScreenLayout({ title, subtitle, children, footer, onClose, style }: Props) {
   const c = useThemeColors();
   const reduceMotion = useReduceMotion();
-  const styles = StyleSheet.create({
-    brand: { alignItems: "center", width: "100%" },
-    title: { ...typography.titleLg, color: c.textHeading, marginTop: space.sm, textAlign: "center" },
-    subtitle: {
-      ...typography.bodyMd,
-      color: c.textMuted,
-      marginTop: space.xxs,
-      marginBottom: space.sm,
-      textAlign: "center",
-      lineHeight: 20,
-    },
-    card: {
-      backgroundColor: c.surfaceElevated,
-      borderRadius: 24,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: c.border,
-      padding: space.md,
-      shadowColor: c.brandNavy,
-      shadowOpacity: 0.07,
-      shadowRadius: 18,
-      shadowOffset: { width: 0, height: 8 },
-      elevation: 3,
-    },
-    footer: { marginTop: space.sm },
-    scrollContent: { flexGrow: 1 },
-  });
 
   return (
     <ScreenContainer
@@ -53,28 +34,44 @@ export function AuthScreenLayout({ title, subtitle, children, footer, style }: P
       applyBottomInset={false}
       clearFloatingTabBar={false}
       padding="lg"
-      background={c.background}
+      // Transparent so the glow behind runs unbroken into the status bar and home indicator areas.
+      background="transparent"
       style={style}
       contentStyle={styles.scrollContent}
     >
-      <Animated.View
-        entering={reduceMotion ? undefined : FadeInDown.springify().damping(14).stiffness(110).duration(650)}
-        style={styles.brand}
-      >
-        <NetqwixLogo variant="wordmark" fullWidth maxWidth={300} height={76} />
-      </Animated.View>
-      <FadeInView index={1}>
-        <Text style={styles.title}>{title}</Text>
-        {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
-      </FadeInView>
-      <FadeInView index={2} style={styles.card}>
-        {children}
-      </FadeInView>
-      {footer ? (
-        <FadeInView index={3} style={styles.footer}>
-          {footer}
-        </FadeInView>
-      ) : null}
+      <View style={styles.column}>
+        {onClose ? <CloseButton onPress={onClose} style={styles.close} /> : <View style={styles.topSpace} />}
+        <Animated.View
+          entering={reduceMotion ? undefined : FadeInDown.duration(420)}
+          style={styles.header}
+        >
+          <NetqwixLogo variant="wordmark" maxWidth={188} height={52} compact />
+          <Text style={[styles.title, { color: c.textHeading }]} accessibilityRole="header">
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={[styles.subtitle, { color: c.textMuted }]}>{subtitle}</Text>
+          ) : null}
+        </Animated.View>
+        <FadeInView index={1}>{children}</FadeInView>
+        {footer ? (
+          <FadeInView index={2} style={styles.footer}>
+            {footer}
+          </FadeInView>
+        ) : null}
+      </View>
     </ScreenContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  scrollContent: { flexGrow: 1, paddingTop: 0 },
+  column: { flexGrow: 1, width: "100%", maxWidth: FORM_MAX_WIDTH, alignSelf: "center" },
+  topSpace: { height: space.md },
+  close: { alignSelf: "flex-start", marginLeft: -space.xs },
+  header: { alignItems: "center", marginBottom: space.lg },
+  title: { ...typography.titleLg, marginTop: space.lg, textAlign: "center" },
+  subtitle: { ...typography.bodyMd, marginTop: space.xs, textAlign: "center" },
+  // The negative margin trims the container's bottom padding without losing its keyboard inset.
+  footer: { marginTop: "auto", paddingTop: space.md, marginBottom: -space.smd },
+});

@@ -6,32 +6,32 @@
  */
 
 /** Hand tenses (anticipation) right before the snap. */
-export const WINDUP_START_MS = 120;
+export const WINDUP_START_MS = 60;
 
 /** The snap: hand flick, haptic, flash, sparkles and stars all land here. */
-export const T_SNAP = 560;
+export const T_SNAP = 300;
 
 /** How long the flick takes before the hand springs back to rest. */
 export const FLICK_MS = 80;
 
 /** Stars (red, blue, green) leave the fingertips one after another and fly home along an arc. */
-export const STAR_STAGGER_MS = { red: 0, blue: 70, green: 130 } as const;
-export const STAR_BURST_MS = 700;
+export const STAR_STAGGER_MS = { red: 0, blue: 45, green: 90 } as const;
+export const STAR_BURST_MS = 520;
 
 /** Soft glow at the fingertips on the snap. */
 export const FLASH_MS = 520;
 
 /** Sparkle particles thrown off by the snap. */
 export const SPARKLE_COUNT = 9;
-export const SPARKLE_MS = 760;
+export const SPARKLE_MS = 560;
 
 /** Content that follows the snap. */
-export const TAGLINE_START_MS = T_SNAP + 260;
-export const TAGLINE_WORD_STEP_MS = 70;
-export const TAGLINE_WORD_MS = 380;
-export const PROGRESS_FADE_MS = T_SNAP + 640;
-export const STATUS_FADE_MS = T_SNAP + 720;
-export const STATUS_FADE_DURATION_MS = 360;
+export const TAGLINE_START_MS = T_SNAP + 80;
+export const TAGLINE_WORD_STEP_MS = 45;
+export const TAGLINE_WORD_MS = 250;
+export const PROGRESS_FADE_MS = T_SNAP + 260;
+export const STATUS_FADE_MS = T_SNAP + 300;
+export const STATUS_FADE_DURATION_MS = 260;
 
 /**
  * Splash → app hand-off, in order:
@@ -40,7 +40,7 @@ export const STATUS_FADE_DURATION_MS = 360;
  *  3. idle      – wait until the JS thread is smooth again,
  *  4. reveal    – iris opens on the finished Locker.
  */
-export const CALM_MS = 140;
+export const CALM_MS = 80;
 /** JS frames in a row that must come in under `IDLE_FRAME_MS` before we reveal. */
 export const IDLE_STABLE_FRAMES = 6;
 export const IDLE_FRAME_MS = 26;
@@ -50,9 +50,9 @@ export const HANDOFF_MAX_WAIT_MS = 1800;
 export const HANDOFF_SETTLE_MS = 80;
 
 /** Reveal: content lifts away, then the iris opens from the logo. Total = `REVEAL_MS`. */
-export const CONTENT_EXIT_MS = 240;
+export const CONTENT_EXIT_MS = 180;
 export const IRIS_DELAY_MS = 40;
-export const IRIS_MS = 760;
+export const IRIS_MS = 460;
 export const REVEAL_MS = IRIS_DELAY_MS + IRIS_MS;
 /** Reduce-Motion dissolve: a plain, quick fade. */
 export const REVEAL_REDUCED_MS = 180;

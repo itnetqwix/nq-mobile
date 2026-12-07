@@ -10,7 +10,9 @@
     "error": "Error",
     "ok": "OK",
     "openMenu": "Menü öffnen",
-    "action": "Aktion"
+    "action": "Aktion",
+    "delete": "Löschen",
+    "continue": "Weiter"
   },
   "nav": {
     "dashboard": "Übersicht",
@@ -803,7 +805,10 @@
     "requiredBody": "Please fill in both subject and description.",
     "sentTitle": "Sent!",
     "sentBody": "Your message has been sent. We'll get back to you soon.",
-    "sendFailed": "Failed to send message. Please try again."
+    "sendFailed": "Failed to send message. Please try again.",
+    "errRequired": "Pflichtfeld",
+    "errEmail": "Gültige E-Mail eingeben",
+    "errDescription": "Bitte mit mindestens 10 Zeichen beschreiben"
   },
   "about": {
     "tagline": "The Platform for Expert Coaching",
@@ -872,7 +877,15 @@
     "enhanceWithAi": "Enhance with AI",
     "apply": "Apply",
     "saveChanges": "Save changes",
-    "userDefault": "User"
+    "userDefault": "User",
+    "emailLabel": "E-Mail",
+    "dobLabel": "Geburtsdatum",
+    "emailLockedHint": "Deine bestätigte E-Mail. Zum Ändern den Support kontaktieren.",
+    "errPhone": "Gültige Telefonnummer eingeben",
+    "errLink": "Gültigen Link oder Namen eingeben",
+    "hourlyRateRange": "Zwischen {{min}} $ und {{max}} $ pro Stunde",
+    "teachingStylePlaceholder": "Wie coachst du normalerweise?",
+    "curriculumPlaceholder": "Was behandelst du in den Stunden?"
   },
   "invites": {
     "title": "Invite friends",
@@ -1557,6 +1570,257 @@
     "clipTooLarge": {
       "upgradeBody": "{{plan}} erlaubt Videos bis zu {{next}}.",
       "cta": "Optionen ansehen"
+    }
+  },
+  "onboarding": {
+    "tour": {
+      "steps": {
+        "welcome": {
+          "title": "Willkommen bei NetQwix",
+          "body": "Wir gehen die App gemeinsam durch, öffnen jede Seite und zeigen, was sie kann."
+        },
+        "approved": {
+          "title": "Du bist freigeschaltet!",
+          "body": "Dein Profil ist online. So wirst du gebucht und bezahlt."
+        },
+        "review": {
+          "title": "Dein Profil wird geprüft",
+          "body": "Während der Prüfung kannst du schon Folgendes einrichten."
+        },
+        "done": {
+          "title": "Alles bereit",
+          "body": "Das war die Tour. Du kannst sie jederzeit im Tab Konto wiederholen."
+        },
+        "reviewDone": {
+          "title": "Das war's fürs Erste",
+          "body": "Wir benachrichtigen dich bei Freigabe. Dann werden Sitzungen, Chats und Wallet freigeschaltet."
+        },
+        "upload": {
+          "title": "Lade deine Videos hoch",
+          "body": "Dein Locker ist die Zentrale für deine Clips.",
+          "b1": "Videos deiner Technik oder deines Spiels",
+          "b2": "Für deine nächste Stunde bereithalten"
+        },
+        "gamePlans": {
+          "title": "Spielpläne",
+          "body": "Hier liegen die Berichte deiner Stunden.",
+          "b1": "Notizen und Screenshots aus Stunden",
+          "b2": "Vor dem Üben nachlesen"
+        },
+        "book": {
+          "title": "Experten buchen",
+          "body": "Finde den passenden Coach für deinen Sport.",
+          "b1": "Experten und Profile ansehen",
+          "b2": "Sofort buchen oder Termin wählen"
+        },
+        "sessions": {
+          "title": "Deine Sitzungen",
+          "body": "Alle gebuchten Stunden an einem Ort.",
+          "b1": "Kommende und vergangene Stunden",
+          "b2": "Von hier pünktlich beitreten"
+        },
+        "wallet": {
+          "title": "Deine Wallet",
+          "body": "Bezahle Stunden mit der NetQwix-Wallet.",
+          "b1": "Guthaben aufladen und Karten verwalten",
+          "b2": "Aktivität prüfen und PIN festlegen"
+        },
+        "requests": {
+          "title": "Anfragen und nächste Stunden",
+          "body": "Start ist deine tägliche Übersicht.",
+          "b1": "Neue Anfragen sehen",
+          "b2": "Prüfen, was ansteht"
+        },
+        "availability": {
+          "title": "Verfügbarkeit festlegen",
+          "body": "Lege fest, wann man dich buchen kann.",
+          "b1": "Freie Stunden pro Tag markieren",
+          "b2": "Zeitzone überprüfen"
+        },
+        "expertSessions": {
+          "title": "Deine Sitzungen",
+          "body": "Verwalte alle Stunden, die du gibst.",
+          "b1": "Kommende und vergangene Stunden",
+          "b2": "Oben zu Verfügbarkeit wechseln"
+        },
+        "earnings": {
+          "title": "Einnahmen und Auszahlungen",
+          "body": "Behalte Verdienst und Ziel im Blick.",
+          "b1": "Bankkonto oder Debitkarte verbinden",
+          "b2": "Trends und Zahlungsverlauf ansehen"
+        },
+        "community": {
+          "title": "Community",
+          "body": "Lerne andere NetQwix-Mitglieder kennen.",
+          "b1": "Nach Name oder Fähigkeit suchen",
+          "b2": "Vernetzen und Nachricht senden"
+        },
+        "chats": {
+          "title": "Chats",
+          "body": "Bleib zwischen den Stunden im Gespräch.",
+          "b1": "Schreiben und Videos teilen",
+          "b2": "Archivierte und geplante Nachrichten finden"
+        },
+        "account": {
+          "title": "Dein Konto",
+          "body": "Dein Profil und Einstellungen.",
+          "b1": "Profil und Sicherheit bearbeiten",
+          "b2": "Wallet öffnen und Tour wiederholen"
+        }
+      },
+      "done": "Verstanden"
+    },
+    "welcome": {
+      "role": {
+        "enthusiast": "Enthusiast",
+        "expert": "Experte"
+      },
+      "start": "Zeig mir die App",
+      "later": "Selbst erkunden",
+      "trainee": {
+        "title": "Willkommen bei NetQwix",
+        "titleNamed": "Willkommen, {{name}}",
+        "subtitle": "Persönliches Coaching durch Experten, wo immer du spielst.",
+        "r1": {
+          "title": "Finde deinen Experten",
+          "body": "Nach Sport suchen und passend buchen."
+        },
+        "r2": {
+          "title": "Live trainieren",
+          "body": "Videostunden mit Feedback zum Nachschauen."
+        },
+        "r3": {
+          "title": "Eine Wallet",
+          "body": "Einmal aufladen und mit einem Tipp bezahlen."
+        }
+      },
+      "trainer_approved": {
+        "title": "Willkommen bei NetQwix",
+        "titleNamed": "Willkommen, {{name}}",
+        "subtitle": "Du bist freigeschaltet. Holen wir dir Buchungen.",
+        "r1": {
+          "title": "Kalender öffnen",
+          "body": "Lege deine buchbaren Zeiten fest."
+        },
+        "r2": {
+          "title": "Live coachen",
+          "body": "Per Video unterrichten und Spielpläne teilen."
+        },
+        "r3": {
+          "title": "Bezahlt werden",
+          "body": "Auszahlung verbinden und Einnahmen verfolgen."
+        }
+      },
+      "trainer_intro": {
+        "title": "Bewerbung eingegangen",
+        "titleNamed": "Danke, {{name}}",
+        "subtitle": "Unser Team prüft dein Expertenprofil.",
+        "r1": {
+          "title": "Bewerbung gesendet",
+          "body": "Deine Angaben sind bei uns."
+        },
+        "r2": {
+          "title": "In Prüfung",
+          "body": "Wir prüfen dein Profil und melden uns."
+        },
+        "r3": {
+          "title": "Loslegen",
+          "body": "Nach der Freigabe Buchungen annehmen."
+        }
+      }
+    },
+    "skip": "Überspringen",
+    "next": "Weiter",
+    "counter": "{{current}} von {{total}}"
+  },
+  "intro": {
+    "slides": {
+      "leap": {
+        "chip1": "Sofortstunden",
+        "chip2": "Geplante Stunden",
+        "chip3": "Video-Feedback",
+        "title": "Bring dein Spiel voran",
+        "body": "Einzelcoaching mit geprüften Experten, für jeden Sportler.",
+        "badge": "Live-Coaching"
+      },
+      "coaches": {
+        "chip1": "Suche nach Sport",
+        "chip2": "Bewertungen",
+        "chip3": "Favoriten",
+        "title": "Finde deinen Experten",
+        "body": "Nach Sport, Niveau und Zeit suchen. Favoriten speichern und buchen.",
+        "badge": "Geprüfte Experten"
+      },
+      "live": {
+        "chip1": "Spielpläne",
+        "chip2": "Videoablage",
+        "chip3": "Sichere Wallet",
+        "title": "Live trainieren, überall",
+        "body": "HD-Videostunden, geteilte Videos und Spielpläne in deinem Locker.",
+        "badge": "Alles in einem"
+      }
+    },
+    "skip": "Überspringen",
+    "next": "Weiter",
+    "getStarted": "Los geht's"
+  },
+  "trainerProfile": {
+    "certificatesTitle": "Zertifikate",
+    "certificatesHint": "Füge Zertifizierungen oder Lizenzen hinzu, die Enthusiasten kennen sollten.",
+    "certTitle": "Name des Zertifikats",
+    "certIssuer": "Ausstellende Stelle",
+    "certIssued": "Ausgestellt",
+    "certExpires": "Gültig bis",
+    "addCertificate": "Zertifikat hinzufügen",
+    "workTitle": "Berufserfahrung",
+    "workHint": "Teile deine Erfahrung als Coach, Lehrkraft oder Sportler.",
+    "workRoleTitle": "Position",
+    "workCompany": "Organisation",
+    "workLocation": "Ort",
+    "workStart": "Beginn",
+    "workEnd": "Ende",
+    "workCurrent": "Ich arbeite derzeit hier",
+    "workDescription": "Beschreibung",
+    "addWork": "Erfahrung hinzufügen",
+    "degreesTitle": "Ausbildung",
+    "degreesHint": "Füge Abschlüsse oder Ausbildungen hinzu.",
+    "degreeName": "Abschluss",
+    "fieldOfStudy": "Studienfach",
+    "institution": "Schule / Institution",
+    "degreeLocation": "Ort",
+    "graduationYear": "Abschlussjahr",
+    "addDegree": "Abschluss hinzufügen",
+    "skipForNow": "Vorerst überspringen",
+    "present": "Heute",
+    "setupTitle": "Vervollständige dein Expertenprofil",
+    "intro": "Enthusiasten sehen es vor der Buchung. Jeder Eintrag wird sofort gespeichert.",
+    "progress": "{{done}} von {{total}} Bereichen ausgefüllt",
+    "edit": "Bearbeiten",
+    "saveFailed": "Speichern fehlgeschlagen",
+    "deleteTitle": "Diesen Eintrag löschen?",
+    "deleteBody": "Er wird aus deinem öffentlichen Profil entfernt.",
+    "discardTitle": "Änderungen verwerfen?",
+    "keepEditing": "Weiter bearbeiten",
+    "discard": "Verwerfen",
+    "errRequired": "Pflichtfeld",
+    "errMonth": "Jahr und Monat, z. B. 2024-03",
+    "errYear": "Vierstellige Jahreszahl eingeben",
+    "errFuture": "Datum darf nicht in der Zukunft liegen",
+    "errOrder": "Liegt vor dem Beginn"
+  },
+  "expertProfile": {
+    "teachingStyle": "Lehrstil",
+    "curriculum": "Lehrplan"
+  },
+  "trainerPromo": {
+    "fields": {
+      "description": "Beschreibung (optional)",
+      "min_order_amount": "Mindestbestellwert ($)",
+      "max_discount_amount": "Maximaler Rabatt ($)"
+    },
+    "errors": {
+      "percentMax": "Höchstens 100 Prozent",
+      "dateFormat": "Echtes Datum als JJJJ-MM-TT eingeben"
     }
   }
 }

@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import {
+  Easing,
+  makeMutable,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -12,6 +14,7 @@ import { floatingTabBarBottomInset } from "./tabBarInsets";
 export const TAB_BAR_HIDE_OFFSET = 120;
 const SCROLL_DELTA_THRESHOLD = 8;
 const MIN_SCROLL_Y_TO_HIDE = 64;
+const TAB_BAR_MOTION = { duration: 260, easing: Easing.out(Easing.cubic) };
 
 type TabBarScrollContextValue = {
   translateY: SharedValue<number>;
@@ -23,45 +26,45 @@ type TabBarScrollContextValue = {
 
 const TabBarScrollContext = createContext<TabBarScrollContextValue | null>(null);
 
+/**
+ * Hide progress of the tab bar (0 shown, TAB_BAR_HIDE_OFFSET hidden). Module level
+ * so things mounted outside the provider (the Zizzy button) move in the same frame.
+ */
+export const tabBarTranslateY = makeMutable(0);
+let targetOffset = 0;
+
+export function setTabBarHidden(hidden: boolean): void {
+  const next = hidden ? TAB_BAR_HIDE_OFFSET : 0;
+  // Re-issuing the same animation on every scroll event restarts its easing and stutters.
+  if (next === targetOffset) return;
+  targetOffset = next;
+  tabBarTranslateY.value = withTiming(next, TAB_BAR_MOTION);
+}
+
 export function TabBarScrollProvider({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
-  const translateY = useSharedValue(0);
+  const translateY = tabBarTranslateY;
   const lastY = useSharedValue(0);
   const [overlayInset, setOverlayInset] = useState(() =>
     floatingTabBarBottomInset(insets.bottom)
   );
 
-  const setVisible = useCallback(
-    (visible: boolean) => {
-      translateY.value = withTiming(visible ? 0 : TAB_BAR_HIDE_OFFSET, { duration: 220 });
-    },
-    [translateY]
-  );
+  const setVisible = useCallback((visible: boolean) => setTabBarHidden(!visible), []);
 
   const reportScroll = useCallback(
     (y: number) => {
-      const prev = lastY.value;
-      const delta = y - prev;
-      lastY.value = y;
-
       if (y <= MIN_SCROLL_Y_TO_HIDE) {
-        if (translateY.value !== 0) {
-          translateY.value = withTiming(0, { duration: 220 });
-        }
+        lastY.value = y;
+        setTabBarHidden(false);
         return;
       }
-
-      if (delta > SCROLL_DELTA_THRESHOLD) {
-        if (translateY.value !== TAB_BAR_HIDE_OFFSET) {
-          translateY.value = withTiming(TAB_BAR_HIDE_OFFSET, { duration: 220 });
-        }
-      } else if (delta < -SCROLL_DELTA_THRESHOLD) {
-        if (translateY.value !== 0) {
-          translateY.value = withTiming(0, { duration: 220 });
-        }
-      }
+      const delta = y - lastY.value;
+      // Keep the old anchor so a slow drag still adds up to the threshold.
+      if (Math.abs(delta) <= SCROLL_DELTA_THRESHOLD) return;
+      lastY.value = y;
+      setTabBarHidden(delta > 0);
     },
-    [lastY, translateY]
+    [lastY]
   );
 
   const value = useMemo(

@@ -60,6 +60,7 @@ export function StudentNoteSheet({ visible, traineeId, traineeName, onClose }: P
       void queryClient.invalidateQueries({ queryKey });
       onClose();
     },
+    onError: () => Alert.alert(t("common.error"), t("traineeNote.saveFailed")),
   });
 
   return (

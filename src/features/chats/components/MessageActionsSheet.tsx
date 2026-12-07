@@ -39,6 +39,8 @@ type Props = {
   onClose: () => void;
   actions: MessageAction[];
   onReact: (emoji: string) => void;
+  /** False hides the emoji row (blocked chat). */
+  canReact?: boolean;
   currentReaction?: string | null;
 };
 
@@ -47,6 +49,7 @@ export function MessageActionsSheet({
   onClose,
   actions,
   onReact,
+  canReact = true,
   currentReaction,
 }: Props) {
   const c = useThemeColors();
@@ -90,24 +93,26 @@ export function MessageActionsSheet({
             { transform: [{ translateY: slide }] },
           ]}
         >
-          <View style={styles.reactionsRow}>
-            {REACTION_EMOJIS.map((emoji) => {
-              const active = currentReaction === emoji;
-              return (
-                <Pressable
-                  key={emoji}
-                  onPress={() => {
-                    haptics.tap();
-                    onReact(emoji);
-                    onClose();
-                  }}
-                  style={[styles.reactionPill, active && styles.reactionPillActive]}
-                >
-                  <Text style={styles.reactionEmoji}>{emoji}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          {canReact ? (
+            <View style={styles.reactionsRow}>
+              {REACTION_EMOJIS.map((emoji) => {
+                const active = currentReaction === emoji;
+                return (
+                  <Pressable
+                    key={emoji}
+                    onPress={() => {
+                      haptics.tap();
+                      onReact(emoji);
+                      onClose();
+                    }}
+                    style={[styles.reactionPill, active && styles.reactionPillActive]}
+                  >
+                    <Text style={styles.reactionEmoji}>{emoji}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
 
           <View style={styles.actionsCard}>
             {actions.map((a, idx) => (

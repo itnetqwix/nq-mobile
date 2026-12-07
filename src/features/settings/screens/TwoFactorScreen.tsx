@@ -13,6 +13,7 @@
  * but renders harmlessly for trainees if linked directly.
  */
 
+import { ErrorState } from "@/components/ui/ErrorState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, Switch, View } from "react-native";
@@ -111,11 +112,13 @@ export function TwoFactorScreen() {
       void qc.invalidateQueries({ queryKey: STATUS_KEY });
       void qc.invalidateQueries({ queryKey: DEVICES_KEY });
     },
+    onError: (e) => Alert.alert(t("common.error", { defaultValue: "Error" }), getApiErrorMessage(e)),
   });
 
   const revokeMut = useMutation({
     mutationFn: (id: string) => revokeTrustedDevice(id),
     onSuccess: () => void qc.invalidateQueries({ queryKey: DEVICES_KEY }),
+    onError: (e) => Alert.alert(t("common.error", { defaultValue: "Error" }), getApiErrorMessage(e)),
   });
 
   const handleStartEnrolment = useCallback(() => {
@@ -177,7 +180,9 @@ export function TwoFactorScreen() {
 
   return (
     <ScreenContainer scroll padding="md" background={c.surface}>
-      {statusQ.isLoading ? (
+      {statusQ.isError && !statusQ.data ? (
+        <ErrorState onRetry={() => void statusQ.refetch()} />
+      ) : statusQ.isLoading ? (
         <ActivityIndicator color={c.brandAccent} style={{ marginVertical: space.lg }} />
       ) : status.enabled ? (
         <StaggerIn index={1}>

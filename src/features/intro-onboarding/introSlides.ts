@@ -9,6 +9,8 @@ export type IntroSlide = {
   badgeKey: string;
   icon: "trending-up" | "people" | "videocam";
   accent: string;
+  /** Short feature names under the body copy. */
+  chipKeys: string[];
 };
 
 export const INTRO_SLIDES: readonly IntroSlide[] = [
@@ -20,6 +22,7 @@ export const INTRO_SLIDES: readonly IntroSlide[] = [
     badgeKey: "intro.slides.leap.badge",
     icon: "trending-up",
     accent: introSlideAccents.leap,
+    chipKeys: [1, 2, 3].map((n) => `intro.slides.leap.chip${n}`),
   },
   {
     id: "coaches",
@@ -29,6 +32,7 @@ export const INTRO_SLIDES: readonly IntroSlide[] = [
     badgeKey: "intro.slides.coaches.badge",
     icon: "people",
     accent: introSlideAccents.coaches,
+    chipKeys: [1, 2, 3].map((n) => `intro.slides.coaches.chip${n}`),
   },
   {
     id: "live",
@@ -38,5 +42,6 @@ export const INTRO_SLIDES: readonly IntroSlide[] = [
     badgeKey: "intro.slides.live.badge",
     icon: "videocam",
     accent: introSlideAccents.live,
+    chipKeys: [1, 2, 3].map((n) => `intro.slides.live.chip${n}`),
   },
 ] as const;

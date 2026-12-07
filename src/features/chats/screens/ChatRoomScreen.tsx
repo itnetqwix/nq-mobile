@@ -1,4 +1,10 @@
-import { blockUserById, reportUserById } from "../../settings/api/privacyApi";
+import {
+  BLOCKED_USERS_KEY,
+  confirmBlock,
+  confirmUnblock,
+  refreshBlockState,
+  useIsBlocked,
+} from "../../safety/blockContact";
 import { promptReport } from "../../safety/promptReport";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
@@ -157,14 +163,6 @@ const EMOJI_LIST = [
   "😊","🤗","😇","🤔","😏","🥳","😱","💀","👀","🙌",
 ];
 
-const REPORT_REASON_KEYS = [
-  "harassment",
-  "spam",
-  "inappropriate",
-  "fakeAccount",
-  "other",
-] as const;
-
 // ─── Main component ─────────────────────────────────────────────────────────
 
 export function ChatRoomScreen({
@@ -220,11 +218,8 @@ export function ChatRoomScreen({
   const [profileSearch, setProfileSearch] = useState("");
   const debouncedProfileSearch = useDebouncedValue(profileSearch, SEARCH_LOCAL_DEBOUNCE_MS);
   const [profileTab, setProfileTab] = useState<"info" | "media" | "search">("info");
-  const { partnerOnline, partnerLastSeen } = useChatPartnerPresence({
-    partnerId: partner?._id,
-    enabled: !isGroup,
-    seed: partnerPresenceSeed,
-  });
+  // Only *my* block is ever shown. Being blocked looks like a normal chat.
+  const iBlocked = useIsBlocked(isGroup ? undefined : partner?._id);
   const [disappearingTtlMinutes, setDisappearingTtlMinutes] = useState(0);
   const currentUserId = String((authUser as any)?._id ?? (authUser as any)?.id ?? "");
   const chatE2E = useChatE2E(isGroup ? undefined : partner?._id);
@@ -246,6 +241,13 @@ export function ChatRoomScreen({
   const retryFailedMessage = useCallback(
     async (item: Message) => {
       if (item.status !== "failed") return;
+      const blockedPartner = queryClient
+        .getQueryData<{ _id: string }[]>(BLOCKED_USERS_KEY)
+        ?.some((u) => String(u._id) === String(partner?._id));
+      if (!isGroup && blockedPartner) {
+        confirmUnblock(t, queryClient, { userId: partner._id, name: partner.fullname ?? t("chats.room.defaultUserName") });
+        return;
+      }
       // A failed media bubble's `mediaUrl` is the local file path — retry must re-upload it
       // (queue flush does that when `mediaUrl` is empty and the local file is present).
       const local = item._local ?? null;
@@ -345,6 +347,7 @@ export function ChatRoomScreen({
     hasPaidSession: boolean;
     remainingToday: number;
     dailyLimit: number;
+    hidePresence?: boolean;
   } | null>(null);
   const [rateLimited, setRateLimited] = useState(false);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -362,7 +365,37 @@ export function ChatRoomScreen({
         if (data) setChatPolicy(data);
       } catch { /* non-critical */ }
     })();
-  }, [partner?._id, isGroup]);
+  }, [partner?._id, isGroup, iBlocked]);
+
+  // Hidden until the server says otherwise, so "online" never flashes across a block.
+  const presenceHidden = iBlocked || !chatPolicy || chatPolicy.hidePresence === true;
+  const { partnerOnline, partnerLastSeen } = useChatPartnerPresence({
+    partnerId: partner?._id,
+    enabled: !isGroup && !presenceHidden,
+    seed: partnerPresenceSeed,
+  });
+
+  const unblockPartner = useCallback(() => {
+    if (!partner?._id) return;
+    confirmUnblock(t, queryClient, { userId: partner._id, name: partner.fullname ?? t("chats.room.defaultUserName") });
+  }, [partner, queryClient, t]);
+
+  const blockPartner = useCallback(() => {
+    if (!partner?._id) return;
+    setReplyTo(null);
+    setShowEmoji(false);
+    Keyboard.dismiss();
+    confirmBlock(t, queryClient, { userId: partner._id, name: partner.fullname ?? t("chats.room.defaultUserName") });
+  }, [partner, queryClient, t]);
+
+  const reportPartner = useCallback(() => {
+    if (!partner?._id) return;
+    promptReport(
+      t,
+      { userId: partner._id, userName: partner.fullname },
+      { onBlocked: () => refreshBlockState(queryClient) }
+    );
+  }, [partner, queryClient, t]);
 
   // Android hardware back closes the thread (modals above it consume back first).
   // Focus-scoped so a thread left mounted on another tab never hijacks back.
@@ -397,7 +430,7 @@ export function ChatRoomScreen({
     conversationId,
     currentUserId,
   });
-  const partnerTyping = typingIds.length > 0;
+  const partnerTyping = !iBlocked && typingIds.length > 0;
 
   const handleTextChange = useCallback((t: string) => {
     setText(t);
@@ -731,6 +764,7 @@ export function ChatRoomScreen({
         } else {
           // Keep the message as a failed bubble ("tap to retry") instead of losing the text.
           markLocalFailed(tempId);
+          void queryClient.invalidateQueries({ queryKey: BLOCKED_USERS_KEY });
           haptics.error();
           Alert.alert(
             t("chats.room.alerts.sendFailedTitle"),
@@ -1191,21 +1225,24 @@ export function ChatRoomScreen({
                   : partner?.fullname,
               content: { type: "chat_message", id: item._id, conversationId },
             },
-            { onBlocked: onGoBack }
+            { onBlocked: () => refreshBlockState(queryClient) }
           );
         },
       });
     }
 
-    return actions;
+    // Blocked: keep what only affects me (copy, forward, delete, report).
+    return iBlocked
+      ? actions.filter((a) => !["reply", "pin", "edit"].includes(a.id))
+      : actions;
   }, [
+    iBlocked,
     actionMessage,
     chatE2E,
     conversationId,
     currentUserId,
     partner?._id,
     partner?.fullname,
-    onGoBack,
     pinnedPayload?.message?._id,
     patchServerMessages,
     messagesKey,
@@ -1328,138 +1365,41 @@ export function ChatRoomScreen({
       }
       return;
     }
-    const options = [
-      t("chats.room.alerts.blockUserTitle"),
-      t("chats.room.alerts.reportUser"),
-      t("common.cancel"),
-    ];
+    const blockLabel = iBlocked
+      ? t("chats.room.blocked.unblockUser")
+      : t("chats.room.alerts.blockUserTitle");
+    const toggleBlock = iBlocked ? unblockPartner : blockPartner;
+    const title = partner?.fullname ?? t("chats.room.defaultUserName");
     if (Platform.OS === "ios") {
       ActionSheetIOS.showActionSheetWithOptions(
         {
-          options,
-          destructiveButtonIndex: 0,
+          options: [blockLabel, t("chats.room.alerts.reportUser"), t("common.cancel")],
+          destructiveButtonIndex: iBlocked ? undefined : 0,
           cancelButtonIndex: 2,
-          title: partner?.fullname ?? t("chats.room.defaultUserName"),
+          title,
         },
-        async (idx) => {
-          if (idx === 0) {
-            Alert.alert(
-              t("chats.room.alerts.blockUserTitle"),
-              t("chats.room.alerts.blockConfirmBody", { name: partner?.fullname }),
-              [
-                { text: t("common.cancel"), style: "cancel" },
-                {
-                  text: t("chats.room.alerts.blockAction"),
-                  style: "destructive",
-                  onPress: async () => {
-                    try {
-                      await blockUserById(partner._id);
-                      Alert.alert(t("common.done"), t("chats.room.alerts.blockDoneBody"));
-                      onGoBack();
-                    } catch (e: any) {
-                      Alert.alert(
-                        t("common.error"),
-                        e?.response?.data?.error ?? t("chats.room.alerts.blockFailedBody")
-                      );
-                    }
-                  },
-                },
-              ]
-            );
-          } else if (idx === 1) {
-            ActionSheetIOS.showActionSheetWithOptions(
-              {
-                options: [
-                  ...REPORT_REASON_KEYS.map((key) => t(`chats.room.reportReasons.${key}`)),
-                  t("common.cancel"),
-                ],
-                cancelButtonIndex: REPORT_REASON_KEYS.length,
-                title: t("chats.room.alerts.reportReasonTitle"),
-              },
-              async (rIdx) => {
-                if (rIdx >= REPORT_REASON_KEYS.length) return;
-                const reasonKey = REPORT_REASON_KEYS[rIdx];
-                try {
-                  await reportUserById(partner._id, t(`chats.room.reportReasons.${reasonKey}`));
-                  Alert.alert(
-                    t("chats.room.alerts.reportSubmittedTitle"),
-                    t("chats.room.alerts.reportSubmittedBody")
-                  );
-                } catch (e: any) {
-                  Alert.alert(
-                    t("common.error"),
-                    e?.response?.data?.error ?? t("chats.room.alerts.reportFailedBody")
-                  );
-                }
-              }
-            );
-          }
+        (idx) => {
+          if (idx === 0) toggleBlock();
+          else if (idx === 1) reportPartner();
         }
       );
     } else {
-      Alert.alert(
-        partner?.fullname ?? t("chats.room.defaultUserName"),
-        t("chats.room.alerts.chooseAction"),
-        [
-          {
-            text: t("chats.room.alerts.blockUserTitle"),
-            style: "destructive",
-            onPress: () => {
-              Alert.alert(
-                t("chats.room.alerts.blockConfirmTitle"),
-                t("chats.room.alerts.blockConfirmBody", { name: partner?.fullname }),
-                [
-                  { text: t("common.cancel"), style: "cancel" },
-                  {
-                    text: t("chats.room.alerts.blockAction"),
-                    style: "destructive",
-                    onPress: async () => {
-                      try {
-                        await blockUserById(partner._id);
-                        Alert.alert(t("common.done"), t("chats.room.alerts.blockDoneBody"));
-                        onGoBack();
-                      } catch (e: any) {
-                        Alert.alert(
-                          t("common.error"),
-                          e?.response?.data?.error ?? t("chats.room.alerts.blockFailedBody")
-                        );
-                      }
-                    },
-                  },
-                ]
-              );
-            },
-          },
-          {
-            text: t("chats.room.alerts.reportUser"),
-            onPress: () => {
-              Alert.alert(t("chats.room.alerts.reportReasonTitle"), "", [
-                ...REPORT_REASON_KEYS.map((reasonKey) => ({
-                  text: t(`chats.room.reportReasons.${reasonKey}`),
-                  onPress: async () => {
-                    try {
-                      await reportUserById(partner._id, t(`chats.room.reportReasons.${reasonKey}`));
-                      Alert.alert(
-                        t("chats.room.alerts.reportSubmittedTitle"),
-                        t("chats.room.alerts.reportSubmittedShort")
-                      );
-                    } catch (e: any) {
-                      Alert.alert(
-                        t("common.error"),
-                        e?.response?.data?.error ?? t("chats.room.alerts.reportFailedBody")
-                      );
-                    }
-                  },
-                })),
-                { text: t("common.cancel"), style: "cancel" as const },
-              ]);
-            },
-          },
-          { text: t("common.cancel"), style: "cancel" },
-        ]
-      );
+      Alert.alert(title, t("chats.room.alerts.chooseAction"), [
+        { text: blockLabel, style: iBlocked ? "default" : "destructive", onPress: toggleBlock },
+        { text: t("chats.room.alerts.reportUser"), onPress: reportPartner },
+        { text: t("common.cancel"), style: "cancel" },
+      ]);
     }
-  }, [isGroup, onGoBack, openDisappearingPicker, partner, t]);
+  }, [
+    isGroup,
+    openDisappearingPicker,
+    partner,
+    t,
+    iBlocked,
+    unblockPartner,
+    blockPartner,
+    reportPartner,
+  ]);
 
   const chatMediaItems = useMemo(() => buildChatMediaList(allMessages), [allMessages]);
   const sharedMediaItems = useMemo(() => buildChatSharedMediaList(allMessages), [allMessages]);
@@ -1524,12 +1464,13 @@ export function ChatRoomScreen({
   );
   const handleBubbleReact = useCallback(
     (messageId: string, emoji: string) => {
+      if (iBlocked) return;
       applyReaction(messageId, emoji);
       void reactToMessage(messageId, emoji).catch(() => {
         queryClient.invalidateQueries({ queryKey: messagesKey });
       });
     },
-    [applyReaction, messagesKey, queryClient]
+    [applyReaction, messagesKey, queryClient, iBlocked]
   );
 
   const renderMessage = useCallback(
@@ -1627,7 +1568,7 @@ export function ChatRoomScreen({
 
   const partnerName = partner?.fullname ?? t("chats.room.defaultChatName");
   const partnerAvatar = getS3ImageUrl(partner?.profile_picture);
-  const showPolicyBanner = !isGroup && !!(chatPolicy && !chatPolicy.hasPaidSession);
+  const showPolicyBanner = !isGroup && !iBlocked && !!(chatPolicy && !chatPolicy.hasPaidSession);
 
   const sharedMedia = sharedMediaItems;
 
@@ -1657,7 +1598,9 @@ export function ChatRoomScreen({
 
   // Priority: queued > typing > (group) members > online > last seen > encryption status.
   // Encryption status used to outrank presence, hiding "Online" in every E2E chat.
-  const headerSubtitle = pendingSendCount > 0
+  const headerSubtitle = iBlocked
+    ? ""
+    : pendingSendCount > 0
     ? t("chats.room.queued", { count: pendingSendCount })
     : partnerTyping
       ? typingText
@@ -1738,15 +1681,17 @@ export function ChatRoomScreen({
             )}
           </View>
         </Pressable>
-        <Pressable
-          onPress={() => setScheduleComposerOpen(true)}
-          hitSlop={10}
-          style={styles.headerMore}
-          accessibilityRole="button"
-          accessibilityLabel={t("chats.room.scheduleMessageA11y")}
-        >
-          <Icon name="calendar-outline" size={20} color={themeColors.textMuted} />
-        </Pressable>
+        {iBlocked ? null : (
+          <Pressable
+            onPress={() => setScheduleComposerOpen(true)}
+            hitSlop={10}
+            style={styles.headerMore}
+            accessibilityRole="button"
+            accessibilityLabel={t("chats.room.scheduleMessageA11y")}
+          >
+            <Icon name="calendar-outline" size={20} color={themeColors.textMuted} />
+          </Pressable>
+        )}
         <Pressable
           onPress={handleProfileAction}
           hitSlop={10}
@@ -1770,149 +1715,162 @@ export function ChatRoomScreen({
       <KeyboardStickyComposerLayout
         style={styles.keyboardWrap}
         composer={
-          <View style={styles.composer}>
-            {!deviceOnline ? (
-              <View style={styles.offlineChip} accessibilityLiveRegion="polite">
-                <Icon name="cloud-offline-outline" size={14} color={themeColors.textInverse} />
-                <Text style={styles.offlineChipText} numberOfLines={1}>
-                  {t("chats.room.composerOffline", {
-                    defaultValue: "You're offline: messages will send when you're back",
-                  })}
-                </Text>
-              </View>
-            ) : null}
-            {replyTo ? (
-              <View style={styles.replyBar}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.replyBarLabel}>{t("chats.room.replyingTo")}</Text>
-                  <Text style={styles.replyBarText} numberOfLines={1}>
-                    {chatE2E.decryptForDisplay(replyTo.content)}
+          iBlocked ? (
+            <Pressable
+              style={[styles.composer, styles.blockedBar]}
+              onPress={unblockPartner}
+              accessibilityRole="button"
+              accessibilityLabel={t("chats.room.blocked.bar", { name: partnerName })}
+            >
+              <Icon name="ban-outline" size={18} color={themeColors.textMuted} />
+              <Text style={styles.blockedText}>{t("chats.room.blocked.bar", { name: partnerName })}</Text>
+              <Text style={styles.blockedAction}>{t("chats.room.blocked.tapToUnblock")}</Text>
+            </Pressable>
+          ) : (
+            <View style={styles.composer}>
+              {!deviceOnline ? (
+                <View style={styles.offlineChip} accessibilityLiveRegion="polite">
+                  <Icon name="cloud-offline-outline" size={14} color={themeColors.textInverse} />
+                  <Text style={styles.offlineChipText} numberOfLines={1}>
+                    {t("chats.room.composerOffline", {
+                      defaultValue: "You're offline: messages will send when you're back",
+                    })}
                   </Text>
                 </View>
-                <Pressable
-                  onPress={() => setReplyTo(null)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("chats.room.cancelReplyA11y", { defaultValue: "Cancel reply" })}
-                >
-                  <Icon name="close-circle" size={22} color={themeColors.textMuted} />
-                </Pressable>
-              </View>
-            ) : null}
-            {showEmoji && voiceMode === "idle" && (
-              <View style={styles.emojiTray}>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  keyboardShouldPersistTaps="always"
-                  contentContainerStyle={styles.emojiScroll}
-                >
-                  {EMOJI_LIST.map((e) => (
-                    <Pressable key={e} onPress={() => insertEmoji(e)} style={styles.emojiBtn}>
-                      <Text style={styles.emojiText}>{e}</Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              </View>
-            )}
-
-            {voiceHint ? (
-              <Text style={styles.voiceHint} accessibilityLiveRegion="polite">
-                {t("chats.room.voice.holdHint", { defaultValue: "Hold to record, release to send" })}
-              </Text>
-            ) : null}
-            <View style={styles.inputWrap}>
-              <View style={styles.inputBar}>
-                {rateLimited ? (
-                  <View style={styles.limitedBar}>
-                    <Icon name="lock-closed-outline" size={18} color={themeColors.textMuted} />
-                    <Text style={styles.limitedText}>{t("chats.room.rateLimited")}</Text>
-                  </View>
-                ) : (
-                  <>
-                    <Pressable
-                      onPress={() => {
-                        haptics.tap();
-                        setShowAttach(true);
-                      }}
-                      hitSlop={8}
-                      style={styles.iconBtn}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("chats.room.attachA11y", { defaultValue: "Attach" })}
-                    >
-                      <Icon name="add-circle-outline" size={26} color={themeColors.brandNavy} />
-                    </Pressable>
-                    <Pressable
-                      onPress={() => {
-                        haptics.select();
-                        if (showEmoji) {
-                          setShowEmoji(false);
-                        } else {
-                          Keyboard.dismiss();
-                          setShowEmoji(true);
-                        }
-                      }}
-                      hitSlop={8}
-                      style={styles.iconBtn}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("chats.room.emojiA11y", { defaultValue: "Emoji" })}
-                    >
-                      <Icon
-                        name={showEmoji ? "happy" : "happy-outline"}
-                        size={24}
-                        color={showEmoji ? themeColors.brandNavy : themeColors.textMuted}
-                      />
-                    </Pressable>
-                    <TextInput
-                      style={styles.textInput}
-                      value={text}
-                      onChangeText={handleTextChange}
-                      placeholder={t("chats.room.composerPlaceholder")}
-                      placeholderTextColor={themeColors.textMuted}
-                      multiline
-                      maxLength={2000}
-                      onFocus={() => setShowEmoji(false)}
-                    />
-                    {text.trim() ? (
-                      <Pressable
-                        style={styles.sendBtn}
-                        accessibilityRole="button"
-                        accessibilityLabel={t("chats.room.sendA11y", { defaultValue: "Send message" })}
-                        onPress={() => {
-                          haptics.press();
-                          void sendMessage();
-                        }}
-                      >
-                        <Icon name="send" size={18} color={themeColors.brandTextOn} />
-                      </Pressable>
-                    ) : (
-                      <VoiceMicButton
-                        recorder={voice}
-                        mode={voiceMode}
-                        setMode={setVoiceMode}
-                        cancelProgress={voiceCancelProgress}
-                        lockProgress={voiceLockProgress}
-                        accessibilityLabel={t("chats.room.voice.micA11y", {
-                          defaultValue: "Record voice message. Hold to record, release to send, or double tap to start.",
-                        })}
-                      />
-                    )}
-                  </>
-                )}
-              </View>
-              {voiceMode !== "idle" ? (
-                <VoiceRecordingOverlay
-                  mode={voiceMode}
-                  subscribeTick={voice.subscribeTick}
-                  maxDurationMs={voice.maxDurationMs}
-                  finalizing={voice.state === "finalizing"}
-                  cancelProgress={voiceCancelProgress}
-                  onCancel={cancelVoiceRecording}
-                  onSend={sendVoiceRecording}
-                />
               ) : null}
+              {replyTo ? (
+                <View style={styles.replyBar}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.replyBarLabel}>{t("chats.room.replyingTo")}</Text>
+                    <Text style={styles.replyBarText} numberOfLines={1}>
+                      {chatE2E.decryptForDisplay(replyTo.content)}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => setReplyTo(null)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("chats.room.cancelReplyA11y", { defaultValue: "Cancel reply" })}
+                  >
+                    <Icon name="close-circle" size={22} color={themeColors.textMuted} />
+                  </Pressable>
+                </View>
+              ) : null}
+              {showEmoji && voiceMode === "idle" && (
+                <View style={styles.emojiTray}>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    keyboardShouldPersistTaps="always"
+                    contentContainerStyle={styles.emojiScroll}
+                  >
+                    {EMOJI_LIST.map((e) => (
+                      <Pressable key={e} onPress={() => insertEmoji(e)} style={styles.emojiBtn}>
+                        <Text style={styles.emojiText}>{e}</Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+
+              {voiceHint ? (
+                <Text style={styles.voiceHint} accessibilityLiveRegion="polite">
+                  {t("chats.room.voice.holdHint", { defaultValue: "Hold to record, release to send" })}
+                </Text>
+              ) : null}
+              <View style={styles.inputWrap}>
+                <View style={styles.inputBar}>
+                  {rateLimited ? (
+                    <View style={styles.limitedBar}>
+                      <Icon name="lock-closed-outline" size={18} color={themeColors.textMuted} />
+                      <Text style={styles.limitedText}>{t("chats.room.rateLimited")}</Text>
+                    </View>
+                  ) : (
+                    <>
+                      <Pressable
+                        onPress={() => {
+                          haptics.tap();
+                          setShowAttach(true);
+                        }}
+                        hitSlop={8}
+                        style={styles.iconBtn}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("chats.room.attachA11y", { defaultValue: "Attach" })}
+                      >
+                        <Icon name="add-circle-outline" size={26} color={themeColors.brandNavy} />
+                      </Pressable>
+                      <Pressable
+                        onPress={() => {
+                          haptics.select();
+                          if (showEmoji) {
+                            setShowEmoji(false);
+                          } else {
+                            Keyboard.dismiss();
+                            setShowEmoji(true);
+                          }
+                        }}
+                        hitSlop={8}
+                        style={styles.iconBtn}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("chats.room.emojiA11y", { defaultValue: "Emoji" })}
+                      >
+                        <Icon
+                          name={showEmoji ? "happy" : "happy-outline"}
+                          size={24}
+                          color={showEmoji ? themeColors.brandNavy : themeColors.textMuted}
+                        />
+                      </Pressable>
+                      <TextInput
+                        style={styles.textInput}
+                        value={text}
+                        onChangeText={handleTextChange}
+                        placeholder={t("chats.room.composerPlaceholder")}
+                        placeholderTextColor={themeColors.textMuted}
+                        multiline
+                        maxLength={2000}
+                        onFocus={() => setShowEmoji(false)}
+                      />
+                      {text.trim() ? (
+                        <Pressable
+                          style={styles.sendBtn}
+                          accessibilityRole="button"
+                          accessibilityLabel={t("chats.room.sendA11y", { defaultValue: "Send message" })}
+                          onPress={() => {
+                            haptics.press();
+                            void sendMessage();
+                          }}
+                        >
+                          <Icon name="send" size={18} color={themeColors.brandTextOn} />
+                        </Pressable>
+                      ) : (
+                        <VoiceMicButton
+                          recorder={voice}
+                          mode={voiceMode}
+                          setMode={setVoiceMode}
+                          cancelProgress={voiceCancelProgress}
+                          lockProgress={voiceLockProgress}
+                          accessibilityLabel={t("chats.room.voice.micA11y", {
+                            defaultValue: "Record voice message. Hold to record, release to send, or double tap to start.",
+                          })}
+                        />
+                      )}
+                    </>
+                  )}
+                </View>
+                {voiceMode !== "idle" ? (
+                  <VoiceRecordingOverlay
+                    mode={voiceMode}
+                    subscribeTick={voice.subscribeTick}
+                    maxDurationMs={voice.maxDurationMs}
+                    finalizing={voice.state === "finalizing"}
+                    cancelProgress={voiceCancelProgress}
+                    onCancel={cancelVoiceRecording}
+                    onSend={sendVoiceRecording}
+                  />
+                ) : null}
+              </View>
             </View>
-          </View>
+          )
         }
       >
         {showPolicyBanner && (
@@ -2104,7 +2062,7 @@ export function ChatRoomScreen({
                   </View>
                 )}
                 <Text style={styles.profileName}>{partnerName}</Text>
-                <View style={styles.profileStatusRow}>
+                <View style={[styles.profileStatusRow, presenceHidden && { display: "none" }]}>
                   <View style={[styles.profileDot, partnerOnline ? styles.profileDotOnline : styles.profileDotOffline]} />
                   <Text style={styles.profileStatusText}>
                     {partnerOnline
@@ -2146,42 +2104,22 @@ export function ChatRoomScreen({
                   <View style={styles.profileActions}>
                     <Pressable
                       style={styles.profileActionBtn}
+                      accessibilityRole="button"
                       onPress={() => {
                         setShowProfile(false);
-                        Alert.alert(
-                          t("chats.room.alerts.blockUserTitle"),
-                          t("chats.room.alerts.blockConfirmBody", { name: partnerName }),
-                          [
-                            { text: t("common.cancel"), style: "cancel" },
-                            {
-                              text: t("chats.room.alerts.blockAction"),
-                              style: "destructive",
-                              onPress: async () => {
-                                try {
-                                  await blockUserById(partner._id);
-                                  Alert.alert(t("common.done"), t("chats.room.alerts.blockDoneBody"));
-                                  onGoBack();
-                                } catch (e: any) {
-                                  Alert.alert(
-                                    t("common.error"),
-                                    e?.response?.data?.error ?? t("chats.room.alerts.blockFailedShort")
-                                  );
-                                }
-                              },
-                            },
-                          ]
-                        );
+                        if (iBlocked) unblockPartner();
+                        else blockPartner();
                       }}
                     >
                       <Icon name="ban-outline" size={18} color={themeColors.danger} />
                       <Text style={[styles.profileActionText, { color: themeColors.danger }]}>
-                        {t("chats.room.profile.block")}
+                        {iBlocked ? t("chats.room.blocked.unblockUser") : t("chats.room.profile.block")}
                       </Text>
                     </Pressable>
                     <View style={styles.profileActionDivider} />
                     <Pressable
                       style={styles.profileActionBtn}
-                      onPress={() => { setShowProfile(false); handleProfileAction(); }}
+                      onPress={() => { setShowProfile(false); reportPartner(); }}
                     >
                       <Icon name="flag-outline" size={18} color={themeColors.danger} />
                       <Text style={[styles.profileActionText, { color: themeColors.danger }]}>
@@ -2326,6 +2264,7 @@ export function ChatRoomScreen({
         visible={!!actionMessage}
         onClose={() => setActionMessage(null)}
         actions={messageActions}
+        canReact={!iBlocked}
         currentReaction={
           actionMessage
             ? userReactionEmoji(actionMessage.reactions, currentUserId)

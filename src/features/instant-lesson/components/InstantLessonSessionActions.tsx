@@ -2,6 +2,9 @@
  * Inline Accept / Decline for trainer instant pending sessions.
  */
 
+import { showResult } from "../../../lib/ui/resultPopup";
+import { confirmReject } from "../../../lib/ui/confirmReject";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import React, { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { Button } from "../../../components/ui";
@@ -24,6 +27,7 @@ export function InstantLessonSessionActions({
   onActionComplete,
 }: Props) {
   const { acceptInstantSession, declineInstantSession } = useInstantLesson();
+  const { t } = useAppTranslation();
   const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
 
   const pending = isPendingBooking(session);
@@ -43,10 +47,19 @@ export function InstantLessonSessionActions({
     }
   };
 
-  const handleDecline = async () => {
+  const handleDecline = () =>
+    confirmReject({
+      title: t("decisions.declineLessonTitle"),
+      confirmLabel: t("chats.decline"),
+      cancelLabel: t("common.cancel"),
+      onConfirm: () => void declineLesson(),
+    });
+
+  const declineLesson = async () => {
     setBusy("decline");
     try {
       await declineInstantSession(session);
+      showResult("declined", t("decisions.lessonDeclined"));
       onActionComplete?.();
     } catch (e) {
       const msg = e instanceof Error ? e.message : "decline_failed";

@@ -9,13 +9,15 @@ import {
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Button,
   Card,
+  EmptyState,
+  ErrorState,
+  FormField,
   MorphRefreshScrollSurface,
   Pill,
   PromoRowSkeleton,
@@ -40,6 +42,14 @@ import {
   type TrainerPromoForm,
   type TrainerPromoRow,
 } from "../api/trainerPromoApi";
+import {
+  draftFromForm,
+  formFromDraft,
+  maskCode,
+  validatePromoDraft,
+  type PromoDraft,
+} from "../lib/promoDraft";
+import { maskAmount, maskDate } from "../../../lib/forms/validators";
 
 const EMPTY_FORM: TrainerPromoForm = {
   code: "",
@@ -90,7 +100,9 @@ export function TrainerPromoCodesScreen() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editRow, setEditRow] = useState<TrainerPromoRow | null>(null);
-  const [form, setForm] = useState<TrainerPromoForm>({ ...EMPTY_FORM });
+  const [form, setForm] = useState<PromoDraft>(() => draftFromForm(EMPTY_FORM));
+  const [showErrors, setShowErrors] = useState(false);
+  const errors = validatePromoDraft(form);
 
   const listQuery = useQuery({
     queryKey: queryKeys.trainer.promoCodes,
@@ -102,22 +114,11 @@ export function TrainerPromoCodesScreen() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!form.code.trim() || form.code.trim().length < 4) {
-        throw new Error(t("trainerPromo.errors.codeLength"));
-      }
-      if (!form.discount_value || form.discount_value <= 0) {
-        throw new Error(t("trainerPromo.errors.discount"));
-      }
-      if (!form.start_date || !form.end_date) {
-        throw new Error(t("trainerPromo.errors.dates"));
-      }
-      if (new Date(form.end_date) <= new Date(form.start_date)) {
-        throw new Error(t("trainerPromo.errors.endAfterStart"));
-      }
+      const body = formFromDraft(form);
       if (editRow) {
-        return updateTrainerPromoCode(editRow._id, form);
+        return updateTrainerPromoCode(editRow._id, body);
       }
-      return createTrainerPromoCode(form);
+      return createTrainerPromoCode(body);
     },
     onSuccess: () => {
       setFormOpen(false);
@@ -135,17 +136,21 @@ export function TrainerPromoCodesScreen() {
 
   const openCreate = useCallback(() => {
     setEditRow(null);
-    setForm({
-      ...EMPTY_FORM,
-      code: generateCoachCode(),
-      display_label: t("trainerPromo.defaultLabel", { name: coachName }),
-    });
+    setShowErrors(false);
+    setForm(
+      draftFromForm({
+        ...EMPTY_FORM,
+        code: generateCoachCode(),
+        display_label: t("trainerPromo.defaultLabel", { name: coachName }),
+      })
+    );
     setFormOpen(true);
   }, [coachName, t]);
 
   const openEdit = useCallback((row: TrainerPromoRow) => {
     setEditRow(row);
-    setForm({
+    setShowErrors(false);
+    setForm(draftFromForm({
       code: row.code,
       description: row.description ?? "",
       display_label: row.display_label ?? "",
@@ -162,7 +167,7 @@ export function TrainerPromoCodesScreen() {
       ],
       is_active: row.is_active,
       is_visible: row.is_visible,
-    });
+    }));
     setFormOpen(true);
   }, []);
 
@@ -195,9 +200,20 @@ export function TrainerPromoCodesScreen() {
     return { active, totalUses, total: rows.length };
   }, [rows]);
 
-  const setField = <K extends keyof TrainerPromoForm>(key: K, value: TrainerPromoForm[K]) => {
+  const submit = () => {
+    if (Object.keys(errors).length) {
+      setShowErrors(true);
+      return;
+    }
+    saveMutation.mutate();
+  };
+
+  const setField = <K extends keyof PromoDraft>(key: K, value: PromoDraft[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
+
+  const fieldError = (key: keyof PromoDraft) =>
+    showErrors && errors[key] ? t(errors[key]!) : undefined;
 
   const listHeader = (
     <>
@@ -252,7 +268,16 @@ export function TrainerPromoCodesScreen() {
               keyExtractor={(row) => row._id}
               renderItem={renderPromoRow}
               ListHeaderComponent={listHeader}
-              ListEmptyComponent={<Text style={styles.empty}>{t("trainerPromo.empty")}</Text>}
+              ListEmptyComponent={
+                listQuery.isError ? (
+                  <ErrorState
+                    description={getApiErrorMessage(listQuery.error)}
+                    onRetry={() => void listQuery.refetch()}
+                  />
+                ) : (
+                  <EmptyState icon="pricetag-outline" title={t("trainerPromo.empty")} />
+                )
+              }
               contentContainerStyle={{ padding: space.md, paddingBottom: space.xl * 2 }}
               refreshControl={refreshControl}
               onScroll={onScroll}
@@ -271,7 +296,7 @@ export function TrainerPromoCodesScreen() {
         footer={
           <Button
             label={editRow ? t("trainerPromo.save") : t("trainerPromo.create")}
-            onPress={() => saveMutation.mutate()}
+            onPress={submit}
             loading={saveMutation.isPending}
             fullWidth
             size="lg"
@@ -287,107 +312,107 @@ export function TrainerPromoCodesScreen() {
           </Pressable>
         </View>
         <Text style={styles.fieldHint}>{t("trainerPromo.fundingNote")}</Text>
-        <Field label={t("trainerPromo.fields.code")}>
-          <TextInput
-            style={styles.input}
-            value={form.code}
-            onChangeText={(v) => setField("code", v.toUpperCase())}
-            editable={!editRow}
-            autoCapitalize="characters"
-            placeholder="COACH20"
-          />
-          {!editRow ? (
-            <Pressable onPress={() => setField("code", generateCoachCode())}>
-              <Text style={styles.link}>{t("trainerPromo.generate")}</Text>
-            </Pressable>
-          ) : null}
-        </Field>
-        <Field label={t("trainerPromo.fields.label")}>
-          <TextInput
-            style={styles.input}
-            value={form.display_label}
-            onChangeText={(v) => setField("display_label", v)}
-            placeholder={t("trainerPromo.fields.labelPlaceholder")}
-          />
-        </Field>
-        <View style={styles.row2}>
-          <View style={styles.half}>
-            <Field label={t("trainerPromo.fields.type")}>
-              <View style={styles.segmentRow}>
-                {(["percentage", "fixed_amount"] as const).map((dt) => (
-                  <Pressable
-                    key={dt}
-                    style={[styles.segment, form.discount_type === dt && styles.segmentOn]}
-                    onPress={() => setField("discount_type", dt)}
-                  >
-                    <Text
-                      style={[
-                        styles.segmentText,
-                        form.discount_type === dt && styles.segmentTextOn,
-                      ]}
-                    >
-                      {dt === "percentage"
-                        ? t("trainerPromo.fields.percent")
-                        : t("trainerPromo.fields.fixed")}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </Field>
+        <FormField
+          label={t("trainerPromo.fields.code")}
+          value={form.code}
+          onChangeText={(v) => setField("code", maskCode(v))}
+          editable={!editRow}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          placeholder="COACH20"
+          required
+          error={fieldError("code")}
+        />
+        {!editRow ? (
+          <Pressable onPress={() => setField("code", generateCoachCode())} accessibilityRole="button">
+            <Text style={styles.link}>{t("trainerPromo.generate")}</Text>
+          </Pressable>
+        ) : null}
+        <FormField
+          label={t("trainerPromo.fields.label")}
+          value={form.display_label}
+          onChangeText={(v) => setField("display_label", v)}
+          placeholder={t("trainerPromo.fields.labelPlaceholder")}
+          maxLength={60}
+        />
+        <FormField
+          label={t("trainerPromo.fields.description")}
+          value={form.description}
+          onChangeText={(v) => setField("description", v)}
+          multiline
+          maxLength={200}
+        />
+        <Field label={t("trainerPromo.fields.type")}>
+          <View style={styles.segmentRow}>
+            {(["percentage", "fixed_amount"] as const).map((dt) => (
+              <Pressable
+                key={dt}
+                style={[styles.segment, form.discount_type === dt && styles.segmentOn]}
+                onPress={() => setField("discount_type", dt)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: form.discount_type === dt }}
+              >
+                <Text style={[styles.segmentText, form.discount_type === dt && styles.segmentTextOn]}>
+                  {dt === "percentage" ? t("trainerPromo.fields.percent") : t("trainerPromo.fields.fixed")}
+                </Text>
+              </Pressable>
+            ))}
           </View>
-          <View style={styles.half}>
-            <Field label={t("trainerPromo.fields.value")}>
-              <TextInput
-                style={styles.input}
+        </Field>
+        <FormField
+          label={t("trainerPromo.fields.value")}
+          value={form.discount_value}
+          onChangeText={(v) => setField("discount_value", maskAmount(v))}
+          keyboardType="decimal-pad"
+          required
+          error={fieldError("discount_value")}
+        />
+        <View style={styles.row2}>
+          {(["min_order_amount", "max_discount_amount"] as const).map((key) => (
+            <View key={key} style={styles.half}>
+              <FormField
+                label={t(`trainerPromo.fields.${key}`)}
+                value={form[key]}
+                onChangeText={(v) => setField(key, maskAmount(v))}
                 keyboardType="decimal-pad"
-                value={String(form.discount_value)}
-                onChangeText={(v) => setField("discount_value", Number(v) || 0)}
+                placeholder="0"
               />
-            </Field>
-          </View>
+            </View>
+          ))}
+        </View>
+        <View style={styles.row2}>
+          {(["start", "end"] as const).map((side) => (
+            <View key={side} style={styles.half}>
+              <FormField
+                label={t(`trainerPromo.fields.${side}`)}
+                value={form[`${side}_date`]}
+                onChangeText={(v) => setField(`${side}_date`, maskDate(v))}
+                keyboardType="number-pad"
+                placeholder="YYYY-MM-DD"
+                required
+                error={fieldError(`${side}_date`)}
+              />
+            </View>
+          ))}
         </View>
         <View style={styles.row2}>
           <View style={styles.half}>
-            <Field label={t("trainerPromo.fields.start")}>
-              <TextInput
-                style={styles.input}
-                value={form.start_date}
-                onChangeText={(v) => setField("start_date", v)}
-                placeholder="YYYY-MM-DD"
-              />
-            </Field>
+            <FormField
+              label={t("trainerPromo.fields.usageLimit")}
+              value={form.usage_limit}
+              onChangeText={(v) => setField("usage_limit", v.replace(/\D/g, ""))}
+              keyboardType="number-pad"
+              placeholder="0"
+            />
           </View>
           <View style={styles.half}>
-            <Field label={t("trainerPromo.fields.end")}>
-              <TextInput
-                style={styles.input}
-                value={form.end_date}
-                onChangeText={(v) => setField("end_date", v)}
-                placeholder="YYYY-MM-DD"
-              />
-            </Field>
-          </View>
-        </View>
-        <View style={styles.row2}>
-          <View style={styles.half}>
-            <Field label={t("trainerPromo.fields.usageLimit")}>
-              <TextInput
-                style={styles.input}
-                keyboardType="number-pad"
-                value={String(form.usage_limit ?? 0)}
-                onChangeText={(v) => setField("usage_limit", Number(v) || 0)}
-              />
-            </Field>
-          </View>
-          <View style={styles.half}>
-            <Field label={t("trainerPromo.fields.perUser")}>
-              <TextInput
-                style={styles.input}
-                keyboardType="number-pad"
-                value={String(form.per_user_limit ?? 1)}
-                onChangeText={(v) => setField("per_user_limit", Number(v) || 0)}
-              />
-            </Field>
+            <FormField
+              label={t("trainerPromo.fields.perUser")}
+              value={form.per_user_limit}
+              onChangeText={(v) => setField("per_user_limit", v.replace(/\D/g, ""))}
+              keyboardType="number-pad"
+              placeholder="0"
+            />
           </View>
         </View>
         <View style={styles.switchRow}>

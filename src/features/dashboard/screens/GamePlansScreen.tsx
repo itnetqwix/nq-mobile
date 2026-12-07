@@ -17,8 +17,6 @@ import { radii, space, typography, useThemeColors } from "../../../theme";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { isLikelyPdf } from "../../../lib/clipMediaUrl";
 import { postReportsGetAll, fetchStorageInfo } from "../../home/api/homeApi";
-import { PlanNudgeCard } from "../../plans/components/PlanNudgeCard";
-import { PlanSummaryCard } from "../../plans/components/PlanSummaryCard";
 import { LockerListShell } from "../components/locker/LockerListShell";
 import { LockerBrandFooter } from "../components/locker/LockerBrandFooter";
 import { LockerRegionLabel } from "../components/locker/LockerRegionLabel";
@@ -703,8 +701,6 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
           </View>
         }
       >
-        {mode === "recordings" ? <PlanSummaryCard compact /> : null}
-        {mode === "recordings" ? <PlanNudgeCard surface="locker" hideMeter /> : null}
         {reportSections.length === 0 ? (
           <EmptyState
             icon={mode === "recordings" ? "videocam-outline" : "document-text-outline"}

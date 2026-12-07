@@ -1,4 +1,5 @@
 import React from "react";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -20,10 +21,14 @@ export function TrainerEarningsScreen(_props: Props) {
   useShellHeaderTitle(t("wallet.earningsTrends", { defaultValue: "Earnings & trends" }));
   const styles = useStyles();
   const fmt = useCurrencyFormatter();
-  const { data: earnings, isLoading } = useQuery({
+  const { data: earnings, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.wallet.earnings,
     queryFn: fetchTrainerEarnings,
   });
+
+  if (isError && !earnings) {
+    return <ErrorState onRetry={() => void refetch()} />;
+  }
 
   if (isLoading) {
     return (

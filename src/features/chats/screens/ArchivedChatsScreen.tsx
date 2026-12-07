@@ -1,4 +1,5 @@
 import { FlashList } from "@shopify/flash-list";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useState } from "react";
@@ -137,6 +138,8 @@ export function ArchivedChatsScreen() {
           ListEmptyComponent={
             q.isLoading ? (
               <SkeletonGroup count={5} renderRow={() => <ChatRowSkeleton />} />
+            ) : q.isError ? (
+              <ErrorState onRetry={() => void q.refetch()} />
             ) : (
               <EmptyState
                 icon="archive-outline"

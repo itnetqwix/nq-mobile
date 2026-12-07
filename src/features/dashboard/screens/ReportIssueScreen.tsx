@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
 import React, { useEffect, useMemo, useState } from "react";
@@ -214,6 +215,7 @@ export function ReportIssueScreen() {
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
 
   useEffect(() => {
     const params = route.params;
@@ -242,7 +244,12 @@ export function ReportIssueScreen() {
     staleTime: 30_000,
   });
 
-  const { data: pastReports = [], isLoading: loadingReports, refetch: refetchReports } = useQuery({
+  const {
+    data: pastReports = [],
+    isLoading: loadingReports,
+    isError: reportsFailed,
+    refetch: refetchReports,
+  } = useQuery({
     queryKey: queryKeys.support.myRaiseConcerns,
     queryFn: fetchMyRaiseConcerns,
     staleTime: 60_000,
@@ -286,8 +293,8 @@ export function ReportIssueScreen() {
       Alert.alert("Pick a session", "Choose a session to attach this report to.");
       return;
     }
-    if (!subject.trim() || !description.trim()) {
-      Alert.alert("Required", "Subject and description are required.");
+    if (!subject.trim() || description.trim().length < 10) {
+      setShowErrors(true);
       return;
     }
     setSubmitting(true);
@@ -303,6 +310,7 @@ export function ReportIssueScreen() {
         booking_id: String(selected._id),
       });
       setMode("success");
+      setShowErrors(false);
       setSubject("");
       setDescription("");
       setRefundLinked("No");
@@ -369,7 +377,9 @@ export function ReportIssueScreen() {
               />
             }
           >
-            {pastReports.length === 0 ? (
+            {reportsFailed && pastReports.length === 0 ? (
+              <ErrorState onRetry={() => void refetchReports()} />
+            ) : pastReports.length === 0 ? (
               <EmptyState
                 icon="document-text-outline"
                 title="No reports yet"
@@ -461,6 +471,9 @@ export function ReportIssueScreen() {
               placeholder="One-line summary of the problem"
               value={subject}
               onChangeText={setSubject}
+              required
+              maxLength={120}
+              error={showErrors && !subject.trim() ? "Add a short subject" : undefined}
             />
 
             <FormField
@@ -470,6 +483,14 @@ export function ReportIssueScreen() {
               onChangeText={setDescription}
               multiline
               inputStyle={styles.textarea}
+              required
+              maxLength={2000}
+              hint={`${description.length} / 2000`}
+              error={
+                showErrors && description.trim().length < 10
+                  ? "Please describe it in at least 10 characters"
+                  : undefined
+              }
             />
 
           </View>
@@ -517,7 +538,9 @@ export function ReportIssueScreen() {
           onScroll={onScroll}
           scrollEventThrottle={scrollEventThrottle}
         >
-          {sessions.length === 0 ? (
+          {sessions.length === 0 && (upcomingQ.isError || confirmedQ.isError || completedQ.isError) ? (
+            <ErrorState onRetry={onRefreshSessions} />
+          ) : sessions.length === 0 ? (
             <EmptyState
               icon="calendar-outline"
               title="No sessions found"

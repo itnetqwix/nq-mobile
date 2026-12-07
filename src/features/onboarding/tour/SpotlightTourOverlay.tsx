@@ -53,26 +53,34 @@ export function SpotlightTourOverlay() {
   const step = active ? active.steps[active.index] : null;
   const targetId = step?.targetId ?? null;
 
+  const stepId = step?.id ?? null;
+
   useEffect(() => {
+    // Drop the old cutout: the next step is usually on a different page.
+    setRect(null);
+    if (!targetId) return;
     let cancelled = false;
-    // Keep the previous cutout until the new target is measured so the hole glides instead of flashing.
-    if (!targetId) {
-      setRect(null);
-      return;
-    }
-    // Re-measure a few times: the first paint after a step change can report 0/0.
-    const timers = [0, 150, 500].map((ms) =>
-      setTimeout(() => {
-        void measureTarget(targetId).then((r) => {
-          if (!cancelled && r) setRect(r);
-        });
-      }, ms)
-    );
+    let timer: ReturnType<typeof setTimeout>;
+    let previous = "";
+    let tries = 0;
+    // Wait for the page transition, then accept the target once it stops moving.
+    const poll = () => {
+      void measureTarget(targetId).then((r) => {
+        if (cancelled) return;
+        const onScreen = !!r && r.x >= -1 && r.x < width && r.y >= 0 && r.y < height;
+        const key = onScreen && r ? [r.x, r.y, r.width, r.height].map(Math.round).join("|") : "";
+        if (key && key === previous) setRect(r);
+        previous = key;
+        // Keep checking for a while: content loading above the target can push it down.
+        if (++tries < 16) timer = setTimeout(poll, 150);
+      });
+    };
+    timer = setTimeout(poll, 350);
     return () => {
       cancelled = true;
-      timers.forEach(clearTimeout);
+      clearTimeout(timer);
     };
-  }, [targetId, measureTarget, width, height]);
+  }, [stepId, targetId, measureTarget, width, height]);
 
   const isLast = !!active && active.index === active.steps.length - 1;
   const cardW = Math.min(CARD_MAX, width - space.md * 2);
@@ -90,8 +98,14 @@ export function SpotlightTourOverlay() {
   if (hole) {
     const below = hole.y + hole.h + GAP;
     const fitsBelow = below + cardH < height - insets.bottom - space.sm;
-    cardTop = fitsBelow ? below : Math.max(insets.top + space.sm, hole.y - GAP - cardH);
+    // Neither side fits (tall target) → pin to the bottom, over the lower part of it.
+    const above = hole.y - GAP - cardH;
+    const bottom = height - insets.bottom - space.sm - cardH;
+    cardTop = fitsBelow ? below : above >= insets.top + space.sm ? above : bottom;
     cardLeft = Math.min(Math.max(space.md, hole.x + hole.w / 2 - cardW / 2), width - cardW - space.md);
+  } else if (step?.route) {
+    // Page step with nothing to spotlight: stay low so the opened page is visible.
+    cardTop = height - insets.bottom - space.md - cardH;
   }
 
   const holeKey = hole ? `${hole.x}|${hole.y}|${hole.w}|${hole.h}` : "none";
@@ -160,7 +174,7 @@ export function SpotlightTourOverlay() {
                 <AnimatedRect animatedProps={maskProps} rx={14} fill="black" />
               </Mask>
             </Defs>
-            <Rect x={0} y={0} width={width} height={height} fill="rgba(8,10,28,0.78)" mask="url(#tour-mask)" />
+            <Rect x={0} y={0} width={width} height={height} fill={step.route ? "rgba(8,10,28,0.62)" : "rgba(8,10,28,0.82)"} mask="url(#tour-mask)" />
           </Svg>
         </Animated.View>
         {/* Swallow touches on the dimmed area so the UI underneath can't be tapped mid-tour. */}
@@ -181,23 +195,27 @@ export function SpotlightTourOverlay() {
               <Icon name={step.icon} size={20} color={c.brand} />
             </View>
             <Text style={[styles.counter, { color: c.textMuted }]}>
-              {active.index + 1} / {active.steps.length}
+              {t("onboarding.counter", { current: active.index + 1, total: active.steps.length })}
             </Text>
           </View>
           <Text style={[styles.title, { color: c.text }]} accessibilityRole="header">
-            {t(step.titleKey, { defaultValue: step.titleDefault })}
+            {t(step.titleKey)}
           </Text>
-          <Text style={[styles.body, { color: c.textSecondary }]}>
-            {t(step.bodyKey, { defaultValue: step.bodyDefault })}
-          </Text>
+          <Text style={[styles.body, { color: c.textSecondary }]}>{t(step.bodyKey)}</Text>
+          {step.bulletKeys.map((key) => (
+            <View key={key} style={styles.bullet}>
+              <Icon name="checkmark-circle" size={16} color={c.brand} />
+              <Text style={[styles.bulletText, { color: c.text }]}>{t(key)}</Text>
+            </View>
+          ))}
 
-          <View style={styles.dots}>
-            {active.steps.map((s, i) => (
-              <View
-                key={s.id}
-                style={[styles.dot, { backgroundColor: i === active.index ? c.brand : c.borderSubtle }]}
-              />
-            ))}
+          <View style={[styles.track, { backgroundColor: c.borderSubtle }]}>
+            <View
+              style={[
+                styles.fill,
+                { backgroundColor: c.brand, width: `${((active.index + 1) / active.steps.length) * 100}%` },
+              ]}
+            />
           </View>
 
           <View style={styles.actions}>
@@ -266,8 +284,10 @@ const styles = StyleSheet.create({
   counter: { fontSize: 12, fontWeight: "600" },
   title: { fontSize: 18, fontWeight: "800", marginTop: space.xs },
   body: { fontSize: 14, lineHeight: 20 },
-  dots: { flexDirection: "row", gap: 5, marginTop: space.xs },
-  dot: { width: 6, height: 6, borderRadius: 3 },
+  bullet: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  bulletText: { flex: 1, fontSize: 13, lineHeight: 18 },
+  track: { height: 4, borderRadius: 2, overflow: "hidden", marginTop: space.xs },
+  fill: { height: "100%", borderRadius: 2 },
   actions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.sm },
   skip: { fontSize: 14, fontWeight: "600" },
   right: { flexDirection: "row", alignItems: "center", gap: space.sm },

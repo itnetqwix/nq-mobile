@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { FlashList } from "@shopify/flash-list";
 import {
   Alert,
@@ -88,7 +89,7 @@ export function InstantBookingScreen() {
 
   const [wizardTrainer, setWizardTrainer] = useState<Record<string, unknown> | null>(null);
 
-  const { data: onlineUsers = [], isLoading, isRefetching, refetch } = useQuery({
+  const { data: onlineUsers = [], isLoading, isError, isRefetching, refetch } = useQuery({
     queryKey: queryKeys.presence.onlineUsers,
     queryFn: fetchOnlineUsers,
     staleTime: 60_000,
@@ -118,7 +119,9 @@ export function InstantBookingScreen() {
         onDismiss={() => setWizardTrainer(null)}
       />
 
-      {isLoading ? (
+      {isError && onlineTrainers.length === 0 ? (
+        <ErrorState onRetry={() => void refetch()} />
+      ) : isLoading ? (
         <SkeletonGroup
           count={4}
           gap={space.md}

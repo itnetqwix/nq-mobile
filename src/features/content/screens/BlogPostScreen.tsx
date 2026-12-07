@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { ErrorState } from "@/components/ui/ErrorState";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React from "react";
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native";
@@ -18,7 +19,7 @@ export function BlogPostScreen({ route, navigation }: Props) {
   const c = useThemeColors();
   const isGuest = useGuestMode();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.content.blogPost(slug),
     queryFn: () => fetchCmsBlogPost(slug, { guest: isGuest }),
     staleTime: 60_000,
@@ -27,6 +28,14 @@ export function BlogPostScreen({ route, navigation }: Props) {
   React.useLayoutEffect(() => {
     if (data?.title) navigation.setOptions({ title: data.title });
   }, [navigation, data?.title]);
+
+  if (isError && !data) {
+    return (
+      <ScreenContainer scroll={false}>
+        <ErrorState onRetry={() => void refetch()} />
+      </ScreenContainer>
+    );
+  }
 
   if (isLoading || !data) {
     return (

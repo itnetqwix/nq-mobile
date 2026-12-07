@@ -9,6 +9,7 @@ import { signalAppShellReady } from "../components/splash/splashHandoff";
 import { trackMobileScreen } from "../lib/posthog";
 import { setSentryScreen } from "../lib/sentry";
 import { syncZizzyNavScreen } from "../features/ai/ZizzyHost";
+import { setTabBarHidden } from "../navigation/TabBarScrollContext";
 
 type Props = {
   children?: React.ReactNode;
@@ -42,6 +43,8 @@ export function ThemedNavigationContainer({ children }: Props) {
           setSentryScreen(current);
           trackMobileScreen(current);
         }
+        // A new screen starts with the tab bar (and Zizzy) back in place.
+        setTabBarHidden(false);
         syncZizzyNavScreen();
       }}
     >

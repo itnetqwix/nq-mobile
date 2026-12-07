@@ -1,4 +1,9 @@
 import * as ImagePicker from "expo-image-picker";
+import { TourTarget } from "../../onboarding/tour";
+import { showResult } from "../../../lib/ui/resultPopup";
+import { confirmReject } from "../../../lib/ui/confirmReject";
+import { notify } from "../../../lib/ui/notify";
+import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { FlashList } from "@shopify/flash-list";
 import {
@@ -644,43 +649,60 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
     );
   }
 
+  const answerInvite = async (convId: string, accept: boolean) => {
+    try {
+      await respondGroupInvite(convId, accept);
+      showResult(
+        accept ? "success" : "declined",
+        t(accept ? "decisions.inviteAccepted" : "decisions.inviteDeclined")
+      );
+    } catch (e) {
+      notify.error(getApiErrorMessage(e, t("common.error")));
+    } finally {
+      void refetchGroupInvites();
+      void refetch();
+    }
+  };
+
   return (
     <TabScreenShell clearFloatingTabBar={false}>
       <MorphRefreshHeader
         {...morphRefresh.headerProps}
         refreshing={morphRefresh.refreshing || isRefetching}
       />
-      <View style={styles.searchBar}>
-        <Icon name="search-outline" size={18} color={c.textMuted} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder={t("chats.searchPlaceholder")}
-          placeholderTextColor={c.textMuted}
-          value={search}
-          onChangeText={setSearch}
-        />
-        {!!search && (
-          <Pressable onPress={() => setSearch("")}>
-            <Icon name="close-circle" size={18} color={c.textMuted} />
+      <TourTarget id="chats.search">
+        <View style={styles.searchBar}>
+          <Icon name="search-outline" size={18} color={c.textMuted} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder={t("chats.searchPlaceholder")}
+            placeholderTextColor={c.textMuted}
+            value={search}
+            onChangeText={setSearch}
+          />
+          {!!search && (
+            <Pressable onPress={() => setSearch("")}>
+              <Icon name="close-circle" size={18} color={c.textMuted} />
+            </Pressable>
+          )}
+          <Pressable
+            onPress={() => setScheduledSheetOpen(true)}
+            style={styles.headerIconBtn}
+            accessibilityLabel={t("chats.scheduledMessagesA11y", {
+              defaultValue: "Scheduled messages",
+            })}
+          >
+            <Icon name="calendar-outline" size={22} color={c.brandNavy} />
           </Pressable>
-        )}
-        <Pressable
-          onPress={() => setScheduledSheetOpen(true)}
-          style={styles.headerIconBtn}
-          accessibilityLabel={t("chats.scheduledMessagesA11y", {
-            defaultValue: "Scheduled messages",
-          })}
-        >
-          <Icon name="calendar-outline" size={22} color={c.brandNavy} />
-        </Pressable>
-        <Pressable
-          onPress={() => navigation.navigate("Home", { screen: "ArchivedChats" })}
-          style={styles.headerIconBtn}
-          accessibilityLabel={t("chats.archivedChatsA11y")}
-        >
-          <Icon name="archive-outline" size={22} color={c.brandNavy} />
-        </Pressable>
-      </View>
+          <Pressable
+            onPress={() => navigation.navigate("Home", { screen: "ArchivedChats" })}
+            style={styles.headerIconBtn}
+            accessibilityLabel={t("chats.archivedChatsA11y")}
+          >
+            <Icon name="archive-outline" size={22} color={c.brandNavy} />
+          </Pressable>
+        </View>
+      </TourTarget>
 
       {conversations.length > 0 && debouncedSearch.trim().length < 2 ? (
         <SegmentedControl<InboxFilter>
@@ -724,10 +746,11 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
                 <Pressable
                   style={styles.inviteDecline}
                   onPress={() => {
-                    haptics.tap();
-                    void respondGroupInvite(convId, false).then(() => {
-                      void refetchGroupInvites();
-                      void refetch();
+                    confirmReject({
+                      title: t("decisions.declineInviteTitle", { name }),
+                      confirmLabel: t("chats.decline"),
+                      cancelLabel: t("common.cancel"),
+                      onConfirm: () => void answerInvite(convId, false),
                     });
                   }}
                 >
@@ -736,11 +759,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
                 <Pressable
                   style={styles.inviteBtn}
                   onPress={() => {
-                    haptics.success();
-                    void respondGroupInvite(convId, true).then(() => {
-                      void refetchGroupInvites();
-                      void refetch();
-                    });
+                    void answerInvite(convId, true);
                   }}
                 >
                   <Text style={styles.inviteBtnText}>{t("chats.accept")}</Text>
@@ -790,6 +809,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
             );
             const partnerOnline =
               !isGroup &&
+              !(otherParticipant as { presenceHidden?: boolean } | undefined)?.presenceHidden &&
               (isOnline(partner._id) || otherParticipant?.isOnline === true);
             const name = partner.fullname ?? t("chats.unknownUser");
             const lastSenderId = String(item.lastMessageSenderId ?? "");

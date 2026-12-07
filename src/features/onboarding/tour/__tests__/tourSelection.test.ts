@@ -1,4 +1,6 @@
-import { replayTourFor, selectTour, TOUR_STEPS, TOUR_VERSIONS, VISIBLE_TABS } from "../tourSteps";
+import fs from "fs";
+import path from "path";
+import { replayTourFor, selectTour, selectWelcome, TOUR_STEPS, TOUR_VERSIONS } from "../tourSteps";
 
 describe("selectTour", () => {
   it("never auto-shows to existing (non-eligible) users", () => {
@@ -45,19 +47,27 @@ describe("selectTour", () => {
     expect(replayTourFor("Trainer", "under_review")).toBe("trainer_intro");
   });
 
-  it("only spotlights Schedule/Chats for approved trainers (they are locked in review)", () => {
-    const targets = TOUR_STEPS.trainer_intro.map((s) => s.targetId);
-    expect(targets).not.toContain("tab.Schedule");
-    expect(targets).not.toContain("tab.Chats");
+  it("welcomes only people who have not seen any tour", () => {
+    const base = { eligible: true, accountType: "Trainer", reviewStatus: "confirmed" as const };
+    expect(selectWelcome({ ...base, progress: null })).toBe("trainer_approved");
+    expect(selectWelcome({ ...base, progress: { trainer_intro: { version: 1 } } })).toBeNull();
+    expect(selectWelcome({ ...base, eligible: false, progress: null })).toBeNull();
   });
 
-  it("every tab target is a visible tab", () => {
-    for (const steps of Object.values(TOUR_STEPS)) {
-      for (const s of steps) {
-        if (s.targetId?.startsWith("tab.")) {
-          expect(VISIBLE_TABS).toContain(s.targetId.slice(4));
-        }
-      }
+  it("never opens a locked page during profile review", () => {
+    const routes = TOUR_STEPS.trainer_intro.map((s) => s.route);
+    for (const locked of ["sessions", "chats", "wallet"]) expect(routes).not.toContain(locked);
+  });
+
+  it("has tour copy in every locale", () => {
+    const dir = path.join(__dirname, "../../../../i18n/locales");
+    const keys = Object.values(TOUR_STEPS)
+      .flat()
+      .flatMap((s) => [s.titleKey, s.bodyKey, ...s.bulletKeys]);
+    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+      const json = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+      const missing = keys.filter((k) => typeof k.split(".").reduce((n: any, p) => n?.[p], json) !== "string");
+      expect({ file, missing }).toEqual({ file, missing: [] });
     }
   });
 });

@@ -8,6 +8,8 @@ import { API_ROUTES } from "../../../config/apiRoutes";
  */
 
 export type LifecycleState = {
+  /** False for Google/Apple accounts, which confirm deletion with the code alone. */
+  requiresPassword: boolean;
   deleted: boolean;
   hibernated: boolean;
   hibernatedAt?: string | null;
@@ -22,6 +24,7 @@ export async function getLifecycleState(): Promise<LifecycleState> {
   const body = res.data?.data ?? res.data ?? {};
 
   return {
+    requiresPassword: body.requiresPassword !== false,
     deleted: !!body.deleted,
     hibernated: !!body.hibernated,
     hibernatedAt: body.hibernatedAt ?? null,

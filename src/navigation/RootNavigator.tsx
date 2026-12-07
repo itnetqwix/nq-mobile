@@ -19,7 +19,9 @@ import { InstantLessonTrainerModal } from "../features/instant-lesson/InstantLes
 import { MeetingRouter } from "../features/calling/screens/MeetingRouter";
 import { NotificationToast } from "../features/notifications/NotificationToast";
 import { FeedbackToastHost } from "../components/ui/FeedbackToastHost";
+import { ResultPopupHost } from "../components/ui/ResultPopupHost";
 import { SpotlightTourOverlay } from "../features/onboarding/tour";
+import { WelcomeScreen } from "../features/onboarding/welcome";
 import {
   IntroOnboardingScreen,
   getIntroOnboardingCompleteSync,
@@ -251,10 +253,12 @@ export function RootNavigator() {
           <InstantLessonTraineeModal />
           <InstantLessonStatusBanner />
           <NotificationToast />
+          <WelcomeScreen />
           <SpotlightTourOverlay />
         </>
       )}
       <FeedbackToastHost />
+      <ResultPopupHost />
     </>
   );
 }

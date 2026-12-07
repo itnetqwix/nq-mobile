@@ -1,15 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { Button, ImageWithSkeleton, Skeleton } from "../../../components/ui";
+import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppText, Button, CloseButton, Skeleton } from "../../../components/ui";
+import { ActionList, DetailLine, DetailSection, SessionHero, type SessionAction } from "./SessionDetailParts";
 import { fetchSessionDetail } from "../../home/api/homeApi";
-import { getS3ImageUrl } from "../../../lib/imageUtils";
 import {
   formatSessionWhen,
   getOtherParty,
@@ -21,15 +15,12 @@ import { getRefundReasonI18nKey } from "../../../lib/sessions/refundReasonLabels
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { formatDualTimezoneLine } from "../../../lib/sessions/formatDualTimezone";
 import { formatRefundTransferLabel } from "../../../lib/sessions/refundTransferLabel";
-import {
-  formatEscrowStatusLabel,
-  formatRefundStatusLabel,
-} from "../../../lib/payments/paymentStatusLabels";
+import { formatRefundStatusLabel } from "../../../lib/payments/paymentStatusLabels";
 import {
   getViewerRatingSummary,
   hasViewerRated,
 } from "../../../lib/sessions/sessionRatingUtils";
-import { useOverlaySheetStyles } from "../../../lib/ui/useOverlaySheetStyles";
+import { pageSheetPaddingBottom, pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { SessionBillSummary } from "./SessionBillSummary";
 import { ReviewReplyThread } from "../../dashboard/components/ReviewReplyThread";
@@ -85,7 +76,7 @@ export function BookingDetailsModal({
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
-  const overlay = useOverlaySheetStyles();
+  const insets = useSafeAreaInsets();
   const styles = useStyles();
   const emDash = t("sessions.bookingDetails.emDash");
   const [loading, setLoading] = useState(false);
@@ -156,7 +147,6 @@ export function BookingDetailsModal({
 
   const other = getOtherParty(merged, isTrainer);
   const otherName = other?.fullname || other?.fullName || (isTrainer ? t("sessions.bookingDetails.trainee") : t("sessions.bookingDetails.coach"));
-  const avatar = getS3ImageUrl(other?.profile_picture);
   const { dateLabel, timeLabel } = formatSessionWhen(merged);
   const coachTz =
     merged.trainer_info?.extraInfo?.availabilityInfo?.timeZone ||
@@ -203,167 +193,90 @@ export function BookingDetailsModal({
   const canTip = canSendTip(merged, isTrainer);
   const tipNote = completed ? tipBlockedNote(merged, isTrainer) : null;
 
+  const actions: SessionAction[] = [];
+  if (completed) {
+    if (canTip) {
+      actions.push({
+        key: "tip",
+        icon: "heart-outline",
+        label: tips.some((tip) => tip.status === "succeeded") ? "Send another tip" : "Send a tip",
+        onPress: () => setTipOpen(true),
+      });
+    }
+    if (transcriptionOn) {
+      actions.push({
+        key: "transcript",
+        icon: "document-text-outline",
+        label: "Lesson transcript",
+        onPress: () => setTranscriptOpen(true),
+      });
+    }
+    if (onReportIssue) {
+      actions.push({
+        key: "report",
+        icon: "flag-outline",
+        label: t("sessions.bookingDetails.reportIssue"),
+        onPress: onReportIssue,
+      });
+    }
+  }
+  const showRate = completed && !viewerRated && !!onRateSession;
+  const refundStatus = merged._refund?.status ?? merged.refund_status;
+  const refundFailure = merged._refund?.failure_reason || merged._refund?.transfer?.failure_reason;
+  const hasRefund = !!(refundStatus || refundReasonLabel || refundTransferLabel);
+  const timeline = [
+    ["requested", merged.requested_at || merged.createdAt],
+    ["acceptBy", merged.accept_deadline_at],
+    ["accepted", merged.accepted_at],
+    ["joinBy", merged.join_deadline_at],
+    ["bothJoined", merged.both_joined_at],
+  ].filter(([, at]) => !!at);
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable
-        style={[overlay.backdrop, { justifyContent: "center", padding: space.lg }]}
-        onPress={onClose}
-      >
-        <Pressable style={styles.card} onPress={(e) => e.stopPropagation()}>
-          <View style={styles.header}>
-            <Text style={styles.title}>
-              {instant ? t("sessions.bookingDetails.instantTitle") : t("sessions.bookingDetails.sessionTitle")}
-            </Text>
-            <Pressable onPress={onClose} hitSlop={12}>
-              <Icon name="close" size={24} color={c.textMuted} />
-            </Pressable>
-          </View>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={[styles.page, { paddingTop: pageSheetPaddingTop(insets) }]}>
+        <View style={styles.header}>
+          <AppText variant="titleMd" accessibilityRole="header" style={styles.title}>
+            {instant ? t("sessions.bookingDetails.instantTitle") : t("sessions.bookingDetails.sessionTitle")}
+          </AppText>
+          <CloseButton onPress={onClose} />
+        </View>
 
-          {loading ? <Skeleton height={3} radius={2} style={{ marginBottom: space.sm }} /> : null}
+        {loading ? <Skeleton height={3} radius={2} /> : null}
 
-          <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
-            <View style={styles.partyRow}>
-              {avatar ? (
-                <ImageWithSkeleton uri={avatar} width={56} height={56} borderRadius={28} />
-              ) : (
-                <View style={styles.avatarPlaceholder}>
-                  <Icon name="person" size={28} color={c.textMuted} />
-                </View>
-              )}
-              <View style={styles.partyText}>
-                <Text style={styles.partyLabel}>
-                  {isTrainer ? t("sessions.bookingDetails.trainee") : t("sessions.bookingDetails.coach")}
-                </Text>
-                <Text style={styles.partyName}>{otherName}</Text>
-                {other?.email ? (
-                  <Text style={styles.partyEmail}>{other.email}</Text>
-                ) : null}
-              </View>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[styles.content, { paddingBottom: pageSheetPaddingBottom(insets, space.lg) }]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+          {outcomeLabel ? (
+            <View style={styles.outcome}>
+              <Icon name="alert-circle" size={18} color={c.dangerText} />
+              <Text style={styles.outcomeBody}>{outcomeLabel}</Text>
             </View>
+          ) : null}
 
-            <Section title={t("sessions.bookingDetails.schedule")} styles={styles}>
-              <Row label={t("sessions.bookingDetails.date")} value={dateLabel} styles={styles} />
-              <Row label={t("sessions.bookingDetails.time")} value={timeLabel || emDash} styles={styles} />
-              <Row
-                label={t("sessions.bookingDetails.requested")}
-                value={fmtDate(merged.requested_at || merged.createdAt, emDash)}
-                styles={styles}
-              />
-              {merged.duration_minutes ? (
-                <Row
-                  label={t("sessions.bookingDetails.duration")}
-                  value={t("sessions.bookingDetails.durationValue", {
-                    minutes: merged.duration_minutes,
-                  })}
-                  styles={styles}
-                />
-              ) : null}
-              {dualTz ? <Text style={styles.tzLine}>{dualTz}</Text> : null}
-            </Section>
+          <SessionHero
+            name={otherName}
+            role={isTrainer ? t("sessions.bookingDetails.trainee") : t("sessions.bookingDetails.coach")}
+            photo={other?.profile_picture}
+            date={dateLabel}
+            time={[
+              timeLabel,
+              merged.duration_minutes
+                ? t("sessions.bookingDetails.durationValue", { minutes: merged.duration_minutes })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            timezoneLine={dualTz}
+          />
+          {other?.email ? <Text style={styles.note}>{other.email}</Text> : null}
 
-            <Section title={t("sessions.bookingDetails.status")} styles={styles}>
-              <Row
-                label={t("sessions.bookingDetails.bookingStatus")}
-                value={String(merged.status ?? emDash)}
-                styles={styles}
-              />
-              {merged.instant_phase ? (
-                <Row
-                  label={t("sessions.bookingDetails.instantPhase")}
-                  value={String(merged.instant_phase).replace(/_/g, " ")}
-                  styles={styles}
-                />
-              ) : null}
-              <Row
-                label={t("sessions.bookingDetails.type")}
-                value={
-                  instant
-                    ? t("sessions.bookingDetails.instantLesson")
-                    : t("sessions.bookingDetails.scheduled")
-                }
-                styles={styles}
-              />
-            </Section>
-
-            {outcomeLabel ? (
-              <Section title={t("sessions.outcomeLabel")} styles={styles}>
-                <Text style={styles.outcomeBody}>{outcomeLabel}</Text>
-              </Section>
-            ) : null}
-
-            {(merged.accept_deadline_at ||
-              merged.join_deadline_at ||
-              merged.accepted_at ||
-              merged.both_joined_at) && (
-              <Section title={t("sessions.bookingDetails.instantTimeline")} styles={styles}>
-                {merged.accept_deadline_at ? (
-                  <Row
-                    label={t("sessions.bookingDetails.acceptBy")}
-                    value={fmtDate(merged.accept_deadline_at, emDash)}
-                    styles={styles}
-                  />
-                ) : null}
-                {merged.accepted_at ? (
-                  <Row
-                    label={t("sessions.bookingDetails.accepted")}
-                    value={fmtDate(merged.accepted_at, emDash)}
-                    styles={styles}
-                  />
-                ) : null}
-                {merged.join_deadline_at ? (
-                  <Row
-                    label={t("sessions.bookingDetails.joinBy")}
-                    value={fmtDate(merged.join_deadline_at, emDash)}
-                    styles={styles}
-                  />
-                ) : null}
-                {merged.both_joined_at ? (
-                  <Row
-                    label={t("sessions.bookingDetails.bothJoined")}
-                    value={fmtDate(merged.both_joined_at, emDash)}
-                    styles={styles}
-                  />
-                ) : null}
-              </Section>
-            )}
-
-            {extensions.length > 0 ? (
-              <Section title={t("sessions.bookingDetails.extensions")} styles={styles}>
-                {Array.isArray(merged.extension_breakdown) &&
-                merged.extension_breakdown.length > 0
-                  ? merged.extension_breakdown.map((row: any, idx: number) => (
-                      <View key={`ext-${row.extension_index ?? idx}`} style={styles.extensionRow}>
-                        <Text style={styles.extensionTitle}>
-                          {t("sessions.bookingDetails.extensionMinutes", { minutes: row.minutes })}
-                        </Text>
-                        <Text style={styles.extensionMeta}>
-                          {formatExtensionBreakdownLine(row, isTrainer)}
-                        </Text>
-                      </View>
-                    ))
-                  : extensions.map((ext, idx) => (
-                      <View key={`ext-${idx}`} style={styles.extensionRow}>
-                        <Text style={styles.extensionTitle}>
-                          {t("sessions.bookingDetails.extensionMinutes", { minutes: ext.minutes })}
-                        </Text>
-                        <Text style={styles.extensionMeta}>
-                          {fmtMoney(ext.amount, emDash)} · {String(ext.status ?? emDash)}
-                        </Text>
-                      </View>
-                    ))}
-                {merged.total_extended_minutes ? (
-                  <Text style={styles.extensionTotal}>
-                    {t("sessions.bookingDetails.totalExtended", {
-                      minutes: merged.total_extended_minutes,
-                    })}
-                  </Text>
-                ) : null}
-              </Section>
-            ) : null}
-
-            {/* ── Bill Summary (trainee-facing visual breakdown) ── */}
-            {!isTrainer ? (
-              <View style={{ marginTop: space.sm }}>
+          {!isTrainer ? (
+            <View style={styles.bill}>
                 <SessionBillSummary
                   sessionAmount={
                     escrow?.session_subtotal_minor != null
@@ -398,75 +311,9 @@ export function BookingDetailsModal({
                   extensions={extensions}
                   chargeTotal={traineeChargeTotal}
                 />
-                {/* Refund / escrow status for trainee when relevant */}
-                {(merged._refund?.status || merged.refund_status || refundReasonLabel || refundTransferLabel) ? (
-                  <View style={{ marginTop: space.sm }}>
-                    <Section title={t("sessions.bookingDetails.refund")} styles={styles}>
-                      {merged._refund?.status || merged.refund_status ? (
-                        <Row
-                          label={t("sessions.bookingDetails.refundStatus")}
-                          value={
-                            formatRefundStatusLabel(
-                              String(merged._refund?.status ?? merged.refund_status),
-                              refundTransferLabel
-                            ) ?? String(merged._refund?.status ?? merged.refund_status)
-                          }
-                          styles={styles}
-                        />
-                      ) : null}
-                      {refundReasonLabel ? (
-                        <Row
-                          label={t("sessions.bookingDetails.reason")}
-                          value={String(refundReasonLabel)}
-                          styles={styles}
-                        />
-                      ) : null}
-                      {typeof merged._refund?.amount === "number" ? (
-                        <Row
-                          label={t("sessions.bookingDetails.refundAmount", {
-                            defaultValue: "Amount",
-                          })}
-                          value={`$${Number(merged._refund.amount).toFixed(2)}`}
-                          styles={styles}
-                        />
-                      ) : null}
-                      {refundTransferLabel ? (
-                        <Row
-                          label={t("sessions.bookingDetails.transfer")}
-                          value={refundTransferLabel}
-                          styles={styles}
-                        />
-                      ) : null}
-                      {merged._refund?.expected_by ? (
-                        <Row
-                          label={t("sessions.bookingDetails.refundExpected", {
-                            defaultValue: "Expected by",
-                          })}
-                          value={new Date(
-                            String(merged._refund.expected_by)
-                          ).toLocaleString()}
-                          styles={styles}
-                        />
-                      ) : null}
-                      {merged._refund?.failure_reason ||
-                      merged._refund?.transfer?.failure_reason ? (
-                        <Row
-                          label={t("sessions.bookingDetails.refundFailure", {
-                            defaultValue: "Issue",
-                          })}
-                          value={String(
-                            merged._refund?.failure_reason ||
-                              merged._refund?.transfer?.failure_reason
-                          )}
-                          styles={styles}
-                        />
-                      ) : null}
-                    </Section>
-                  </View>
-                ) : null}
-              </View>
-            ) : (
-              <Section title={t("sessions.bookingDetails.payment")} styles={styles}>
+            </View>
+          ) : (
+            <DetailSection title={t("sessions.bookingDetails.payment")}>
                 <TrainerEarningsBreakdown
                   data={
                     detail?.trainer_earnings_breakdown ??
@@ -485,47 +332,99 @@ export function BookingDetailsModal({
                   }
                   holds={holdLegsWithMinutes(merged.escrow_holds, merged.extension_breakdown)}
                 />
-                {merged.coupon_code ? (
-                  <Row
-                    label={t("sessions.bookingDetails.coupon")}
-                    value={merged.coupon_code}
-                    styles={styles}
-                  />
-                ) : null}
-              </Section>
-            )}
+              {merged.coupon_code ? (
+                <DetailLine label={t("sessions.bookingDetails.coupon")} value={merged.coupon_code} />
+              ) : null}
+            </DetailSection>
+          )}
 
-            {ratings ? (
-              <Section title={t("sessions.bookingDetails.ratings")} styles={styles}>
-                {trainerRating != null ? (
-                  <Row
-                    label={t("sessions.bookingDetails.coachRating")}
-                    value={t("sessions.bookingDetails.ratingValue", { rating: trainerRating })}
-                    styles={styles}
-                  />
-                ) : null}
-                {traineeRating != null ? (
-                  <Row
-                    label={t("sessions.bookingDetails.traineeRating")}
-                    value={t("sessions.bookingDetails.ratingValue", { rating: traineeRating })}
-                    styles={styles}
-                  />
-                ) : null}
-                {ratingSummary ? (
-                  <Row
-                    label={t("sessions.bookingDetails.yourRating")}
-                    value={ratingSummary}
-                    styles={styles}
-                  />
-                ) : null}
-                {(ratings?.trainee?.title || ratings?.trainee?.remarksInfo) ? (
-                  <View style={{ marginTop: space.xs }}>
-                    {ratings.trainee.title ? <Text style={styles.reviewTitle}>{ratings.trainee.title}</Text> : null}
-                    {ratings.trainee.remarksInfo ? (
-                      <Text style={styles.reviewBody}>{ratings.trainee.remarksInfo}</Text>
-                    ) : null}
-                  </View>
-                ) : null}
+          {!isTrainer && hasRefund ? (
+            <DetailSection title={t("sessions.bookingDetails.refund")}>
+              {refundStatus ? (
+                <DetailLine
+                  label={t("sessions.bookingDetails.refundStatus")}
+                  value={
+                    formatRefundStatusLabel(String(refundStatus), refundTransferLabel) ?? String(refundStatus)
+                  }
+                />
+              ) : null}
+              {typeof merged._refund?.amount === "number" ? (
+                <DetailLine
+                  label={t("sessions.bookingDetails.refundAmount", { defaultValue: "Amount" })}
+                  value={`$${Number(merged._refund.amount).toFixed(2)}`}
+                />
+              ) : null}
+              {refundReasonLabel ? (
+                <DetailLine label={t("sessions.bookingDetails.reason")} value={String(refundReasonLabel)} />
+              ) : null}
+              {refundTransferLabel ? (
+                <DetailLine label={t("sessions.bookingDetails.transfer")} value={refundTransferLabel} />
+              ) : null}
+              {merged._refund?.expected_by ? (
+                <DetailLine
+                  label={t("sessions.bookingDetails.refundExpected", { defaultValue: "Expected by" })}
+                  value={new Date(String(merged._refund.expected_by)).toLocaleString()}
+                />
+              ) : null}
+              {refundFailure ? (
+                <DetailLine
+                  label={t("sessions.bookingDetails.refundFailure", { defaultValue: "Issue" })}
+                  value={String(refundFailure)}
+                />
+              ) : null}
+            </DetailSection>
+          ) : null}
+
+          {extensions.length > 0 ? (
+            <DetailSection title={t("sessions.bookingDetails.extensions")}>
+              {Array.isArray(merged.extension_breakdown) && merged.extension_breakdown.length > 0
+                ? merged.extension_breakdown.map((row: any, idx: number) => (
+                    <DetailLine
+                      key={`ext-${row.extension_index ?? idx}`}
+                      label={t("sessions.bookingDetails.extensionMinutes", { minutes: row.minutes })}
+                      value={formatExtensionBreakdownLine(row, isTrainer)}
+                    />
+                  ))
+                : extensions.map((ext, idx) => (
+                    <DetailLine
+                      key={`ext-${idx}`}
+                      label={t("sessions.bookingDetails.extensionMinutes", { minutes: ext.minutes })}
+                      value={`${fmtMoney(ext.amount, emDash)} · ${String(ext.status ?? emDash)}`}
+                    />
+                  ))}
+              {merged.total_extended_minutes ? (
+                <Text style={styles.total}>
+                  {t("sessions.bookingDetails.totalExtended", { minutes: merged.total_extended_minutes })}
+                </Text>
+              ) : null}
+            </DetailSection>
+          ) : null}
+
+          {ratings ? (
+            <DetailSection title={t("sessions.bookingDetails.ratings")}>
+              {trainerRating != null ? (
+                <DetailLine
+                  label={t("sessions.bookingDetails.coachRating")}
+                  value={t("sessions.bookingDetails.ratingValue", { rating: trainerRating })}
+                />
+              ) : null}
+              {traineeRating != null ? (
+                <DetailLine
+                  label={t("sessions.bookingDetails.traineeRating")}
+                  value={t("sessions.bookingDetails.ratingValue", { rating: traineeRating })}
+                />
+              ) : null}
+              {ratingSummary ? (
+                <DetailLine label={t("sessions.bookingDetails.yourRating")} value={ratingSummary} />
+              ) : null}
+              {ratings?.trainee?.title || ratings?.trainee?.remarksInfo ? (
+                <View>
+                  {ratings.trainee.title ? <Text style={styles.reviewTitle}>{ratings.trainee.title}</Text> : null}
+                  {ratings.trainee.remarksInfo ? (
+                    <Text style={styles.reviewBody}>{ratings.trainee.remarksInfo}</Text>
+                  ) : null}
+                </View>
+              ) : null}
                 {traineeRating != null ? (
                   <ReviewReplyThread
                     sessionId={sessionId}
@@ -548,65 +447,63 @@ export function BookingDetailsModal({
                     }
                   />
                 ) : null}
-              </Section>
-            ) : null}
+            </DetailSection>
+          ) : null}
 
-            {tips.length > 0 || tipNote ? (
-              <Section title="Tips" styles={styles}>
-                {tips.map((tip) => (
-                  <Row
-                    key={tip.id}
-                    label={isTrainer ? "Tip received" : "You tipped"}
-                    value={`${formatMinor(isTrainer ? tip.trainerNetMinor : tip.tipMinor, tip.currency)} · ${fmtDate(tip.createdAt, emDash)}${tip.status === "refunded" ? " · Refunded" : ""}`}
-                    styles={styles}
-                  />
-                ))}
-                {tipNote ? <Text style={styles.tzLine}>{tipNote}</Text> : null}
-              </Section>
-            ) : null}
+          {tips.length > 0 || tipNote ? (
+            <DetailSection title="Tips">
+              {tips.map((tip) => (
+                <DetailLine
+                  key={tip.id}
+                  label={isTrainer ? "Tip received" : "You tipped"}
+                  value={`${formatMinor(isTrainer ? tip.trainerNetMinor : tip.tipMinor, tip.currency)} · ${fmtDate(tip.createdAt, emDash)}${tip.status === "refunded" ? " · Refunded" : ""}`}
+                />
+              ))}
+              {tipNote ? <Text style={styles.reviewBody}>{tipNote}</Text> : null}
+            </DetailSection>
+          ) : null}
 
-            <Text style={styles.bookingId}>
-              {t("sessions.bookingDetails.bookingId", { id: sessionId })}
-            </Text>
+          <ActionList actions={actions} />
 
-            {completed ? (
-              <View style={styles.footerActions}>
-                {!viewerRated && onRateSession ? (
-                  <Button
-                    label={t("sessions.bookingDetails.rateSession")}
-                    leftIcon="star-outline"
-                    onPress={onRateSession}
-                  />
-                ) : null}
-                {transcriptionOn ? (
-                  <Button
-                    label="Lesson transcript"
-                    variant="secondary"
-                    leftIcon="document-text-outline"
-                    onPress={() => setTranscriptOpen(true)}
-                  />
-                ) : null}
-                {canTip ? (
-                  <Button
-                    label={tips.some((tip) => tip.status === "succeeded") ? "Send another tip" : "Send a tip"}
-                    variant="secondary"
-                    leftIcon="heart-outline"
-                    onPress={() => setTipOpen(true)}
-                  />
-                ) : null}
-                {onReportIssue ? (
-                  <Button
-                    label={t("sessions.bookingDetails.reportIssue")}
-                    variant="secondary"
-                    leftIcon="flag-outline"
-                    onPress={onReportIssue}
-                  />
-                ) : null}
-              </View>
+          <DetailSection title={t("sessions.bookingDetails.bookingInfo")}>
+            <DetailLine label={t("sessions.bookingDetails.bookingStatus")} value={String(merged.status ?? emDash)} />
+            <DetailLine
+              label={t("sessions.bookingDetails.type")}
+              value={
+                instant ? t("sessions.bookingDetails.instantLesson") : t("sessions.bookingDetails.scheduled")
+              }
+            />
+            {merged.instant_phase ? (
+              <DetailLine
+                label={t("sessions.bookingDetails.instantPhase")}
+                value={String(merged.instant_phase).replace(/_/g, " ")}
+              />
             ) : null}
-          </ScrollView>
-        </Pressable>
-      </Pressable>
+            {timeline.map(([key, at]) => (
+              <DetailLine
+                key={String(key)}
+                label={t(`sessions.bookingDetails.${key}` as any)}
+                value={fmtDate(at as string, emDash)}
+              />
+            ))}
+          </DetailSection>
+
+          <Text style={styles.bookingId} selectable>
+            {t("sessions.bookingDetails.bookingId", { id: sessionId })}
+          </Text>
+        </ScrollView>
+
+        {showRate ? (
+          <View style={[styles.footer, { paddingBottom: pageSheetPaddingBottom(insets, space.sm) }]}>
+            <Button
+              size="lg"
+              label={t("sessions.bookingDetails.rateSession")}
+              leftIcon="star-outline"
+              onPress={onRateSession}
+            />
+          </View>
+        ) : null}
+      </View>
       <TipSheet
         visible={tipOpen}
         sessionId={sessionId}
@@ -627,101 +524,54 @@ export function BookingDetailsModal({
   );
 }
 
-function Section({
-  title,
-  children,
-  styles,
-}: {
-  title: string;
-  children: React.ReactNode;
-  styles: ReturnType<typeof useStyles>;
-}) {
-  return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      {children}
-    </View>
-  );
-}
-
-function Row({
-  label,
-  value,
-  styles,
-}: {
-  label: string;
-  value: string;
-  styles: ReturnType<typeof useStyles>;
-}) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.rowKey}>{label}</Text>
-      <Text style={styles.rowVal}>{value}</Text>
-    </View>
-  );
-}
-
 function useStyles() {
   return useThemedStyles((c) =>
     StyleSheet.create({
-      card: {
-        backgroundColor: c.surfaceElevated,
-        borderRadius: radii.lg,
-        padding: space.lg,
-        maxHeight: "88%",
-        maxWidth: 420,
-        width: "100%",
-        alignSelf: "center",
-      },
-      scroll: { maxHeight: 520 },
+      page: { flex: 1, backgroundColor: c.surface },
       header: {
         flexDirection: "row",
-        justifyContent: "space-between",
         alignItems: "center",
-        marginBottom: space.md,
+        gap: space.sm,
+        paddingHorizontal: space.lg,
+        paddingVertical: space.sm,
       },
-      title: { ...typography.titleSm, color: c.text },
+      title: { flex: 1 },
+      scroll: { flex: 1 },
+      content: { paddingTop: space.sm },
+      outcome: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        marginHorizontal: space.lg,
+        marginBottom: space.smd,
+        padding: space.smd,
+        borderRadius: radii.md,
+        backgroundColor: c.dangerSubtle,
+      },
+      outcomeBody: { ...typography.bodyMdStrong, color: c.dangerText, flex: 1 },
+      note: {
+        ...typography.caption,
+        color: c.textMuted,
+        marginHorizontal: space.lg,
+        marginTop: space.sm,
+      },
+      bill: { marginHorizontal: space.lg, marginTop: space.md },
+      total: { ...typography.captionStrong, color: c.text, textAlign: "right" },
       reviewTitle: { ...typography.label, color: c.text },
-      reviewBody: { ...typography.bodySm, color: c.textSecondary, marginTop: 2, lineHeight: 20 },
-      partyRow: { flexDirection: "row", alignItems: "center", gap: space.md, marginBottom: space.md },
-      partyText: { flex: 1 },
-      partyLabel: { ...typography.caption, color: c.textMuted },
-      partyName: { ...typography.titleSm, color: c.text },
-      partyEmail: { ...typography.caption, color: c.textMuted, marginTop: 2 },
-      avatarPlaceholder: {
-        width: 56,
-        height: 56,
-        borderRadius: 28,
-        backgroundColor: c.surfaceMuted,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      section: { marginTop: space.md, gap: 8 },
-      sectionTitle: {
-        ...typography.captionStrong,
-        color: c.brandNavy,
-        textTransform: "uppercase",
-        letterSpacing: 0.5,
-      },
-      outcomeBody: { ...typography.bodyMd, color: c.dangerText },
-      row: { flexDirection: "row", gap: 12 },
-      rowKey: { width: 120, ...typography.bodyMdStrong, color: c.iconPrimary },
-      rowVal: { flex: 1, ...typography.bodyMd, color: c.text },
-      tzLine: { ...typography.caption, color: c.textMuted },
-      extensionRow: { marginBottom: 6 },
-      extensionTitle: { ...typography.bodyMdStrong, color: c.text },
-      extensionMeta: { ...typography.caption, color: c.textMuted, marginTop: 2 },
-      extensionTotal: {
-        ...typography.captionStrong,
-        color: c.brandNavy,
-        marginTop: 4,
-      },
+      reviewBody: { ...typography.bodySm, color: c.textSecondary, marginTop: 2 },
       bookingId: {
         ...typography.caption,
         color: c.textMuted,
+        textAlign: "center",
         marginTop: space.lg,
+        marginHorizontal: space.lg,
       },
-      footerActions: { gap: space.sm, marginTop: space.md, marginBottom: space.sm },
+      footer: {
+        paddingHorizontal: space.lg,
+        paddingTop: space.smd,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: c.border,
+      },
     })
   );
 }

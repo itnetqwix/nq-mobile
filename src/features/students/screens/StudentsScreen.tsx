@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { FlashList } from "@shopify/flash-list";
 import {
   ActivityIndicator,
@@ -188,7 +189,7 @@ export function StudentsScreen() {
     [gutter, insets.bottom]
   );
 
-  const { data: students = [], isLoading, isRefetching, refetch } = useQuery({
+  const { data: students = [], isLoading, isError, isRefetching, refetch } = useQuery({
     queryKey: queryKeys.presence.recentTrainees,
     queryFn: fetchRecentTrainees,
     enabled: isTrainer,
@@ -226,6 +227,10 @@ export function StudentsScreen() {
         />
       </View>
     );
+  }
+
+  if (isError && students.length === 0) {
+    return <ErrorState onRetry={() => void refetch()} />;
   }
 
   if (isLoading) {

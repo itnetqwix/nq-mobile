@@ -142,6 +142,7 @@ export function ZizzyHost({
           bottom={fabBottom}
           slot={place.slot}
           compact={compact}
+          followTabBar={host === "global" && screen !== "chat-thread"}
         />
       ) : null}
 

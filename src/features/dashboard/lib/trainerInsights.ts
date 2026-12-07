@@ -50,9 +50,32 @@ export type TrainerInsights = {
   breakdown: {
     byWeekday: number[];
     byHour: number[];
+    byWeekdayHour?: number[][];
     topStudents: Array<{ id: string; name: string; avatar: string | null; sessions: number }>;
   } | null;
   suggestions: InsightSuggestion[];
+  /* Newer server fields. Optional so the screen still works against an older API. */
+  currency?: string;
+  earnings?: { netMinor: number; previousNetMinor: number; tipsMinor: number; pendingMinor: number; currency: string };
+  actions?: Array<{ id: string; count: number; target: string; tone: "urgent" | "grow"; title: string; button: string }> | null;
+  reliability?: {
+    rating: number | null;
+    ratingCount: number;
+    unansweredReviews: number;
+    noShows: number;
+    overdueGamePlans: number;
+    instantAsked: number;
+    instantAccepted: number;
+    replyMinutes: number | null;
+  } | null;
+  students?: {
+    active: number;
+    new: number;
+    repeat: number;
+    lapsedCount: number;
+    lapsed: Array<{ id: string; name: string; avatar: string | null; daysSince: number; sessions: number }>;
+  } | null;
+  demand?: { favorites: number; waitlist: number; packageViews: number } | null;
 };
 
 export async function fetchTrainerInsights(days: number): Promise<TrainerInsights | null> {
@@ -79,7 +102,14 @@ export function planFor(need: "funnel" | "trend" | "breakdown" | number): string
 }
 
 export const pct = (v: number | null) => (v == null ? "—" : `${Math.round(v * 100)}%`);
-export const money = (minor: number) => `$${(minor / 100).toFixed(minor % 100 === 0 ? 0 : 2)}`;
+/** `$120`, `$120.50`, `₹120`: whole amounts drop the decimals. */
+export const money = (minor: number, currency = "USD") => {
+  const digits = minor % 100 === 0 ? 0 : 2;
+  const amount = (minor / 100).toFixed(digits).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const code = currency.toUpperCase();
+  const symbol = ({ USD: "$", EUR: "€", GBP: "£", INR: "₹" } as Record<string, string>)[code];
+  return symbol ? `${minor < 0 ? "-" : ""}${symbol}${amount.replace("-", "")}` : `${code} ${amount}`;
+};
 
 export type DeltaKind = "up" | "down" | "flat" | "none";
 
@@ -97,11 +127,29 @@ export function relChange(current: number, previous: number): number | null {
 }
 
 /** Compact money for chart labels: $950, $1.2k, $12k. */
-export function moneyCompact(minor: number): string {
-  const dollars = minor / 100;
-  if (dollars < 1000) return `$${Math.round(dollars)}`;
-  const k = dollars / 1000;
-  return `$${k >= 10 ? Math.round(k) : Math.round(k * 10) / 10}k`;
+export function moneyCompact(minor: number, currency = "USD"): string {
+  const units = minor / 100;
+  const symbol = money(0, currency).replace(/0$/, "");
+  if (units < 1000) return `${symbol}${Math.round(units)}`;
+  const k = units / 1000;
+  return `${symbol}${k >= 10 ? Math.round(k) : Math.round(k * 10) / 10}k`;
+}
+
+/** Time-of-day bands for the phone heat grid: morning, afternoon, evening, night. */
+export function bandGrid(byWeekdayHour: number[][]): number[][] {
+  const band = (h: number) => (h >= 5 && h < 12 ? 0 : h >= 12 && h < 17 ? 1 : h >= 17 && h < 21 ? 2 : 3);
+  return byWeekdayHour.map((hours) => {
+    const out = [0, 0, 0, 0];
+    hours.forEach((n, h) => (out[band(h)] += n));
+    return out;
+  });
+}
+
+export function replyTime(minutes: number | null): string {
+  if (minutes == null) return "—";
+  if (minutes < 60) return `${Math.max(1, minutes)} min`;
+  if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`;
+  return `${Math.round(minutes / 1440)} d`;
 }
 
 /** Hour of day in the device's locale (e.g. "3 PM" or "15"). */

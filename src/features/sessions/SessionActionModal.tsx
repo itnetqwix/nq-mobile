@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { showResult } from "../../lib/ui/resultPopup";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { notify } from "../../lib/ui/notify";
 import {
@@ -11,7 +12,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Button, ImageWithSkeleton, Pill } from "../../components/ui";
+import { AppText, Button, CloseButton, Pill } from "../../components/ui";
 import { AccountType } from "../../constants/accountType";
 import { useAuth } from "../auth/context/AuthContext";
 import { DateTime } from "luxon";
@@ -38,7 +39,6 @@ import {
   isNetworkRequestError,
 } from "./offlineBookingActionQueue";
 import { queryKeys } from "../../lib/queryKeys";
-import { getS3ImageUrl } from "../../lib/imageUtils";
 import {
   canEnterLesson,
   canJoinSession,
@@ -91,7 +91,15 @@ import { fetchSessionJoinReadiness } from "../calling/sessionLiveApi";
 import { fetchSessionHandoffSummary } from "../calling/sessionLiveApi";
 import { SessionGamePlanModal } from "../calling/components/SessionGamePlanModal";
 import { LockerViewerModal } from "../dashboard/components/locker/LockerViewerModal";
-import { Icon, type IconName } from "@/components/ui";
+import { Icon } from "@/components/ui";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  ActionList,
+  DetailLine,
+  DetailSection,
+  SessionHero,
+  type SessionAction,
+} from "./components/SessionDetailParts";
 import {
   resolveSessionGamePlanViewer,
   sessionPartyIds,
@@ -115,6 +123,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   const c = useThemeColors();
   const overlay = useOverlaySheetStyles();
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const { accountType } = useAuth();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<"confirm" | "decline" | "cancel" | null>(null);
@@ -438,8 +447,8 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
       onSessionUpdated?.(optimistic);
       // Backend emitBookingStatusUpdated already notifies the trainee.
       await invalidateSessionsCache();
-      notify.success(t("sessions.actionModal.sessionConfirmedBody"));
       onClose();
+      showResult("success", t("decisions.bookingConfirmed"));
     } catch (e: unknown) {
       if (priorStatus) {
         setLocalSession(viewSession);
@@ -502,8 +511,11 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                   t("sessions.actionModal.declinedRefundReviewTitle"),
                   t("sessions.actionModal.declinedRefundReviewBody")
                 );
+                onClose();
+              } else {
+                onClose();
+                showResult("declined", t("decisions.bookingDeclined"));
               }
-              onClose();
             } catch (e: unknown) {
               if (priorStatus && viewSession) {
                 setLocalSession(viewSession);
@@ -768,11 +780,8 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
       try {
         await respondReschedule(sessionId, action);
         await invalidateSessionsCache();
-        Alert.alert(
-          t("sessions.reschedule.doneTitle"),
-          t(`sessions.reschedule.${action}Done`),
-          [{ text: t("common.ok"), onPress: onClose }]
-        );
+        onClose();
+        showResult(action === "accept" ? "success" : "declined", t(`decisions.reschedule_${action}`));
       } catch (e: unknown) {
         await invalidateSessionsCache();
         Alert.alert(t("sessions.reschedule.failedTitle"), getApiErrorMessage(e, t("sessions.reschedule.failed")));
@@ -837,7 +846,6 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
 
   if (!viewSession) return null;
 
-  const avatarUrl = getS3ImageUrl(other?.profile_picture);
   const rescheduleInfo = !instant && !terminal && !completed ? getRescheduleInfo(viewSession) : null;
   const pendingReschedule = rescheduleInfo ? getPendingRescheduleRequest(viewSession) : null;
   const lastRescheduleNote =
@@ -849,6 +857,131 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   const statusLabel = pending
     ? t("sessions.actionModal.awaitingConfirmation")
     : status.charAt(0).toUpperCase() + status.slice(1);
+  const statusTone = pending
+    ? "warning"
+    : status === "confirmed"
+      ? "success"
+      : status === "cancelled"
+        ? "danger"
+        : "info";
+
+  const canConfirmRequest = isTrainer && pending && !instant && !terminal;
+  const canAnswerInstant = isTrainer && pending && instant && !terminal;
+  const showJoin = !terminal && !pending && !completed;
+  const showRate = completed && !terminal && !viewerRated;
+  const showJoinHint = !terminal && !joinEnabled && !!joinHint;
+  const hasFooter = terminal || canConfirmRequest || canAnswerInstant || showJoin || showEarlyEnd || showRate;
+
+  const refundExpectedBy = viewSession?._refund?.expected_by;
+  const refundFailure =
+    viewSession?._refund?.failure_reason || viewSession?._refund?.transfer?.failure_reason;
+  const refundAmount = viewSession?._refund?.amount;
+  const extraTransferLabel =
+    refundTransferLabel && !refundStatusLabel?.includes(refundTransferLabel) ? refundTransferLabel : null;
+  const hasRefund = !!(
+    refundStatusLabel ||
+    refundReasonLabel ||
+    extraTransferLabel ||
+    typeof refundAmount === "number" ||
+    refundExpectedBy ||
+    refundFailure
+  );
+
+  /** Everyday things you can do with the booking; the main action lives in the footer. */
+  const actions: SessionAction[] = [];
+  if (showGamePlanActions) {
+    actions.push({
+      key: "plan",
+      icon: "document-text-outline",
+      label: gamePlanTitle
+        ? t("sessions.actionModal.viewGamePlanNamed", { title: gamePlanTitle })
+        : t("sessions.actionModal.viewGamePlan"),
+      busy: gamePlanBusy,
+      onPress: () => void openGamePlanViewer(),
+    });
+    if (isTrainer && planTrainerId && planTraineeId) {
+      actions.push({
+        key: "editPlan",
+        icon: "create-outline",
+        label: t("sessions.actionModal.editGamePlan"),
+        onPress: () => setGamePlanEditOpen(true),
+      });
+    }
+  }
+  if (!isTrainer && rescheduleOn && rescheduleInfo?.allowed) {
+    actions.push({
+      key: "reschedule",
+      icon: "time-outline",
+      label:
+        rescheduleInfo.mode === "request"
+          ? t("sessions.reschedule.ctaWithCount", { count: rescheduleInfo.count, max: rescheduleInfo.max })
+          : t("sessions.reschedule.cta"),
+      disabled: !!busy,
+      onPress: () => setRescheduleOpen(true),
+    });
+  }
+  if (!instant && !terminal && (pending || confirmedUpcoming) && viewSession?.start_time) {
+    actions.push({
+      key: "calendar",
+      icon: "calendar-outline",
+      label: t("sessions.addToCalendar", { defaultValue: "Add to calendar" }),
+      onPress: () =>
+        void addSessionToCalendar(String(viewSession._id ?? ""), {
+          title: t("sessions.calendarTitle", {
+            name: otherName,
+            defaultValue: "NetQwix lesson with {{name}}",
+          }),
+          startsAt: viewSession.start_time,
+          endsAt: viewSession.end_time || undefined,
+          description: t("sessions.calendarDetails", {
+            defaultValue: "Open NetQwix a few minutes before the start time to join.",
+          }),
+        }),
+    });
+  }
+  if (!terminal) {
+    actions.push({
+      key: "details",
+      icon: "information-circle-outline",
+      label: t("sessions.actionModal.viewFullDetails"),
+      onPress: () => setDetailsOpen(true),
+    });
+  }
+  if (completed && !terminal) {
+    actions.push({
+      key: "report",
+      icon: "flag-outline",
+      label: t("sessions.actionModal.reportIssue"),
+      onPress: openReportIssue,
+    });
+  }
+
+  /** Cancelling sits apart from everything else so it isn't tapped by accident. */
+  const traineeCanCancelPending = pending && !isTrainer && !instant && !terminal;
+  const cancelLabel = (fallback: string) =>
+    busy === "cancel" ? t("sessions.cancelling", { defaultValue: "Cancelling…" }) : fallback;
+  const cancelActions: SessionAction[] = [];
+  const addCancel = (key: string, label: string, onPress: () => void) =>
+    cancelActions.push({
+      key,
+      icon: "close-circle-outline",
+      label: cancelLabel(label),
+      destructive: true,
+      busy: busy === "cancel",
+      disabled: !!busy,
+      onPress,
+    });
+  if (traineeCanCancelPending) {
+    addCancel("cancelPending", t("sessions.cancelBookingCta", { defaultValue: "Cancel booking" }), handleTraineeCancel);
+  }
+  if (traineeCanCancelConfirmed) {
+    addCancel("cancelConfirmed", t("sessions.cancelConfirmedCta", { defaultValue: "Cancel session" }), () =>
+      void handleConfirmedCancel()
+    );
+  }
+  if (coachCanCancelConfirmed) {
+    addCancel("coachCancel", t("sessions.coachCancelCta", { defaultValue: "Cancel session" }), handleCoachCancel);
+  }
 
   return (
     <Modal
@@ -866,321 +999,102 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
         />
         <View style={[overlay.bottomSheet, styles.sheet]}>
           <View style={overlay.handle} />
+          <View style={styles.header}>
+            <View style={styles.headerCopy}>
+              <AppText variant="titleMd" accessibilityRole="header">
+                {pending && isTrainer
+                  ? t("sessions.actionModal.newRequest")
+                  : instant
+                    ? t("sessions.actionModal.instantLesson")
+                    : t("sessions.actionModal.sessionDetails")}
+              </AppText>
+              <Pill label={statusLabel} tone={statusTone} />
+            </View>
+            <CloseButton onPress={onClose} accessibilityLabel={t("sessions.actionModal.close")} />
+          </View>
+
           <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
             bounces={false}
             keyboardShouldPersistTaps="handled"
           >
-            {/* Status / payment banner */}
             {outcomeLabel ? (
               <View style={styles.outcomeBanner}>
                 <Icon name="alert-circle" size={18} color={c.dangerText} />
-                <Text style={styles.outcomeBannerBody} numberOfLines={2}>
-                  {outcomeLabel}
-                </Text>
-              </View>
-            ) : escrowStatusLabel ? (
-              <View style={styles.paymentBanner}>
-                <Icon name="checkmark-circle" size={18} color={c.brandTextOn} />
-                <Text style={styles.paymentBannerText} numberOfLines={1}>
-                  {escrowStatusLabel}
-                </Text>
-                <Pressable onPress={onClose} hitSlop={8} style={styles.bannerClose}>
-                  <Icon name="close" size={18} color={c.brandTextOn} />
-                </Pressable>
+                <Text style={styles.outcomeBannerBody}>{outcomeLabel}</Text>
               </View>
             ) : null}
 
-            <View style={styles.headerRow}>
-              <View style={styles.headerCopy}>
-                <Text style={styles.title}>
-                  {pending && isTrainer
-                    ? t("sessions.actionModal.newRequest")
-                    : instant
-                      ? t("sessions.actionModal.instantLesson")
-                      : t("sessions.actionModal.sessionDetails")}
-                </Text>
-                <Text style={styles.subtitle}>
-                  {pending
-                    ? t("sessions.actionModal.reviewRequestSubtitle", {
-                        defaultValue: "Review this booking request",
-                      })
-                    : t("sessions.actionModal.reviewSubtitle", {
-                        defaultValue: "Review your upcoming session",
-                      })}
-                </Text>
-                <View style={{ marginTop: space.sm, alignSelf: "flex-start" }}>
-                  <Pill
-                    label={statusLabel}
-                    tone={pending ? "warning" : status === "confirmed" ? "success" : "info"}
-                  />
-                </View>
-              </View>
-              <Pressable
-                style={styles.closeBtn}
-                onPress={onClose}
-                hitSlop={12}
-                accessibilityLabel={t("sessions.actionModal.close")}
-              >
-                <Icon name="close" size={22} color={c.textMuted} />
-              </Pressable>
-            </View>
+            <SessionHero
+              name={otherName}
+              role={isTrainer ? t("sessions.actionModal.trainee") : t("sessions.actionModal.coach")}
+              photo={other?.profile_picture}
+              date={dateLabel}
+              time={[timeLabel, durationLabel].filter((v) => v && v !== "—").join(" · ")}
+              timezoneLine={dualTz}
+            />
 
-            {/* Bento: Date & Time + Duration */}
-            <View style={styles.bentoRow}>
-              <View style={styles.bentoTile}>
-                <View style={styles.bentoIcon}>
-                  <Icon name="calendar-outline" size={22} color={c.brandNavy} />
-                </View>
-                <View style={styles.bentoCopy}>
-                  <Text style={styles.bentoLabel}>{t("sessions.actionModal.dateTime", { defaultValue: "Date & Time" })}</Text>
-                  <Text style={styles.bentoValue} numberOfLines={2}>
-                    {dateTimeSummary}
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.bentoTile}>
-                <View style={styles.bentoIcon}>
-                  <Icon name="time-outline" size={22} color={c.brandNavy} />
-                </View>
-                <View style={styles.bentoCopy}>
-                  <Text style={styles.bentoLabel}>{t("sessions.actionModal.duration", { defaultValue: "Duration" })}</Text>
-                  <Text style={styles.bentoValue} numberOfLines={1}>
-                    {durationLabel}
-                  </Text>
-                </View>
-              </View>
-            </View>
+            {viewSession?._cancellation ? (
+              <SessionCancellationSummary cancellation={viewSession._cancellation} isTrainer={isTrainer} />
+            ) : null}
 
-            {dualTz ? <Text style={styles.dualTz}>{dualTz}</Text> : null}
-
-            {/* Participants */}
-            <Text style={styles.sectionLabel}>
-              {t("sessions.actionModal.participants", { defaultValue: "Participants" })}
-            </Text>
-            <View style={styles.participantCard}>
-              {avatarUrl ? (
-                <ImageWithSkeleton
-                  uri={avatarUrl}
-                  width={48}
-                  height={48}
-                  borderRadius={24}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View style={styles.avatarFallbackSm}>
-                  <Text style={styles.avatarInitialSm}>{otherName[0]?.toUpperCase()}</Text>
-                </View>
-              )}
-              <View style={styles.profileMeta}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {otherName}
+            {pendingReschedule ? (
+              <View style={styles.rescheduleCard}>
+                <Text style={styles.rescheduleTitle}>
+                  {isTrainer
+                    ? t("sessions.reschedule.trainerAsked", { name: otherName })
+                    : t("sessions.reschedule.waiting", { name: otherName })}
                 </Text>
-                <Text style={styles.role}>
-                  {isTrainer ? t("sessions.actionModal.trainee") : t("sessions.actionModal.coach")}
+                <Text style={styles.rescheduleBody}>
+                  {t("sessions.reschedule.proposed", {
+                    when: pendingReschedule.start_time
+                      ? DateTime.fromISO(pendingReschedule.start_time)
+                          .setZone(viewerTz)
+                          .toFormat("ccc, MMM d · h:mm a")
+                      : "—",
+                  })}
                 </Text>
+                {isTrainer ? (
+                  <>
+                    <Button
+                      label={t("sessions.reschedule.acceptCta")}
+                      leftIcon="checkmark-circle-outline"
+                      onPress={() => handleRescheduleAction("accept")}
+                      disabled={!!rescheduleBusy}
+                      loading={rescheduleBusy === "accept"}
+                    />
+                    <Button
+                      label={t("sessions.reschedule.declineCta")}
+                      variant="secondary"
+                      onPress={() => handleRescheduleAction("decline")}
+                      disabled={!!rescheduleBusy}
+                      loading={rescheduleBusy === "decline"}
+                    />
+                  </>
+                ) : (
+                  <Button
+                    label={t("sessions.reschedule.withdrawCta")}
+                    variant="secondary"
+                    onPress={() => handleRescheduleAction("withdraw")}
+                    disabled={!!rescheduleBusy}
+                    loading={rescheduleBusy === "withdraw"}
+                  />
+                )}
               </View>
-              <View style={styles.roleChip}>
-                <Text style={styles.roleChipText}>
-                  {isTrainer ? "ENTHUSIAST" : "COACH"}
-                </Text>
-              </View>
-            </View>
+            ) : null}
 
-            {/* Context card */}
-            <View style={styles.contextCard}>
-              <Icon
-                name={instant ? "flash" : "information-circle-outline"}
-                size={20}
-                color={c.brandNavy}
-              />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.contextTitle}>
-                  {instant
-                    ? t("sessions.actionModal.instantLessonType")
-                    : viewSession?.category || t("sessions.actionModal.scheduledSession")}
-                </Text>
-                <Text style={styles.contextBody}>
-                  {[
-                    requestedLabel
-                      ? t("sessions.actionModal.requestedAt", {
-                          value: requestedLabel,
-                          defaultValue: "Requested {{value}}",
-                        })
-                      : null,
-                    price
-                      ? t("sessions.actionModal.priceValue", {
-                          value: price,
-                          defaultValue: "Price {{value}}",
-                        })
-                      : null,
-                    viewSession?.instant_phase
-                      ? String(viewSession.instant_phase).replace(/_/g, " ")
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") ||
-                    t("sessions.actionModal.contextFallback", {
-                      defaultValue: "Secure NetQwix lesson booking",
-                    })}
-                </Text>
-              </View>
-            </View>
+            {lastRescheduleNote ? <Text style={styles.hint}>{lastRescheduleNote}</Text> : null}
 
-            {/* Extra payment / refund / early-end detail rows when present */}
-            {(refundStatusLabel ||
-              refundReasonLabel ||
-              (escrowStatusLabel && outcomeLabel) ||
-              (Array.isArray(viewSession?.early_end_reasons) &&
-                viewSession.early_end_reasons.length > 0) ||
-              (Array.isArray(viewSession?.extensions) && viewSession.extensions.length > 0) ||
-              refundTransferLabel ||
-              typeof viewSession?._refund?.amount === "number" ||
-              viewSession?._refund?.expected_by ||
-              viewSession?._refund?.failure_reason ||
-              viewSession?._refund?.transfer?.failure_reason) ? (
-              <View style={styles.detailCard}>
-                {refundStatusLabel ? (
-                  <DetailRow
-                    icon="return-down-back-outline"
-                    label={t("sessions.actionModal.refundStatus")}
-                    value={refundStatusLabel}
-                    styles={styles}
-                    c={c}
-                  />
-                ) : null}
-                {refundReasonLabel ? (
-                  <DetailRow
-                    icon="information-circle-outline"
-                    label={t("sessions.actionModal.refundReason")}
-                    value={refundReasonLabel}
-                    styles={styles}
-                    c={c}
-                  />
-                ) : null}
-                {escrowStatusLabel && outcomeLabel ? (
-                  <DetailRow
-                    icon="shield-outline"
-                    label={t("sessions.actionModal.payment")}
-                    value={escrowStatusLabel}
-                    styles={styles}
-                    c={c}
-                  />
-                ) : null}
-                {typeof viewSession?._refund?.amount === "number" ? (
-                  <DetailRow
-                    icon="cash-outline"
-                    label={t("sessions.actionModal.refundAmount", {
-                      defaultValue: "Refund amount",
-                    })}
-                    value={`$${Number(viewSession._refund.amount).toFixed(2)}`}
-                    styles={styles}
-                    c={c}
-                  />
-                ) : null}
-                {refundTransferLabel && !refundStatusLabel?.includes(refundTransferLabel) ? (
-                  <DetailRow
-                    icon="cash-outline"
-                    label={t("sessions.actionModal.refund")}
-                    value={refundTransferLabel}
-                    styles={styles}
-                    c={c}
-                  />
-                ) : null}
-                {viewSession?._refund?.expected_by ? (
-                  <DetailRow
-                    icon="time-outline"
-                    label={t("sessions.actionModal.refundExpected", {
-                      defaultValue: "Expected by",
-                    })}
-                    value={new Date(
-                      String(viewSession._refund.expected_by)
-                    ).toLocaleString()}
-                    styles={styles}
-                    c={c}
-                  />
-                ) : null}
-                {viewSession?._refund?.failure_reason ||
-                viewSession?._refund?.transfer?.failure_reason ? (
-                  <DetailRow
-                    icon="alert-circle-outline"
-                    label={t("sessions.actionModal.refundFailure", {
-                      defaultValue: "Refund issue",
-                    })}
-                    value={String(
-                      viewSession._refund?.failure_reason ||
-                        viewSession._refund?.transfer?.failure_reason
-                    )}
-                    styles={styles}
-                    c={c}
-                  />
-                ) : null}
-                {Array.isArray(viewSession?.early_end_reasons) &&
-                viewSession.early_end_reasons.length > 0
-                  ? viewSession.early_end_reasons.map((r: any, idx: number) => {
-                      const role =
-                        r?.by_role === "trainer"
-                          ? "Expert"
-                          : r?.by_role === "trainee"
-                            ? "Enthusiast"
-                            : "Participant";
-                      const code = String(r?.code ?? "");
-                      const text = String(r?.text ?? "").trim();
-                      const labelMap: Record<string, string> = {
-                        session_completed_early: "Finished session early",
-                        technical_issue: "Technical issues",
-                        scheduling_conflict: "Scheduling conflict",
-                        enthusiasm_not_responsive: "Enthusiast not responsive",
-                        trainee_left_unexpectedly: "Enthusiast left unexpectedly",
-                        coach_not_responsive: "Expert not responsive",
-                        coach_left_unexpectedly: "Expert left unexpectedly",
-                        other: "Something else",
-                      };
-                      const value =
-                        code === "other" || !code
-                          ? text || "Something else"
-                          : text
-                            ? `${labelMap[code] ?? code}: ${text}`
-                            : labelMap[code] ?? code;
-                      return (
-                        <DetailRow
-                          key={`early-end-${idx}`}
-                          icon="flag-outline"
-                          label={`Early end · ${role}`}
-                          value={value}
-                          styles={styles}
-                          c={c}
-                        />
-                      );
-                    })
-                  : null}
-                {Array.isArray(viewSession?._extension_breakdown) &&
-                viewSession._extension_breakdown.length > 0
-                  ? viewSession._extension_breakdown.map((row: any, idx: number) => (
-                      <DetailRow
-                        key={`ext-${row.extension_index ?? idx}`}
-                        icon="add-circle-outline"
-                        label={t("sessions.actionModal.extensionN", {
-                          defaultValue: "Extension {{n}}",
-                          n: (row.extension_index ?? idx) + 1,
-                        })}
-                        value={formatExtensionBreakdownLine(row, isTrainer)}
-                        styles={styles}
-                        c={c}
-                      />
-                    ))
-                  : Array.isArray(viewSession?.extensions) && viewSession.extensions.length > 0 ? (
-                  <DetailRow
-                    icon="add-circle-outline"
-                    label={t("sessions.actionModal.extensions")}
-                    value={t("sessions.actionModal.extensionsValue", {
-                      count: viewSession.extensions.length,
-                      minutes: viewSession.total_extended_minutes ?? 0,
-                    })}
-                    styles={styles}
-                    c={c}
-                  />
-                ) : null}
+            {pending && !isTrainer && !terminal ? (
+              <View style={styles.waitingBox}>
+                <ActivityIndicator color={c.brandAccent} />
+                <Text style={styles.waitingText}>
+                  {t("sessionPreview.waitingForCoach", {
+                    defaultValue: "Waiting for your Expert to confirm this session…",
+                  })}
+                </Text>
               </View>
             ) : null}
 
@@ -1192,44 +1106,158 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
               </Text>
             ) : null}
 
-            {!terminal && !joinEnabled && !!joinHint ? (
-              <Text style={styles.hint}>{joinHint}</Text>
+            <DetailSection title={t("sessions.actionModal.booking")}>
+              <DetailLine
+                label={t("sessions.actionModal.type")}
+                value={
+                  instant
+                    ? t("sessions.actionModal.instantLessonType")
+                    : viewSession?.category || t("sessions.actionModal.scheduledSession")
+                }
+              />
+              {viewSession?.instant_phase ? (
+                <DetailLine
+                  label={t("sessions.actionModal.phase")}
+                  value={String(viewSession.instant_phase).replace(/_/g, " ")}
+                />
+              ) : null}
+              {price ? <DetailLine label={t("sessions.actionModal.price")} value={price} /> : null}
+              {escrowStatusLabel ? (
+                <DetailLine label={t("sessions.actionModal.payment")} value={escrowStatusLabel} />
+              ) : null}
+              {requestedLabel ? (
+                <DetailLine label={t("sessions.actionModal.requested")} value={requestedLabel} />
+              ) : null}
+              {ratingSummary && completed && !terminal ? (
+                <DetailLine label={t("sessions.bookingDetails.yourRating")} value={ratingSummary} />
+              ) : null}
+              {Array.isArray(viewSession?._extension_breakdown) && viewSession._extension_breakdown.length > 0 ? (
+                viewSession._extension_breakdown.map((row: any, idx: number) => (
+                  <DetailLine
+                    key={`ext-${row.extension_index ?? idx}`}
+                    label={t("sessions.actionModal.extensionN", {
+                      defaultValue: "Extension {{n}}",
+                      n: (row.extension_index ?? idx) + 1,
+                    })}
+                    value={formatExtensionBreakdownLine(row, isTrainer)}
+                  />
+                ))
+              ) : Array.isArray(viewSession?.extensions) && viewSession.extensions.length > 0 ? (
+                <DetailLine
+                  label={t("sessions.actionModal.extensions")}
+                  value={t("sessions.actionModal.extensionsValue", {
+                    count: viewSession.extensions.length,
+                    minutes: viewSession.total_extended_minutes ?? 0,
+                  })}
+                />
+              ) : null}
+              {Array.isArray(viewSession?.early_end_reasons)
+                ? viewSession.early_end_reasons.map((r: any, idx: number) => (
+                    <DetailLine key={`early-end-${idx}`} {...describeEarlyEnd(r)} />
+                  ))
+                : null}
+            </DetailSection>
+
+            {hasRefund ? (
+              <DetailSection title={t("sessions.actionModal.refund")}>
+                {refundStatusLabel ? (
+                  <DetailLine label={t("sessions.actionModal.refundStatus")} value={refundStatusLabel} />
+                ) : null}
+                {typeof refundAmount === "number" ? (
+                  <DetailLine
+                    label={t("sessions.actionModal.refundAmount", { defaultValue: "Refund amount" })}
+                    value={`$${refundAmount.toFixed(2)}`}
+                  />
+                ) : null}
+                {refundReasonLabel ? (
+                  <DetailLine label={t("sessions.actionModal.refundReason")} value={refundReasonLabel} />
+                ) : null}
+                {extraTransferLabel ? (
+                  <DetailLine label={t("sessions.bookingDetails.transfer")} value={extraTransferLabel} />
+                ) : null}
+                {refundExpectedBy ? (
+                  <DetailLine
+                    label={t("sessions.actionModal.refundExpected", { defaultValue: "Expected by" })}
+                    value={new Date(String(refundExpectedBy)).toLocaleString()}
+                  />
+                ) : null}
+                {refundFailure ? (
+                  <DetailLine
+                    label={t("sessions.actionModal.refundFailure", { defaultValue: "Refund issue" })}
+                    value={String(refundFailure)}
+                  />
+                ) : null}
+              </DetailSection>
             ) : null}
 
-            <View style={styles.actions}>
+            <ActionList actions={actions} />
+
+            {!instant && !terminal && !completed ? (
+              <CancellationPolicyNote
+                tiers={viewSession?._cancellation_policy?.tiers}
+                grace={viewSession?._cancellation_policy?.grace}
+                forCoach={isTrainer}
+                style={styles.policy}
+              />
+            ) : null}
+            {refundWindowLine ? <Text style={styles.hint}>{refundWindowLine}</Text> : null}
+            {traineeCanCancelPending ? (
+              <Text style={styles.hint}>
+                {t("sessions.cancelBookingPolicy", {
+                  defaultValue:
+                    "You can cancel while your Expert has not confirmed. A full refund is issued automatically.",
+                })}
+              </Text>
+            ) : null}
+            <ActionList actions={cancelActions} />
+
+            {showJoinHint && !showJoin ? <Text style={styles.hint}>{joinHint}</Text> : null}
+
+            {sessionId ? (
+              <Text style={styles.bookingRef}>
+                {t("sessions.actionModal.bookingRef", { id: sessionId.slice(-8).toUpperCase() })}
+              </Text>
+            ) : null}
+          </ScrollView>
+
+          {hasFooter ? (
+            <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
               {terminal ? (
                 <Button
+                  size="lg"
                   label={t("sessions.viewBookingDetails")}
                   leftIcon="document-text-outline"
                   onPress={() => setDetailsOpen(true)}
                 />
               ) : null}
 
-              {isTrainer && pending && !instant && !terminal ? (
-                <>
+              {canConfirmRequest ? (
+                <View style={styles.footerRow}>
                   <Button
+                    size="lg"
+                    style={{ flex: 1 }}
+                    label={t("sessions.actionModal.decline")}
+                    variant="ghost"
+                    onPress={handleDecline}
+                    disabled={!!busy}
+                    loading={busy === "decline"}
+                  />
+                  <Button
+                    size="lg"
+                    style={{ flex: 2 }}
                     label={
                       busy === "confirm"
                         ? t("sessions.actionModal.confirming")
                         : t("sessions.actionModal.confirmSession")
                     }
-                    leftIcon="checkmark-circle-outline"
                     onPress={handleConfirm}
                     disabled={!!busy || confirmPastStart}
                     loading={busy === "confirm"}
                   />
-                  <Button
-                    label={t("sessions.actionModal.decline")}
-                    variant="danger"
-                    leftIcon="close-circle-outline"
-                    onPress={handleDecline}
-                    disabled={!!busy}
-                    loading={busy === "decline"}
-                  />
-                </>
+                </View>
               ) : null}
 
-              {isTrainer && pending && instant && !terminal ? (
+              {canAnswerInstant ? (
                 <InstantLessonSessionActions
                   session={viewSession}
                   layout="column"
@@ -1241,18 +1269,22 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                 />
               ) : null}
 
-              {!terminal && !pending && !completed && (
-                <Button
-                  label={
-                    isRejoin
-                      ? t("sessions.actionModal.rejoinSession")
-                      : t("sessions.actionModal.joinSession")
-                  }
-                  leftIcon="videocam-outline"
-                  onPress={handleJoin}
-                  disabled={!joinEnabled}
-                />
-              )}
+              {showJoin ? (
+                <>
+                  {showJoinHint ? <Text style={styles.footerHint}>{joinHint}</Text> : null}
+                  <Button
+                    size="lg"
+                    label={
+                      isRejoin
+                        ? t("sessions.actionModal.rejoinSession")
+                        : t("sessions.actionModal.joinSession")
+                    }
+                    leftIcon="videocam-outline"
+                    onPress={handleJoin}
+                    disabled={!joinEnabled}
+                  />
+                </>
+              ) : null}
 
               {showEarlyEnd ? (
                 <SessionEarlyEndActions
@@ -1267,247 +1299,16 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
                 />
               ) : null}
 
-              {completed && !terminal ? (
-                <>
-                  {showGamePlanActions ? (
-                    <>
-                      <Button
-                        label={
-                          gamePlanBusy
-                            ? t("sessions.actionModal.openingGamePlan")
-                            : gamePlanTitle
-                              ? t("sessions.actionModal.viewGamePlanNamed", { title: gamePlanTitle })
-                              : t("sessions.actionModal.viewGamePlan")
-                        }
-                        leftIcon="document-text-outline"
-                        onPress={() => void openGamePlanViewer()}
-                        disabled={gamePlanBusy}
-                        loading={gamePlanBusy}
-                      />
-                      {isTrainer && planTrainerId && planTraineeId ? (
-                        <Button
-                          label={t("sessions.actionModal.editGamePlan")}
-                          variant="secondary"
-                          leftIcon="create-outline"
-                          onPress={() => setGamePlanEditOpen(true)}
-                        />
-                      ) : null}
-                    </>
-                  ) : null}
-                  {ratingSummary ? (
-                    <Text style={styles.hint}>
-                      {t("sessions.actionModal.yourRating", { rating: ratingSummary })}
-                    </Text>
-                  ) : null}
-                  {!viewerRated ? (
-                    <Button
-                      label={t("sessions.actionModal.rateSession")}
-                      leftIcon="star-outline"
-                      onPress={() => setRatingsOpen(true)}
-                    />
-                  ) : null}
-                  <Button
-                    label={t("sessions.actionModal.reportIssue")}
-                    variant="secondary"
-                    leftIcon="flag-outline"
-                    onPress={openReportIssue}
-                  />
-                </>
-              ) : null}
-
-              {viewSession?._cancellation ? (
-                <SessionCancellationSummary
-                  cancellation={viewSession._cancellation}
-                  isTrainer={isTrainer}
-                />
-              ) : null}
-
-              {pendingReschedule ? (
-                <View style={styles.rescheduleCard}>
-                  <Text style={styles.rescheduleTitle}>
-                    {isTrainer
-                      ? t("sessions.reschedule.trainerAsked", { name: otherName })
-                      : t("sessions.reschedule.waiting", { name: otherName })}
-                  </Text>
-                  <Text style={styles.rescheduleBody}>
-                    {t("sessions.reschedule.proposed", {
-                      when: pendingReschedule.start_time
-                        ? DateTime.fromISO(pendingReschedule.start_time)
-                            .setZone(viewerTz)
-                            .toFormat("ccc, MMM d · h:mm a")
-                        : "—",
-                    })}
-                  </Text>
-                  {isTrainer ? (
-                    <>
-                      <Button
-                        label={t("sessions.reschedule.acceptCta")}
-                        leftIcon="checkmark-circle-outline"
-                        onPress={() => handleRescheduleAction("accept")}
-                        disabled={!!rescheduleBusy}
-                        loading={rescheduleBusy === "accept"}
-                      />
-                      <Button
-                        label={t("sessions.reschedule.declineCta")}
-                        variant="secondary"
-                        onPress={() => handleRescheduleAction("decline")}
-                        disabled={!!rescheduleBusy}
-                        loading={rescheduleBusy === "decline"}
-                      />
-                    </>
-                  ) : (
-                    <Button
-                      label={t("sessions.reschedule.withdrawCta")}
-                      variant="secondary"
-                      onPress={() => handleRescheduleAction("withdraw")}
-                      disabled={!!rescheduleBusy}
-                      loading={rescheduleBusy === "withdraw"}
-                    />
-                  )}
-                </View>
-              ) : null}
-
-              {lastRescheduleNote ? <Text style={styles.hint}>{lastRescheduleNote}</Text> : null}
-
-              {!isTrainer && rescheduleOn && rescheduleInfo?.allowed ? (
+              {showRate ? (
                 <Button
-                  label={
-                    rescheduleInfo.mode === "request"
-                      ? t("sessions.reschedule.ctaWithCount", {
-                          count: rescheduleInfo.count,
-                          max: rescheduleInfo.max,
-                        })
-                      : t("sessions.reschedule.cta")
-                  }
-                  variant="secondary"
-                  leftIcon="calendar-outline"
-                  onPress={() => setRescheduleOpen(true)}
-                  disabled={!!busy}
+                  size="lg"
+                  label={t("sessions.actionModal.rateSession")}
+                  leftIcon="star-outline"
+                  onPress={() => setRatingsOpen(true)}
                 />
-              ) : null}
-
-              {!instant && !terminal && (pending || confirmedUpcoming) && viewSession?.start_time ? (
-                <Button
-                  label={t("sessions.addToCalendar", { defaultValue: "Add to calendar" })}
-                  variant="secondary"
-                  leftIcon="calendar-outline"
-                  onPress={() =>
-                    void addSessionToCalendar(String(viewSession._id ?? ""), {
-                      title: t("sessions.calendarTitle", {
-                        name: otherName,
-                        defaultValue: "NetQwix lesson with {{name}}",
-                      }),
-                      startsAt: viewSession.start_time,
-                      endsAt: viewSession.end_time || undefined,
-                      description: t("sessions.calendarDetails", {
-                        defaultValue: "Open NetQwix a few minutes before the start time to join.",
-                      }),
-                    })
-                  }
-                />
-              ) : null}
-
-              {!instant && !terminal && !completed ? (
-                <CancellationPolicyNote
-                  tiers={viewSession?._cancellation_policy?.tiers}
-                  grace={viewSession?._cancellation_policy?.grace}
-                  forCoach={isTrainer}
-                />
-              ) : null}
-
-              {pending && !isTrainer && !instant && !terminal ? (
-                <>
-                  <View style={styles.waitingBox}>
-                    <ActivityIndicator color={c.brandNavy} />
-                    <Text style={styles.waitingText}>
-                      {t("sessionPreview.waitingForCoach", {
-                        defaultValue: "Waiting for your Expert to confirm this session…",
-                      })}
-                    </Text>
-                  </View>
-                  <Text style={styles.hint}>
-                    {t("sessions.cancelBookingPolicy", {
-                      defaultValue:
-                        "You can cancel while your Expert has not confirmed. A full refund is issued automatically.",
-                    })}
-                  </Text>
-                  <Button
-                    label={
-                      busy === "cancel"
-                        ? t("sessions.cancelling", { defaultValue: "Cancelling…" })
-                        : t("sessions.cancelBookingCta", { defaultValue: "Cancel booking" })
-                    }
-                    variant="danger"
-                    leftIcon="close-circle-outline"
-                    onPress={handleTraineeCancel}
-                    disabled={!!busy}
-                    loading={busy === "cancel"}
-                  />
-                </>
-              ) : null}
-
-              {traineeCanCancelConfirmed ? (
-                <Button
-                  label={
-                    busy === "cancel"
-                      ? t("sessions.cancelling", { defaultValue: "Cancelling…" })
-                      : t("sessions.cancelConfirmedCta", { defaultValue: "Cancel session" })
-                  }
-                  variant="danger"
-                  leftIcon="close-circle-outline"
-                  onPress={() => void handleConfirmedCancel()}
-                  disabled={!!busy}
-                  loading={busy === "cancel"}
-                />
-              ) : null}
-
-              {coachCanCancelConfirmed ? (
-                <Button
-                  label={
-                    busy === "cancel"
-                      ? t("sessions.cancelling", { defaultValue: "Cancelling…" })
-                      : t("sessions.coachCancelCta", { defaultValue: "Cancel session" })
-                  }
-                  variant="danger"
-                  leftIcon="close-circle-outline"
-                  onPress={handleCoachCancel}
-                  disabled={!!busy}
-                  loading={busy === "cancel"}
-                />
-              ) : null}
-
-              {refundWindowLine ? <Text style={styles.hint}>{refundWindowLine}</Text> : null}
-
-              {pending && !isTrainer && instant && !terminal ? (
-                <View style={styles.waitingBox}>
-                  <ActivityIndicator color={c.brandNavy} />
-                  <Text style={styles.waitingText}>
-                    {t("sessionPreview.waitingForCoach", {
-                      defaultValue: "Waiting for your Expert to confirm this session…",
-                    })}
-                  </Text>
-                </View>
-              ) : null}
-
-              {!terminal ? (
-                <Pressable style={styles.detailsLink} onPress={() => setDetailsOpen(true)}>
-                  <Text style={styles.detailsLinkText}>
-                    {t("sessions.actionModal.viewFullDetails")}
-                  </Text>
-                  <Icon name="chevron-forward" size={16} color={c.brandNavy} />
-                </Pressable>
               ) : null}
             </View>
-
-            {sessionId ? (
-              <Text style={styles.secureFooter}>
-                {t("sessions.actionModal.secureFooter", {
-                  id: sessionId.slice(-8).toUpperCase(),
-                  defaultValue: "ID: {{id}} · Secure connection enabled",
-                })}
-              </Text>
-            ) : null}
-          </ScrollView>
+          ) : null}
         </View>
       </View>
       <BookingDetailsModal
@@ -1583,24 +1384,23 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
   );
 }
 
-function DetailRow({
-  icon,
-  label,
-  value,
-  styles,
-  c,
-}: {
-  icon: IconName;
-  label: string;
-  value: string;
-  styles: ReturnType<typeof useStyles>;
-  c: ReturnType<typeof useThemeColors>;
-}) {
-  return (
-    <View style={styles.detailRow}>
-      <Icon name={icon} size={18} color={c.brandNavy} />
-      <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={styles.detailValue}>{value}</Text>
-    </View>
-  );
+const EARLY_END_LABELS: Record<string, string> = {
+  session_completed_early: "Finished session early",
+  technical_issue: "Technical issues",
+  scheduling_conflict: "Scheduling conflict",
+  enthusiasm_not_responsive: "Enthusiast not responsive",
+  trainee_left_unexpectedly: "Enthusiast left unexpectedly",
+  coach_not_responsive: "Expert not responsive",
+  coach_left_unexpectedly: "Expert left unexpectedly",
+  other: "Something else",
+};
+
+function describeEarlyEnd(r: any): { label: string; value: string } {
+  const role = r?.by_role === "trainer" ? "Expert" : r?.by_role === "trainee" ? "Enthusiast" : "Participant";
+  const code = String(r?.code ?? "");
+  const text = String(r?.text ?? "").trim();
+  const known = EARLY_END_LABELS[code] ?? code;
+  const value = code === "other" || !code ? text || "Something else" : text ? `${known}: ${text}` : known;
+
+  return { label: `Early end · ${role}`, value };
 }

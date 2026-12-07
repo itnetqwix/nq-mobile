@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React from "react";
@@ -20,7 +21,7 @@ export function BlogsScreen() {
   const c = useThemeColors();
   const isGuest = useGuestMode();
 
-  const { data = [], isLoading } = useQuery({
+  const { data = [], isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.content.blogs(isGuest),
     queryFn: () => fetchCmsBlogs({ guest: isGuest }),
     staleTime: 60_000,
@@ -33,6 +34,8 @@ export function BlogsScreen() {
       </Text>
       {isLoading ? (
         <SkeletonGroup count={3} gap={space.md} renderRow={() => <BlogCardSkeleton />} />
+      ) : isError && data.length === 0 ? (
+        <ErrorState onRetry={() => void refetch()} />
       ) : data.length === 0 ? (
         <View style={styles.empty}>
           <Icon name="newspaper-outline" size={40} color={c.textMuted} />

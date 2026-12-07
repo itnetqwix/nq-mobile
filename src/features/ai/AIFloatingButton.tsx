@@ -9,6 +9,8 @@ import { useReduceMotion } from "../../lib/a11y";
 import { durations, easings, layout, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { ZizzyMark } from "../../components/brand/ZizzyMark";
+import { TAB_BAR_HIDE_OFFSET, tabBarTranslateY } from "../../navigation/TabBarScrollContext";
+import { floatingTabBarBottomInset } from "../../navigation/tabBarInsets";
 import type { ZizzySlot } from "./zizzyScreens";
 
 type Props = {
@@ -17,7 +19,12 @@ type Props = {
   bottom: number;
   slot?: ZizzySlot;
   compact?: boolean;
+  /** Drop down with the tab bar when it hides on scroll. */
+  followTabBar?: boolean;
 };
+
+/** Ends just above the home indicator once the bar is gone. */
+const TAB_BAR_DROP = floatingTabBarBottomInset(0);
 
 export default function AIFloatingButton({
   onPress,
@@ -25,6 +32,7 @@ export default function AIFloatingButton({
   bottom,
   slot = "tab-right",
   compact,
+  followTabBar,
 }: Props) {
   const { t } = useAppTranslation();
   const colors = useThemeColors();
@@ -42,8 +50,15 @@ export default function AIFloatingButton({
 
   const wrapStyle = useAnimatedStyle(() => ({
     bottom: bottomSv.value,
-    transform: [{ scale: scaleSv.value }],
-  }));
+    transform: [
+      {
+        translateY: followTabBar
+          ? TAB_BAR_DROP * Math.min(tabBarTranslateY.value / TAB_BAR_HIDE_OFFSET, 1)
+          : 0,
+      },
+      { scale: scaleSv.value },
+    ],
+  }), [followTabBar]);
 
   const a11yLabel = label
     ? t("ai.fabA11yWithLabel", { label })

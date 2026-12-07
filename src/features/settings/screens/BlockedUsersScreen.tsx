@@ -37,8 +37,8 @@ import {
   unblockUserById,
   type BlockedUser,
 } from "../api/privacyApi";
+import { BLOCKED_USERS_KEY } from "../../safety/blockContact";
 
-const BLOCKED_KEY = ["settings", "blockedUsers"] as const;
 
 export function BlockedUsersScreen() {
   const { t  } = useAppTranslation();
@@ -60,7 +60,7 @@ export function BlockedUsersScreen() {
   );
 
   const q = useQuery({
-    queryKey: BLOCKED_KEY,
+    queryKey: BLOCKED_USERS_KEY,
     queryFn: fetchBlockedUsers,
     staleTime: 30_000,
   });
@@ -68,7 +68,7 @@ export function BlockedUsersScreen() {
   const unblockMut = useMutation({
     mutationFn: (userId: string) => unblockUserById(userId),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: BLOCKED_KEY });
+      void qc.invalidateQueries({ queryKey: BLOCKED_USERS_KEY });
       void qc.invalidateQueries({ queryKey: queryKeys.friends.list });
       void qc.invalidateQueries({ queryKey: queryKeys.chats.conversations });
     },

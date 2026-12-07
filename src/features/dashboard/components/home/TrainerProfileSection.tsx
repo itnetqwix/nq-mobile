@@ -12,7 +12,7 @@ type Props = {
   profilePicture?: string;
   showAsOnline: boolean;
   onSettings: () => void;
-  onAvailabilityToggle: (next: boolean) => Promise<void>;
+  onAvailabilityToggle: (next: boolean) => Promise<boolean | void>;
 };
 
 export function TrainerProfileSection({

@@ -1,4 +1,7 @@
 import { blockUserById, reportUserById } from "../../settings/api/privacyApi";
+import { showResult } from "../../../lib/ui/resultPopup";
+import { confirmReject } from "../../../lib/ui/confirmReject";
+import { refreshBlockState } from "../../safety/blockContact";
 import { cancelFriendRequest, removeFriend } from "../api/friendsApi";
 import { useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useLayoutEffect, useState } from "react";
@@ -345,7 +348,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
     const rollback = dropFrom(queryKeys.friends.requests, (r) => r?._id === requestId);
     try {
       await postAcceptFriendRequest(requestId);
-      notify.success(t("friends.accepted"));
+      showResult("success", t("decisions.friendAccepted"));
     } catch (e: any) {
       rollback();
       notify.error(apiError(e, t("common.error")));
@@ -355,10 +358,20 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
     }
   };
 
-  const handleReject = async (requestId: string) => {
+  const handleReject = (requestId: string) =>
+    confirmReject({
+      title: t("decisions.rejectFriendTitle"),
+      body: t("decisions.rejectFriendBody"),
+      confirmLabel: t("friends.reject"),
+      cancelLabel: t("common.cancel"),
+      onConfirm: () => void rejectRequest(requestId),
+    });
+
+  const rejectRequest = async (requestId: string) => {
     const rollback = dropFrom(queryKeys.friends.requests, (r) => r?._id === requestId);
     try {
       await postRejectFriendRequest(requestId);
+      showResult("declined", t("decisions.friendRejected"));
     } catch (e: any) {
       rollback();
       notify.error(apiError(e, t("common.error")));
@@ -421,7 +434,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
       try {
         await blockUserById(userId);
         notify.success(t("friends.blockedBody", { name }));
-        queryClient.invalidateQueries({ queryKey: queryKeys.chats.conversations });
+        refreshBlockState(queryClient);
       } catch (e: any) {
         rollback();
         notify.error(apiError(e, t("friends.couldNotBlock")));

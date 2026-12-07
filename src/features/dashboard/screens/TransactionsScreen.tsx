@@ -1,4 +1,5 @@
 import { FlashList } from "@shopify/flash-list";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -282,6 +283,7 @@ export function TransactionsScreen() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isError,
   } = useInfiniteQuery({
     queryKey: queryKeys.transactions.bookingListById,
     queryFn: ({ pageParam }) =>
@@ -352,6 +354,10 @@ export function TransactionsScreen() {
     }
     return out;
   }, [rows]);
+
+  if (isError && rows.length === 0) {
+    return <ErrorState onRetry={() => void refetch()} />;
+  }
 
   if (isLoading) {
     /** Content-shape skeleton mirrors the real wallet row (icon + label +

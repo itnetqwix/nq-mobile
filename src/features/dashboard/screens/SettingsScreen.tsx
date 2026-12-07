@@ -30,7 +30,8 @@ import { FeedbackSheet } from "../../feedback/FeedbackSheet";
 import { openStoreListing } from "../../reviews/storeReviewPrompt";
 import { PlanSummaryCard } from "../../plans/components/PlanSummaryCard";
 import { resetCoachMarks, ProfileCompletionPill } from "../../onboarding";
-import { useTour } from "../../onboarding/tour";
+import { TourTarget, useTour } from "../../onboarding/tour";
+import { navigateHomeDashboard } from "../../../navigation/navigateHomeDashboard";
 import { SettingsFooter } from "../../settings/components/SettingsFooter";
 import { SettingsInviteBanner } from "../../settings/components/SettingsInviteBanner";
 import { usePointsFeatures } from "../../points/hooks/usePointsFeatures";
@@ -213,9 +214,9 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
       icon: "play-circle-outline",
       label: t("settings.replayTour", { defaultValue: "Replay onboarding tour" }),
       onPress: () => {
-        // Tour spotlights the Locker on Home — go there first, then start.
+        // The tour starts on Home — go there first, then start.
         void resetCoachMarks();
-        navigation.getParent()?.navigate("Home" as never);
+        navigateHomeDashboard(navigation);
         setTimeout(replayTour, 600);
       },
     });
@@ -336,22 +337,24 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
           <View style={styles.topStack}>
             {isTrainer ? <ProfileCompletionPill allowSnooze={false} /> : null}
 
-            <SettingsProfileHero
-              showPoints={showPoints}
-              name={name}
-              email={email}
-              user={user as Record<string, unknown>}
-              walletBalance={walletBalance}
-              pointsBalance={pointsBalance}
-              onEditProfile={() => {
-                haptics.tap();
-                openShell("editProfile");
-              }}
-              onOpenWallet={() => openShell("wallet")}
-              onOpenPoints={() =>
-                openShellSurface(navigation, { surfaceId: "wallet", walletScreen: "PointsActivity" })
-              }
-            />
+            <TourTarget id="account.profile">
+              <SettingsProfileHero
+                showPoints={showPoints}
+                name={name}
+                email={email}
+                user={user as Record<string, unknown>}
+                walletBalance={walletBalance}
+                pointsBalance={pointsBalance}
+                onEditProfile={() => {
+                  haptics.tap();
+                  openShell("editProfile");
+                }}
+                onOpenWallet={() => openShell("wallet")}
+                onOpenPoints={() =>
+                  openShellSurface(navigation, { surfaceId: "wallet", walletScreen: "PointsActivity" })
+                }
+              />
+            </TourTarget>
 
             <SettingsQuickJump onJump={search.revealSection} />
 
