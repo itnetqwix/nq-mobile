@@ -9,7 +9,7 @@ Starts at home-screen launch → Enthusiast login → book Expert with Stripe �
 NetQwix connects Enthusiasts with vetted Experts for live 1:1 video coaching (sports/skills), scheduling, payment, messaging, and post-session clips/game plans. Target: adults seeking remote coaching; Experts are independent coaches.
 
 3) REVIEWER ACCESS
-API: https://api-netqwix.com (build 1.0.0 / 88).
+API: https://api-netqwix.com (build 1.0.0 / 129).
 
 ENTHUSIAST
 Email: [[ENTHUSIAST_EMAIL]]
@@ -24,10 +24,10 @@ Flow: Sign in → Online toggle, accept booking, join live lesson. Wallet shows 
 Support: phil@wealthrecruiting.com · +1 212 829 8749
 
 4) EXTERNAL SERVICES
-NetQwix REST + Socket.IO (auth, booking, chat, signaling); Stripe (payments/wallet/Connect); Sign in with Apple/Google; CDN data.netqwix.com (R2); WebRTC live video; APNs; Sentry. No Apple IAP — coaching paid via Stripe for real-world services (3.1.3(d)). Locker storage plans are not sold in the iOS app. AI (Zizzy, voice, insights) runs on OpenAI and asks for explicit consent first (Settings → Privacy to withdraw).
+NetQwix REST + Socket.IO (auth, booking, chat, signaling); Stripe (payments/wallet/Connect for lessons); Sign in with Apple/Google; CDN data.netqwix.com (R2); WebRTC/LiveKit live video; APNs; Sentry; PostHog analytics; optional OpenAI (Zizzy) after in-app consent. No Apple IAP — coaching is person-to-person services via Stripe. Locker storage plans are not sold in the iOS app.
 
 5) REGIONAL
 Same features worldwide. Language/timezone in Account → Regional. Wallet top-up may be geo-limited; card checkout at booking remains primary.
 
 6) REGULATED / THIRD-PARTY CONTENT
-Coaching marketplace, not medical. UGC video/chat/session content. Signup states zero tolerance for objectionable content. Users can Report (chat messages, profiles, reviews, shared clips) and Block (chat/profiles/Settings → Privacy). Experts accept platform terms. No preloaded licensed third-party media.
+Coaching marketplace, not medical. UGC video/chat/session content. Users can Report and Block (chat/profiles/Settings → Privacy). Experts accept platform terms. No preloaded licensed third-party media.
