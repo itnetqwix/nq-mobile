@@ -55,8 +55,7 @@
         "simulator": false
       },
       "android": {
-        "buildType": "app-bundle",
-        "resourceClass": "large"
+        "buildType": "app-bundle"
       },
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://api-netqwix.com",
