@@ -19,11 +19,11 @@ Agent-completed prep is done. Finish these items in Connect / Play / EAS — sec
 ## Google Play
 
 1. Place SA JSON at `credentials/play-store-service-account.json` (see `credentials/README.md`).
-2. After Android production AAB finishes (version code **23**, build `56773dbe-5013-477e-9a8a-06edb54e34b6`):
+2. After Android production AAB finishes (version code **25**, build `86827700-05fb-49ca-b8c5-632e5ff3537c` — arm64-only):
 
    ```bash
    cd nq-mobile
-   eas submit -p android --id 56773dbe-5013-477e-9a8a-06edb54e34b6 --profile production --non-interactive
+   eas submit -p android --id 86827700-05fb-49ca-b8c5-632e5ff3537c --profile production --non-interactive
    ```
 
 3. Play Console: Data safety, content rating, ads=No, privacy/terms/cancellation/refund URLs, app access (same demo accounts), declare locker plans not sold in-app; lessons = real-world services.

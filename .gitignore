@@ -67,3 +67,4 @@ agents/
 *.aab
 store.config.json
 store-screenshots/
+docs/app-review-notes.local.txt
