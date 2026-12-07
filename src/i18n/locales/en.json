@@ -1088,6 +1088,10 @@
     "prepareStepThumbnail": "Thumbnail",
     "prepareStepDetails": "Details",
     "viewer": {
+      "autoFrame": "Auto-frame",
+      "fullView": "Full view",
+      "resetZoom": "Reset",
+      "zoomHint": "Pinch or double-tap to zoom",
       "previewTitle": "Preview",
       "sharedBy": "Shared by {{name}}",
       "downloadVideoA11y": "Download video",

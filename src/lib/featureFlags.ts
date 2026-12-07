@@ -11,6 +11,7 @@ export const FLAGS = {
   callRecoveryLadder: "call_recovery_ladder",
   nativeRecordingV2: "native_recording_v2",
   lessonTranscription: "lesson_transcription",
+  recordingAutoFrame: "recording_auto_frame",
 } as const;
 
 /** Server-evaluated flag (`GET /analytics/flags`); `false` while loading or on error so new paths fail closed. */

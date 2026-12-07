@@ -38,6 +38,9 @@ import {
   type RecordingQuality,
   type RecordingRendition,
 } from "../../../calling/sessionRecordingApi";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { isPortraitPhone, type RecordingFraming } from "../../../../components/media/videoZoom";
+import { FLAGS, useFeatureFlag } from "../../../../lib/featureFlags";
 import { fetchStorageInfo } from "../../../home/api/homeApi";
 import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
@@ -45,6 +48,9 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Icon } from "@/components/ui";
 
 /** Lazy load — avoids startup crash when Android dev client predates expo-screen-orientation. */
+const AUTO_FRAME_KEY = "nq.recordingAutoFrame";
+const ZOOM_HINT_KEY = "nq.recordingZoomHintSeen";
+
 async function lockScreenOrientation(landscape: boolean): Promise<void> {
   try {
     const ScreenOrientation = await import("expo-screen-orientation");
@@ -111,6 +117,8 @@ type Props = {
   recordingTakeId?: string | null;
   /** Password for shared recordings (needed for attachment download). */
   recordingSharePassword?: string | null;
+  /** Where the recording's content sits over time — enables auto-framing on phones. */
+  recordingFraming?: RecordingFraming | null;
 };
 
 type LockerVideoSurfaceProps = Omit<NativeMediaSurfaceProps, "mode" | "onError"> & {
@@ -180,6 +188,7 @@ export function LockerViewerModal({
   recordingQuality,
   recordingTakeId = null,
   recordingSharePassword = null,
+  recordingFraming = null,
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
@@ -224,6 +233,8 @@ export function LockerViewerModal({
   // Scrubbing the timeline must not also swipe the pager to the next/previous video.
   const [scrubbing, setScrubbing] = useState(false);
   scrubbingRef.current = scrubbing;
+  // Zoomed-in picture: one finger pans the video, so the pager and swipe-to-close stand down.
+  const [videoZoomed, setVideoZoomed] = useState(false);
   // Gallery arrows fade out ~1s after playback starts and return when controls are shown.
   const [navVisible, setNavVisible] = useState(true);
   const navTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -252,6 +263,48 @@ export function LockerViewerModal({
     }).start();
   }, [topHidden, topFade]);
   const [mediaHeight, setMediaHeight] = useState(0);
+  const autoFrameFlag = useFeatureFlag(FLAGS.recordingAutoFrame);
+  const framing = autoFrameFlag ? recordingFraming : null;
+  const [autoFrame, setAutoFrame] = useState(true);
+  const [manualZoom, setManualZoom] = useState(false);
+  const [zoomResetKey, setZoomResetKey] = useState(0);
+  const [showZoomHint, setShowZoomHint] = useState(false);
+  const phonePortrait = isPortraitPhone(screenWidth, mediaHeight);
+  useEffect(() => {
+    void AsyncStorage.getItem(AUTO_FRAME_KEY)
+      .then((v) => setAutoFrame(v !== "off"))
+      .catch(() => undefined);
+  }, []);
+  const toggleAutoFrame = useCallback(() => {
+    setAutoFrame((on) => {
+      void AsyncStorage.setItem(AUTO_FRAME_KEY, on ? "off" : "on").catch(() => undefined);
+      return !on;
+    });
+  }, []);
+  // Recordings without framing: say once that the picture can be zoomed.
+  const wantsZoomHint = visible && !!recordingSessionId && !framing && phonePortrait;
+  useEffect(() => {
+    if (!wantsZoomHint) {
+      setShowZoomHint(false);
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
+    void AsyncStorage.getItem(ZOOM_HINT_KEY)
+      .then((seen) => {
+        if (seen || cancelled) return;
+        setShowZoomHint(true);
+        timer = setTimeout(() => {
+          setShowZoomHint(false);
+          void AsyncStorage.setItem(ZOOM_HINT_KEY, "1").catch(() => undefined);
+        }, 5000);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [wantsZoomHint]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
@@ -320,7 +373,7 @@ export function LockerViewerModal({
 
   const nativeMode = resolvedMode === "video" ? "video" : "image";
   // PDFs scroll vertically inside a web view, so a downward drag must stay with the document.
-  dismissEnabledRef.current = resolvedMode !== "pdf";
+  dismissEnabledRef.current = resolvedMode !== "pdf" && !videoZoomed;
   const playbackUri = qualityOverrideUri ?? currentUri;
   const availableQualities = useMemo(
     () => (recordingRenditions ?? []).map((r) => String(r.quality)).filter(Boolean),
@@ -879,7 +932,7 @@ export function LockerViewerModal({
             <PagerView
               ref={pagerRef}
               style={styles.fill}
-              scrollEnabled={!scrubbing}
+              scrollEnabled={!scrubbing && !videoZoomed}
               initialPage={activeIndex}
               onPageSelected={(e) => {
                 const next = e.nativeEvent.position;
@@ -906,6 +959,7 @@ export function LockerViewerModal({
                     onToggleLandscape={toggleLandscape}
                     onScrubbingChange={setScrubbing}
                     onChromeChange={pageIndex === activeIndex ? handleChromeChange : undefined}
+                    onZoomChange={pageIndex === activeIndex ? setVideoZoomed : undefined}
                     onReady={() => {
                       if (pageIndex === activeIndex) setLoading(false);
                     }}
@@ -937,6 +991,12 @@ export function LockerViewerModal({
               onToggleLandscape={toggleLandscape}
               onScrubbingChange={setScrubbing}
               onChromeChange={handleChromeChange}
+              onZoomChange={setVideoZoomed}
+              framing={framing}
+              autoFrame={autoFrame}
+              onToggleAutoFrame={toggleAutoFrame}
+              onManualZoomChange={setManualZoom}
+              zoomResetKey={zoomResetKey}
               onReady={() => setLoading(false)}
               onError={() => {
                 setLoading(false);
@@ -962,6 +1022,29 @@ export function LockerViewerModal({
                 setError(true);
               }}
             />
+          ) : null}
+
+          {framing && !canSwipe && nativeMode === "video" && phonePortrait && !topHidden && !loading && !error ? (
+            <Pressable
+              style={styles.frameBtn}
+              onPress={manualZoom ? () => setZoomResetKey((k) => k + 1) : toggleAutoFrame}
+              accessibilityRole="button"
+              accessibilityState={{ selected: autoFrame && !manualZoom }}
+            >
+              <Text style={styles.frameBtnText}>
+                {manualZoom
+                  ? t("locker.viewer.resetZoom")
+                  : autoFrame
+                    ? t("locker.viewer.fullView")
+                    : t("locker.viewer.autoFrame")}
+              </Text>
+            </Pressable>
+          ) : null}
+
+          {showZoomHint && !loading && !error ? (
+            <View style={styles.zoomHint} pointerEvents="none">
+              <Text style={styles.frameBtnText}>{t("locker.viewer.zoomHint")}</Text>
+            </View>
           ) : null}
 
           {canSwipe && navVisible && !scrubbing ? (
@@ -1101,6 +1184,26 @@ function useStyles() {
       qualityBtnText: {
         color: palette.brandTextOn,
         ...typography.micro,
+      },
+      frameBtn: {
+        position: "absolute",
+        top: 12,
+        right: 12,
+        minHeight: 36,
+        justifyContent: "center",
+        paddingHorizontal: 14,
+        borderRadius: 18,
+        backgroundColor: "rgba(0,0,0,0.6)",
+      },
+      frameBtnText: { color: "#fff", fontSize: 13, fontWeight: "700" },
+      zoomHint: {
+        position: "absolute",
+        top: 12,
+        alignSelf: "center",
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: 18,
+        backgroundColor: "rgba(0,0,0,0.6)",
       },
       navBtn: {
         position: "absolute",

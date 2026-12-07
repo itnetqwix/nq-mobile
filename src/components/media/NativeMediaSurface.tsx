@@ -1,12 +1,27 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { useEventListener } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { Skeleton } from "../ui/Skeleton";
 import { immersiveMediaColors } from "../../theme";
 import { MediaLoadingOverlay } from "./MediaLoadingOverlay";
+import {
+  fillZoomFor,
+  frameTransform,
+  isPortraitPhone,
+  MAX_VIDEO_ZOOM,
+  segmentAt,
+  type RecordingFraming,
+} from "./videoZoom";
 import { DOUBLE_TAP_SEEK_SECONDS, NetQwixVideoControls } from "./NetQwixVideoControls";
 
 export const MEDIA_LOAD_TIMEOUT_MS = 25_000;
@@ -16,6 +31,7 @@ const CONTROLS_HIDE_MS = 3200;
 const DOUBLE_TAP_MS = 280;
 /** Bottom room kept for the control bar so the picture centres between the top bar and the timeline. */
 const CONTROLS_RESERVE = 96;
+
 
 /**
  * A native video player creates its AVURLAsset synchronously on the main thread (a remote URL can
@@ -60,6 +76,18 @@ export type NativeMediaSurfaceProps = {
   onScrubbingChange?: (scrubbing: boolean) => void;
   /** Fires when the control chrome shows/hides or playback toggles. */
   onChromeChange?: (state: { visible: boolean; playing: boolean }) => void;
+  /** Fires when the picture is zoomed in (pinch / double-tap) or back to fit; parents stop swipes meanwhile. */
+  onZoomChange?: (zoomed: boolean) => void;
+  /** Lesson recordings: where the content sits over time, so a phone can follow it. */
+  framing?: RecordingFraming | null;
+  /** Follow `framing` (upright phones only) instead of showing the full picture. */
+  autoFrame?: boolean;
+  /** Double-tap in the middle asked to switch between auto-frame and full view. */
+  onToggleAutoFrame?: () => void;
+  /** True once the viewer has pinched/dragged over the auto-framing. */
+  onManualZoomChange?: (manual: boolean) => void;
+  /** Change to drop the viewer's manual zoom and go back to auto/full. */
+  zoomResetKey?: number;
 };
 
 type NativeVideoPlayerProps = Omit<
@@ -93,6 +121,12 @@ function NativeVideoPlayer({
   onToggleLandscape,
   onScrubbingChange,
   onChromeChange,
+  onZoomChange,
+  framing = null,
+  autoFrame = false,
+  onToggleAutoFrame,
+  onManualZoomChange,
+  zoomResetKey = 0,
 }: NativeVideoPlayerProps) {
   const insets = useSafeAreaInsets();
   const lastTap = useRef<{ at: number; side: "left" | "right" | "center" } | null>(null);
@@ -235,9 +269,13 @@ function NativeVideoPlayer({
     setUserPaused((p) => !p);
   }, []);
 
+  /** Set by a seek so auto-framing jumps there instead of sweeping. */
+  const jumpRef = useRef(false);
+
   const seekTo = useCallback(
     (seconds: number) => {
       if (!Number.isFinite(seconds)) return;
+      jumpRef.current = true;
       player.currentTime = Math.max(0, seconds);
       setProgressSeconds(seconds);
     },
@@ -294,7 +332,188 @@ function NativeVideoPlayer({
     [durationSeconds, player, progressSeconds, seekTo]
   );
 
+  // ── Zoom: pinch, drag while zoomed, double-tap the middle to fill / fit ──
+  const reserve = customControls && height > 280 ? CONTROLS_RESERVE + insets.bottom : 0;
+  const viewW = width;
+  const viewH = Math.max(1, height - reserve);
+  const [videoSize, setVideoSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    if (videoInitialLoading) return;
+    const size = player.videoTrack?.size ?? player.availableVideoTracks?.[0]?.size;
+    if (size && size.width > 0 && size.height > 0) setVideoSize({ w: size.width, h: size.height });
+  }, [player, videoInitialLoading]);
+  // Picture size at zoom 1 (contain), used to stop panning past the picture's edges.
+  const shape = videoSize ?? framing?.frame ?? null;
+  const contentW = shape ? Math.min(viewW, (viewH * shape.w) / shape.h) : viewW;
+  const contentH = shape ? Math.min(viewH, (viewW * shape.h) / shape.w) : viewH;
+  const fillZoom = fillZoomFor(viewW, viewH, videoSize?.w ?? 0, videoSize?.h ?? 0);
+
+  const zoom = useSharedValue(1);
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  const startZoom = useSharedValue(1);
+  const startTx = useSharedValue(0);
+  const startTy = useSharedValue(0);
+  const [zoomed, setZoomed] = useState(false);
+  const onZoomChangeRef = useRef(onZoomChange);
+  onZoomChangeRef.current = onZoomChange;
+  useEffect(() => {
+    onZoomChangeRef.current?.(zoomed);
+  }, [zoomed]);
+  useEffect(() => () => onZoomChangeRef.current?.(false), []);
+
+  // The viewer took over from auto-framing (even if they pinched back out to 1x).
+  const [manual, setManual] = useState(false);
+  const pinchingRef = useRef(false);
+  const onManualRef = useRef(onManualZoomChange);
+  onManualRef.current = onManualZoomChange;
+  useEffect(() => {
+    onManualRef.current?.(manual);
+  }, [manual]);
+  const beginPinch = useCallback(() => {
+    pinchingRef.current = true;
+  }, []);
+  // Also runs for a cancelled pinch, so auto-framing is never left suspended.
+  const endPinch = useCallback(() => {
+    if (!pinchingRef.current) return;
+    pinchingRef.current = false;
+    setManual(true);
+  }, []);
+
+  const resetZoom = useCallback(
+    (animated: boolean) => {
+      zoom.value = animated ? withTiming(1) : 1;
+      tx.value = animated ? withTiming(0) : 0;
+      ty.value = animated ? withTiming(0) : 0;
+      setZoomed(false);
+      setManual(false);
+    },
+    [zoom, tx, ty]
+  );
+  useEffect(() => {
+    resetZoom(false);
+    setVideoSize(null);
+  }, [uri, resetZoom]);
+  // Rotation invalidates a manual crop.
+  useEffect(() => {
+    resetZoom(false);
+  }, [viewW, resetZoom]);
+  const lastResetKey = useRef(zoomResetKey);
+  useEffect(() => {
+    if (lastResetKey.current === zoomResetKey) return;
+    lastResetKey.current = zoomResetKey;
+    resetZoom(true);
+  }, [zoomResetKey, resetZoom]);
+
+  // ── Auto-frame: follow the recording's content on an upright phone ──
+  // Not counted as "zoomed", so swipe-to-close and the gallery keep working.
+  const canFrame = !!framing && isPortraitPhone(viewW, viewH);
+  const segment =
+    canFrame && autoFrame ? segmentAt(framing.segments, progressSeconds * 1000) : null;
+  const framedRef = useRef(false);
+  const everFramedRef = useRef(false);
+  useEffect(() => {
+    if (manual || pinchingRef.current) {
+      framedRef.current = false;
+      return;
+    }
+    if (!segment || !framing) {
+      if (framedRef.current) {
+        framedRef.current = false;
+        resetZoom(true);
+      }
+      return;
+    }
+    const target = frameTransform(segment, framing.frame, viewW, viewH);
+    // First placement and seeks jump; content changes and mode switches ease.
+    const animate = everFramedRef.current && !jumpRef.current;
+    const to = (v: number) => (animate ? withTiming(v, { duration: 350 }) : v);
+    zoom.value = to(target.zoom);
+    tx.value = to(target.x);
+    ty.value = to(target.y);
+    framedRef.current = true;
+    everFramedRef.current = true;
+  }, [segment, framing, manual, viewW, viewH, zoom, tx, ty, resetZoom]);
+  // Must stay after the effect above, which reads the flag.
+  useEffect(() => {
+    jumpRef.current = false;
+  }, [progressSeconds]);
+
+  const toggleFillZoom = useCallback(() => {
+    if (canFrame) {
+      if (manual) resetZoom(true);
+      else onToggleAutoFrame?.();
+      return;
+    }
+    if (zoom.value > 1.01) {
+      resetZoom(true);
+      return;
+    }
+    zoom.value = withTiming(fillZoom);
+    tx.value = withTiming(0);
+    ty.value = withTiming(0);
+    setZoomed(true);
+  }, [zoom, tx, ty, fillZoom, resetZoom, canFrame, manual, onToggleAutoFrame]);
+
+  const zoomGesture = useMemo(() => {
+    const clampT = (t: number, z: number, content: number, view: number) => {
+      "worklet";
+      const max = Math.max(0, (content * z - view) / 2);
+      return Math.min(max, Math.max(-max, t));
+    };
+    const settle = () => {
+      "worklet";
+      if (zoom.value < 1.01) {
+        zoom.value = withTiming(1);
+        tx.value = withTiming(0);
+        ty.value = withTiming(0);
+        runOnJS(setZoomed)(false);
+      } else {
+        runOnJS(setZoomed)(true);
+      }
+    };
+    const pinch = Gesture.Pinch()
+      .onStart(() => {
+        runOnJS(beginPinch)();
+        startZoom.value = zoom.value;
+        startTx.value = tx.value;
+        startTy.value = ty.value;
+      })
+      .onUpdate((e) => {
+        const next = Math.min(MAX_VIDEO_ZOOM, Math.max(1, startZoom.value * e.scale));
+        // Keep the point between the fingers under the fingers.
+        const fx = e.focalX - viewW / 2;
+        const fy = e.focalY - viewH / 2;
+        const ratio = next / startZoom.value;
+        zoom.value = next;
+        tx.value = clampT(fx - (fx - startTx.value) * ratio, next, contentW, viewW);
+        ty.value = clampT(fy - (fy - startTy.value) * ratio, next, contentH, viewH);
+      })
+      .onEnd(settle)
+      .onFinalize(() => {
+        runOnJS(endPinch)();
+      });
+    // One finger drags only once zoomed, so swipe-down-to-close and the gallery still work at 1x.
+    const pan = Gesture.Pan()
+      .enabled(zoomed)
+      .averageTouches(true)
+      .onStart(() => {
+        startTx.value = tx.value;
+        startTy.value = ty.value;
+      })
+      .onUpdate((e) => {
+        tx.value = clampT(startTx.value + e.translationX, zoom.value, contentW, viewW);
+        ty.value = clampT(startTy.value + e.translationY, zoom.value, contentH, viewH);
+      });
+    return Gesture.Simultaneous(pinch, pan);
+  }, [zoomed, viewW, viewH, contentW, contentH, zoom, tx, ty, startZoom, startTx, startTy, beginPinch, endPinch]);
+
+  const zoomStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: zoom.value }],
+  }));
+
   // Tap = play/pause (+ show controls). Double-tap left/right third = back/forward 5s.
+  // Double-tap the middle = zoom to fill the screen / back to fit.
   const onSurfacePress = useCallback(
     (e: GestureResponderEvent) => {
       const x = e.nativeEvent.locationX;
@@ -302,6 +521,12 @@ function NativeVideoPlayer({
       const now = Date.now();
       const prev = lastTap.current;
       if (tapTimer.current) clearTimeout(tapTimer.current);
+      if (prev && now - prev.at < DOUBLE_TAP_MS && prev.side === side && (side === "center" || zoomed)) {
+        lastTap.current = null;
+        toggleFillZoom();
+        revealChrome();
+        return;
+      }
       if (prev && now - prev.at < DOUBLE_TAP_MS && prev.side === side && side !== "center") {
         lastTap.current = null;
         seekBy(side === "left" ? -DOUBLE_TAP_SEEK_SECONDS : DOUBLE_TAP_SEEK_SECONDS);
@@ -318,7 +543,7 @@ function NativeVideoPlayer({
         if (!playing) armHideTimer();
       }, DOUBLE_TAP_MS);
     },
-    [width, seekBy, flashSeek, revealChrome, togglePlay, playing, armHideTimer]
+    [width, seekBy, flashSeek, revealChrome, togglePlay, playing, armHideTimer, zoomed, toggleFillZoom]
   );
 
   useEffect(
@@ -335,8 +560,6 @@ function NativeVideoPlayer({
     onChromeChangeRef.current?.({ visible: chromeShown, playing });
   }, [chromeShown, playing]);
 
-  const reserve = customControls && height > 280 ? CONTROLS_RESERVE + insets.bottom : 0;
-
   return (
     <View style={[styles.box, { width, height }]}>
       <Pressable
@@ -345,12 +568,25 @@ function NativeVideoPlayer({
         accessibilityRole={customControls ? "button" : undefined}
         accessibilityLabel={customControls ? "Show or hide player controls" : undefined}
       >
-        <VideoView
-          player={player}
-          style={[styles.fill, reserve ? { height: height - reserve, marginBottom: reserve } : null]}
-          contentFit="contain"
-          nativeControls={useNativeVideoControls}
-        />
+        <GestureHandlerRootView style={styles.fill}>
+          <GestureDetector gesture={zoomGesture}>
+            <View
+              style={[styles.fill, styles.clip, reserve ? { height: viewH, marginBottom: reserve } : null]}
+              collapsable={false}
+            >
+              <Animated.View style={[styles.fill, zoomStyle]}>
+                <VideoView
+                  player={player}
+                  style={styles.fill}
+                  contentFit="contain"
+                  nativeControls={useNativeVideoControls}
+                  // SurfaceView ignores transforms/clipping on Android, which zoom relies on.
+                  surfaceType={Platform.OS === "android" ? "textureView" : undefined}
+                />
+              </Animated.View>
+            </View>
+          </GestureDetector>
+        </GestureHandlerRootView>
       </Pressable>
       {customControls ? (
         <NetQwixVideoControls
@@ -416,6 +652,12 @@ export function NativeMediaSurface({
   onToggleLandscape,
   onScrubbingChange,
   onChromeChange,
+  onZoomChange,
+  framing,
+  autoFrame,
+  onToggleAutoFrame,
+  onManualZoomChange,
+  zoomResetKey,
 }: NativeMediaSurfaceProps) {
   const readyOnce = useRef(false);
   const [imageLoading, setImageLoading] = useState(mode === "image");
@@ -479,6 +721,12 @@ export function NativeMediaSurface({
         onToggleLandscape={onToggleLandscape}
         onScrubbingChange={onScrubbingChange}
         onChromeChange={onChromeChange}
+        onZoomChange={onZoomChange}
+        framing={framing}
+        autoFrame={autoFrame}
+        onToggleAutoFrame={onToggleAutoFrame}
+        onManualZoomChange={onManualZoomChange}
+        zoomResetKey={zoomResetKey}
       />
     );
   }
@@ -515,6 +763,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
+  clip: { overflow: "hidden" },
   fill: {
     width: "100%",
     height: "100%",

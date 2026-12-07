@@ -170,6 +170,8 @@
           },
           "android": {
             "minSdkVersion": 25,
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false,
             "extraMavenRepos": [
               "https://storage.googleapis.com/logrocket-maven/"
             ]

@@ -9,6 +9,7 @@ import {
   updatePendingTake,
   type PendingRecordingTake,
 } from "./pendingRecordingQueue";
+import { parseRecordingFraming, type RecordingFraming } from "../../components/media/videoZoom";
 
 export type SessionRecordingFormat = "webm" | "m4a" | "mp4";
 
@@ -319,6 +320,8 @@ export type SessionRecordingPlaybackResult = {
   quality: RecordingQuality | null;
   /** All quality tiers available for this take, smallest first. */
   renditions: RecordingRendition[];
+  /** Null for takes recorded without framing data. */
+  framing: RecordingFraming | null;
 };
 
 export async function resolveSessionRecordingPlaybackUrl(
@@ -344,6 +347,7 @@ export async function resolveSessionRecordingPlaybackUrl(
     renditions: Array.isArray(body?.renditions)
       ? (body.renditions as RecordingRendition[])
       : [],
+    framing: parseRecordingFraming(body?.framing),
   };
 }
 

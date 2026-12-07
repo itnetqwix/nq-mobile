@@ -38,6 +38,7 @@ import {
   type RecordingQuality,
   type RecordingRendition,
 } from "../../calling/sessionRecordingApi";
+import type { RecordingFraming } from "../../../components/media/videoZoom";
 import { Icon, type IconName } from "@/components/ui";
 import { reportScreenshotPreviewUrls } from "../../calling/reportDataUtils";
 import { recordingCardKind, recordingStatusLabel, recordingTakeLabel } from "../lib/sessionRecordingTake";
@@ -155,6 +156,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     recordingTakeId?: string | null;
     recordingTake?: SessionRecordingTake | null;
     recordingSharePassword?: string | null;
+    recordingFraming?: RecordingFraming | null;
   } | null>(null);
 
   const [passwordFlow, setPasswordFlow] = useState<{
@@ -250,6 +252,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
       recordingTakeId: takeId,
       recordingTake: take ?? null,
       recordingSharePassword: sharePassword ?? null,
+      recordingFraming: playback.framing,
     });
   };
 
@@ -1296,6 +1299,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
         recordingQuality={viewer?.recordingQuality}
         recordingTakeId={viewer?.recordingTakeId}
         recordingSharePassword={viewer?.recordingSharePassword}
+        recordingFraming={viewer?.recordingFraming}
         onShareExternal={
           viewer?.recordingSessionId &&
           viewer.recordingTake?.status === "ready" &&
