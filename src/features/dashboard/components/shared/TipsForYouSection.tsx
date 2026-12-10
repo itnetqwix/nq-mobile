@@ -11,6 +11,7 @@ import { DashboardSection } from "./DashboardSection";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Icon, ICON_MAP, type IconName } from "@/components/ui";
+import { isSteeringToWebPurchase } from "../../../../config/storePolicy";
 
 type TrainerContext = {
   pendingCount: number;
@@ -89,6 +90,7 @@ export function TipsForYouSection({ guest = false, onDeepLink, trainerContext }:
         onDeepLink(tip.cta_url);
         return;
       }
+      if (isSteeringToWebPurchase(tip.cta_url)) return;
       Linking.openURL(tip.cta_url).catch(() => {});
     },
     [onDeepLink]

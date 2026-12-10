@@ -22,6 +22,7 @@ import { useCmsHomeHero } from "../../content/hooks/useCmsHome";
 import { dismissedBanners } from "../../content/dismissedBanners";
 import { isReactNavigationDeepLink } from "../../content/lib/deepLinks";
 import { Icon } from "@/components/ui";
+import { isSteeringToWebPurchase } from "../../../config/storePolicy";
 
 const CARD_GAP = space.sm;
 const DEFAULT_ADVANCE_SEC = 5;
@@ -50,6 +51,7 @@ function openCta(url: string, onDeepLink?: (url: string) => void) {
     onDeepLink(url);
     return;
   }
+  if (isSteeringToWebPurchase(url)) return;
   Linking.openURL(url).catch(() => {});
 }
 

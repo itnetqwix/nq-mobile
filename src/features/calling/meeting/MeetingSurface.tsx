@@ -24,6 +24,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "../../auth/context/AuthContext";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { promptUserSafetyMenu } from "../../safety/userSafetyMenu";
 import { useSocket } from "../../socket/SocketContext";
 import { queryKeys } from "../../../lib/queryKeys";
 import { invalidateSessions } from "../../../lib/queryInvalidation";
@@ -2043,6 +2044,15 @@ export function MeetingSurface({
         liveCameraStacked={meetingLayout.liveCameraStacked}
         onToggleLiveCameraLayout={() =>
           meetingLayout.setLiveCameraStacked(!meetingLayout.liveCameraStacked)
+        }
+        onReportPeer={
+          peerId
+            ? () =>
+                promptUserSafetyMenu(t, queryClient, {
+                  userId: peerId,
+                  name: (peerUser as any)?.fullname ?? (peerUser as any)?.fullName,
+                })
+            : undefined
         }
       />
 

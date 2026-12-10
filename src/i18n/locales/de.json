@@ -1558,12 +1558,12 @@
       },
       "ended": {
         "title": "Dein Tarif {{plan}} ist abgelaufen",
-        "body": "Deine Clips sind sicher. Wähle einen Tarif, um deinen Speicherplatz und deine Lektionsaufnahmen zurückzubekommen."
+        "body": "Deine Clips sind sicher."
       },
       "info": {
-        "paymentFailed": "Es gibt ein Zahlungsproblem bei deinem Tarif {{plan}}. Melde dich auf netqwix.com an, um es zu prüfen.",
-        "autopayFailed": "Dein Tarif {{plan}} konnte nicht verlängert werden. Melde dich auf netqwix.com an, um es zu prüfen.",
-        "ending": "Dein Tarif {{plan}} endet am {{date}}. Melde dich auf netqwix.com an, um ihn zu verwalten.",
+        "paymentFailed": "Es gibt ein Zahlungsproblem bei deinem Tarif {{plan}}.",
+        "autopayFailed": "Dein Tarif {{plan}} konnte nicht verlängert werden.",
+        "ending": "Dein Tarif {{plan}} endet am {{date}}.",
         "ended": "Dein Tarif {{plan}} ist abgelaufen. Deine Clips sind sicher."
       }
     },

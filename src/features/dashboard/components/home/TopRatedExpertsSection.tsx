@@ -21,6 +21,7 @@ import { TRAINEE_COACH_PREVIEW_COUNT } from "../../lib/traineeDiscoverConstants"
 import { useTrainerOnlineLookup } from "../../hooks/useTrainerOnlineLookup";
 import { DashboardPersonTile, PERSON_TILE_HEIGHT } from "../shared/DashboardPersonTile";
 import { Icon } from "@/components/ui";
+import { useBlockedIdSet } from "../../../safety/blockContact";
 
 const PREVIEW_COUNT = Math.max(10, Math.min(12, TRAINEE_COACH_PREVIEW_COUNT));
 /** How many of the strip get the Most liked badge. */
@@ -40,7 +41,8 @@ export function TopRatedExpertsSection({ onSelectTrainer, onViewAll }: Props) {
   const traineeTz = resolveTraineeTimeZone(user);
   const { isTrainerOnline } = useTrainerOnlineLookup();
 
-  const { data = [], isLoading } = useQuery({
+  const blockedIds = useBlockedIdSet();
+  const { data: allExperts = [], isLoading } = useQuery({
     queryKey: queryKeys.presence.topRatedExperts,
     queryFn: () =>
       fetchTrainersWithSlots({
@@ -53,12 +55,13 @@ export function TopRatedExpertsSection({ onSelectTrainer, onViewAll }: Props) {
   });
 
   const experts = useMemo(() => {
-    return [...data]
+    return allExperts
+      .filter((e: any) => !blockedIds.has(String(e._id)))
       .sort((a, b) =>
         compareTrainersByMostLiked(a as Record<string, unknown>, b as Record<string, unknown>)
       )
       .slice(0, PREVIEW_COUNT);
-  }, [data]);
+  }, [allExperts, blockedIds]);
 
   const mostLikedIds = useMemo(
     () =>

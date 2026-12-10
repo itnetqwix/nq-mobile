@@ -35,6 +35,7 @@ import { StudentNoteSheet } from "../components/StudentNoteSheet";
 import { TraineeProfileModal } from "../components/TraineeProfileModal";
 import { useTraineeActions } from "../hooks/useTraineeActions";
 import { Icon } from "@/components/ui";
+import { useBlockedIdSet } from "../../safety/blockContact";
 
 type Student = Record<string, unknown>;
 
@@ -196,11 +197,13 @@ export function StudentsScreen() {
     staleTime: 120_000,
   });
 
+  const blockedIds = useBlockedIdSet();
   const visibleStudents = useMemo(() => {
     const q = query.trim().toLowerCase();
     const fallback = t("trainees.studentDefault");
     return (students as Student[])
       .filter((s) => {
+        if (blockedIds.has(String(s._id ?? ""))) return false;
         if (!q) return true;
         return (
           studentName(s, fallback).toLowerCase().includes(q) ||
@@ -213,7 +216,7 @@ export function StudentsScreen() {
           Number(b.online) - Number(a.online) ||
           studentName(a.student, fallback).localeCompare(studentName(b.student, fallback))
       );
-  }, [students, query, isOnline, t]);
+  }, [students, query, isOnline, t, blockedIds]);
 
   const onlineCount = visibleStudents.filter((row) => row.online).length;
 

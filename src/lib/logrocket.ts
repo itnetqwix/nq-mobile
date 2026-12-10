@@ -29,7 +29,9 @@ function lr(): typeof LogRocket | null {
 }
 
 function shouldInitLogRocket(): boolean {
-  if (process.env.EXPO_PUBLIC_LOGROCKET_ENABLED === "0") return false;
+  // Privacy (App Review 5.1.1/5.1.2): session replay is opt-in per build. Production and
+  // TestFlight builds never set this to "1", so LogRocket stays off for end users.
+  if (process.env.EXPO_PUBLIC_LOGROCKET_ENABLED !== "1") return false;
   // Dev clients already push heap hard (Metro, WebRTC, dual clips). LogRocket's
   // Android view scanner repeatedly OOM'd at 256MB — keep it off unless opted in.
   if (__DEV__ && process.env.EXPO_PUBLIC_LOGROCKET_IN_DEV !== "1") return false;

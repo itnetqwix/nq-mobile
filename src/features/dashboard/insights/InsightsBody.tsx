@@ -128,7 +128,7 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
         stats={[
           ...(d.earnings
             ? [
-                { label: tr("comingSoon", "Coming soon"), value: money(d.earnings.pendingMinor, currency) },
+                { label: tr("pending", "Pending"), value: money(d.earnings.pendingMinor, currency) },
                 { label: tr("tips", "Tips"), value: money(d.earnings.tipsMinor, currency) },
               ]
             : []),

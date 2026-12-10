@@ -39,6 +39,7 @@ import {
   TRAINEE_COACH_PREVIEW_COUNT,
 } from "../../lib/traineeDiscoverConstants";
 import { sortTrainersForDiscover } from "../../lib/sortTrainersForDiscover";
+import { useBlockedIdSet } from "../../../safety/blockContact";
 import { GuestSeededCoachesSection } from "./GuestSeededCoachesSection";
 import { useRecentlyViewedTrainers } from "../../hooks/useRecentlyViewedTrainers";
 import { ContinueWhereYouLeftOffCard } from "../trainee/ContinueWhereYouLeftOffCard";
@@ -307,9 +308,13 @@ export function TraineeDiscoverDashboard({
     staleTime: 60_000,
   });
 
+  const blockedIds = useBlockedIdSet();
   const directoryRows = useMemo(
-    () => dedupeRowsById(directoryPages?.pages.flat() ?? []),
-    [directoryPages]
+    () =>
+      dedupeRowsById(directoryPages?.pages.flat() ?? []).filter(
+        (row: Record<string, unknown>) => !blockedIds.has(String(row._id))
+      ),
+    [directoryPages, blockedIds]
   );
 
   const { data: onlineRaw = [] } = useQuery({

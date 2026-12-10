@@ -108,6 +108,18 @@ Bump `expo.version` in `app.json` only when marketing version changes (1.0.1, et
 
 ---
 
+## Resubmission after Guideline 4 (Sign in with Apple) rejection
+
+What changed for this resubmission (metadata and notes in this repo; code and config changes are tracked in their own files):
+
+- **Sign in with Apple** uses Apple's native button; noted in the review notes.
+- **iPad support turned off** (`supportsTablet=false`): the iPad screenshot set (`APP_IPAD_PRO_3GEN_129`) and the "phone or iPad" wording were removed from `store.config.json`. Delete any iPad screenshots already uploaded in App Store Connect.
+- **Review notes rewritten** to match the real app paths: delete account is Account tab → "Pause or delete account" → Delete account → password → OTP (Google/Apple accounts skip the password); regional settings are Account tab → Region & language; wallet is the tile in the profile card on the Account tab (and the Home header icon); Expert "Online" toggle is on Home. Build number wording removed.
+- **3.1.1 / 3.1.3(d) paragraph added**: lesson payments, wallet top-ups, tips and points-to-wallet-credit are for person-to-person coaching; the wallet cannot buy digital goods; Locker plans are not sold, priced or linked in the iOS app; tips are a gratuity on a completed 1:1 session.
+- **Safety statement added**: report/block on chat, friends, profiles, reviews, shared clips and live lessons; reports reviewed within 24 hours; minimum age 13.
+- **Analytics/diagnostics** stated as PostHog and Sentry only (no LogRocket in this build).
+- Remember: `store.config.json` is gitignored. Run `eas metadata:push` (or paste manually) so ASC picks up the new notes and screenshot set.
+
 ## Payments narrative (if Apple asks 3.1.1)
 
 NetQwix connects learners with human coaches for **live video lessons**. Payment is for **professional services** facilitated on-platform via **Stripe** (card, wallet balance, Expert payouts via Connect) — Guideline 3.1.3(d), person-to-person services. The app does **not** unlock digital goods or subscriptions through Apple In-App Purchase.
@@ -124,7 +136,7 @@ Signup states zero tolerance for objectionable content. Users can **report** a c
 
 ---
 
-## Owner checklist before Submit for Review (build 129)
+## Owner checklist before Submit for Review
 
 Fill these outside git (password manager / ASC / Play Console only):
 

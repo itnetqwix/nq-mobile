@@ -8,6 +8,7 @@ import { dismissedBanners } from "../../content/dismissedBanners";
 import { isReactNavigationDeepLink } from "../../content/lib/deepLinks";
 import { useMarketplaceStickyHostInsets } from "../layout/marketplaceLayout";
 import { Icon } from "@/components/ui";
+import { isSteeringToWebPurchase } from "../../../config/storePolicy";
 
 const STICKY_DISMISS_PREFIX = "sticky:";
 
@@ -61,6 +62,7 @@ export function StickyBottomPromoBar({ guest, onDeepLink }: Props) {
       onDeepLink(banner.cta_url);
       return;
     }
+    if (isSteeringToWebPurchase(banner.cta_url)) return;
     Linking.openURL(banner.cta_url).catch(() => {});
   }, [banner, onDeepLink]);
 

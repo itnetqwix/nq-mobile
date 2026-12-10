@@ -1,11 +1,11 @@
 /**
  * Client age policy — must match backend agePolicy.ts
- * Expert (trainer): 15+ · Enthusiast (trainee): no platform minimum
+ * Expert (trainer): 15+ · Enthusiast (trainee): 13+
  * UI collects month + year; stored as YYYY-MM-01.
  */
 
 export const TRAINER_MIN_AGE = 15;
-export const TRAINEE_MIN_AGE = 0;
+export const TRAINEE_MIN_AGE = 13;
 
 export function minAgeForAccountType(accountType: string | undefined | null): number {
   const t = String(accountType || "");

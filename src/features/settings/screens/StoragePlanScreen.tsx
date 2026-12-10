@@ -53,7 +53,7 @@ export function StoragePlanScreen() {
   const used = info?.usedBytes ?? 0;
   const quota = info?.quotaBytes ?? 2 * 1024 * 1024 * 1024;
   const pct = quota > 0 ? Math.min(100, Math.round((used / quota) * 100)) : 0;
-  const walletEnabled = (info?.paymentMethods ?? ["card"]).includes("wallet");
+  const walletEnabled = canBuy && (info?.paymentMethods ?? ["card"]).includes("wallet");
   const periodLabel = formatPeriod(info?.periodEnd);
   const intervalLabel =
     info?.billingInterval === "yearly"
@@ -144,7 +144,7 @@ export function StoragePlanScreen() {
         {!canBuy ? (
           <AppText variant="bodySm" tone="muted" style={{ marginBottom: space.md }}>
             {t("plans.summary.manageOnWeb", {
-              defaultValue: "To change your plan, sign in at netqwix.com.",
+              defaultValue: "Plan changes aren't available in the app.",
             })}
           </AppText>
         ) : null}

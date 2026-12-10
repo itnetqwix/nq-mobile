@@ -176,7 +176,7 @@ export function useUpgradeNudge(triggers: UpgradeTrigger[], opts: Opts) {
     const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
     try {
       if (shown.trigger === "pastDue") {
-        if (info?.actions?.canManageBilling) {
+        if (info?.actions?.canManageBilling && canPurchaseLockerPlans()) {
           const { url } = await createStoragePortalSession();
           if (url) await Linking.openURL(url);
         } else {

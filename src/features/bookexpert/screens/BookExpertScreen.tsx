@@ -41,6 +41,7 @@ import { getTraineeInterests } from "../../dashboard/lib/traineeInterests";
 import { sortTrainersForDiscover } from "../../dashboard/lib/sortTrainersForDiscover";
 import { pickMostLikedTrainerIds } from "../lib/trainerUtils";
 import { Icon } from "@/components/ui";
+import { useBlockedIdSet } from "../../safety/blockContact";
 
 type Props = {
   bookLessonTrainerId?: string;
@@ -194,16 +195,17 @@ export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferre
 
   const { isOnline } = useOnlinePresence();
 
+  const blockedIds = useBlockedIdSet();
   const mergedRows = useMemo(() => {
     const apiOnlineIds = new Set(onlineRaw.map((t: any) => String(t._id)));
     const isTrainerOnline = (id: string) => apiOnlineIds.has(id) || isOnline(id);
-    const rows = directoryRows.map((t: any) => ({
+    const rows = directoryRows.filter((t: any) => !blockedIds.has(String(t._id))).map((t: any) => ({
       ...t,
       is_online: isTrainerOnline(String(t._id)),
     }));
     const filtered = browseFilters.onlineOnly ? rows.filter((t) => t.is_online) : rows;
     return sortTrainersForDiscover(dedupeTrainersById(filtered));
-  }, [directoryRows, onlineRaw, isOnline, browseFilters.onlineOnly]);
+  }, [directoryRows, onlineRaw, isOnline, browseFilters.onlineOnly, blockedIds]);
 
   const mostLikedIds = useMemo(
     () => pickMostLikedTrainerIds(mergedRows as Array<Record<string, unknown>>, 3),

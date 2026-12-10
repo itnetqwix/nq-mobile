@@ -3,8 +3,10 @@
  * two confirm dialogs. Being blocked by someone else is never surfaced.
  */
 import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { Alert } from "react-native";
 import { queryKeys } from "../../lib/queryKeys";
+import { useAuth } from "../auth/context/AuthContext";
 import {
   blockUserById,
   fetchBlockedUsers,
@@ -24,6 +26,18 @@ export function useIsBlocked(userId: string | undefined): boolean {
     enabled: !!userId,
   });
   return !!userId && !!data?.some((u) => String(u._id) === String(userId));
+}
+
+/** Ids I have blocked, for hiding people from lists. Empty until the list loads. */
+export function useBlockedIdSet(): Set<string> {
+  const { status } = useAuth();
+  const { data } = useQuery({
+    queryKey: BLOCKED_USERS_KEY,
+    queryFn: fetchBlockedUsers,
+    staleTime: 30_000,
+    enabled: status === "signedIn",
+  });
+  return useMemo(() => new Set((data ?? []).map((u) => String(u._id))), [data]);
 }
 
 export function refreshBlockState(queryClient: QueryClient): void {

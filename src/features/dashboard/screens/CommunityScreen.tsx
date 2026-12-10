@@ -28,6 +28,7 @@ import { FLASHLIST_PERF_DEFAULTS } from "../../../lib/lists/flatListPerf";
 import { FadeInView } from "../../../lib/motion/FadeInView";
 import { layout, radii, space, themedShadow, typography, useTheme, useThemeColors, useThemedStyles } from "../../../theme";
 import { queryKeys } from "../../../lib/queryKeys";
+import { useBlockedIdSet } from "../../safety/blockContact";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { useHorizontalGutter } from "../../../lib/layout/useHorizontalGutter";
@@ -326,8 +327,9 @@ export function CommunityScreen() {
     [gutter]
   );
 
+  const blockedIds = useBlockedIdSet();
   const {
-    data: members = [],
+    data: allMembers = [],
     isLoading,
     isFetching,
     isRefetching,
@@ -339,6 +341,10 @@ export function CommunityScreen() {
     staleTime: 120_000,
     placeholderData: (prev) => prev,
   });
+  const members = useMemo(
+    () => allMembers.filter((m: any) => !blockedIds.has(String(m._id))),
+    [allMembers, blockedIds]
+  );
 
   const { data: friends = [] } = useQuery({
     queryKey: queryKeys.friends.all,

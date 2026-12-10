@@ -14,11 +14,27 @@ ok() { echo -e "${GREEN}✓${NC} $1"; }
 warn() { echo -e "${YELLOW}!${NC} $1"; }
 fail() { echo -e "${RED}✗${NC} $1"; exit 1; }
 
+# Store/production builds must use a LIVE Stripe publishable key (value is never printed).
+require_live_stripe_key() {
+  local key="${EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}"
+  if [[ -z "$key" && -f .env ]]; then
+    key="$(grep -E '^[[:space:]]*(export[[:space:]]+)?EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=' .env | tail -1 | sed -E 's/^[^=]*=//; s/^[[:space:]]*["'"'"']?//; s/["'"'"']?[[:space:]]*$//' || true)"
+  fi
+  if [[ -z "$key" ]]; then
+    fail "EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set (env or .env). Store builds need a pk_live_* key."
+  fi
+  if [[ "$key" != pk_live_* ]]; then
+    fail "EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY is not a live key (must start with pk_live_). Refusing to build for the store with a test/invalid key."
+  fi
+  ok "Stripe publishable key is a live key (pk_live_*)"
+}
+
 echo "App Store Review preflight (2.1 Information Needed)"
 echo "===================================================="
 
 API_URL=$(node -pe "JSON.parse(require('fs').readFileSync('eas.json','utf8')).build.production.env.EXPO_PUBLIC_API_BASE_URL")
 ok "Store build API: $API_URL"
+require_live_stripe_key
 if [[ "$API_URL" != "https://api-netqwix.com" ]]; then
   warn "Reviewer demo accounts must exist on the same API as this build"
 fi
@@ -44,7 +60,7 @@ fi
 
 echo ""
 echo "Manual checklist (cannot verify from git):"
-echo "  [ ] EAS production: EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY (pk_live_*)"
+echo "  [ ] EAS production: EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY (pk_live_*) — also set in the EAS environment, not only local .env"
 echo "  [ ] Production reviewer Enthusiast + Expert accounts + passwords in ASC"
 echo "  [ ] Physical-device screen recording URL in App Review Notes"
 echo "  [ ] App Privacy + screenshots show real in-app UI"

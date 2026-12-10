@@ -110,7 +110,7 @@ export function ManagePlanCard({ info }: Props) {
     : t("plans.autopay.endsOn", { date: apDate });
 
   const hasAnything =
-    headline || info.scheduledChange || showAutopay || actions.canCancel || actions.canResume || actions.canManageBilling;
+    headline || info.scheduledChange || showAutopay || actions.canCancel || actions.canResume || (actions.canManageBilling && canPurchaseLockerPlans());
   if (!hasAnything) return null;
 
   return (
@@ -175,7 +175,7 @@ export function ManagePlanCard({ info }: Props) {
               onPress={() => void run("resume")}
             />
           ) : null}
-          {actions.canManageBilling ? (
+          {actions.canManageBilling && canPurchaseLockerPlans() ? (
             <Button
               label={state === "past_due" ? "Update payment method" : "Billing & invoices"}
               size="sm"

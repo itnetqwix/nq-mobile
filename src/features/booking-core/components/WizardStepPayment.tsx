@@ -216,7 +216,9 @@ export function WizardStepPayment({
       if (!isStripePublishableKeyConfigured()) {
         if (isStale()) return null;
         setSetupError(
-          "Card payments are not configured. Set EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY."
+          __DEV__
+            ? "Card payments are not configured. Set EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY."
+            : "Payments are temporarily unavailable. Please try again later."
         );
         setPaymentReady(false);
         setLoading(false);

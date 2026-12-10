@@ -1697,12 +1697,12 @@
       },
       "ended": {
         "title": "Tu plan {{plan}} ha terminado",
-        "body": "Tus clips están a salvo. Elige un plan para recuperar tu espacio y las grabaciones de tus lecciones."
+        "body": "Tus clips están a salvo."
       },
       "info": {
-        "paymentFailed": "Hay un problema con el pago de tu plan {{plan}}. Inicia sesión en netqwix.com para revisarlo.",
-        "autopayFailed": "No se pudo renovar tu plan {{plan}}. Inicia sesión en netqwix.com para revisarlo.",
-        "ending": "Tu plan {{plan}} termina el {{date}}. Inicia sesión en netqwix.com para administrarlo.",
+        "paymentFailed": "Hay un problema con el pago de tu plan {{plan}}.",
+        "autopayFailed": "No se pudo renovar tu plan {{plan}}.",
+        "ending": "Tu plan {{plan}} termina el {{date}}.",
         "ended": "Tu plan {{plan}} ha terminado. Tus clips están a salvo."
       }
     },

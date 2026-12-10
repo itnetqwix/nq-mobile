@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
+import { useQueryClient } from "@tanstack/react-query";
 import { Banner, Button, ClipRowSkeleton, ClipThumbnailImage, EmptyState, SkeletonGroup } from "../../../components/ui";
 import { ProfileAvatar } from "../../../components/ui/ProfileAvatar";
 import { PublicSocialLinksRow } from "../../../components/social/PublicSocialLinksRow";
@@ -26,6 +27,7 @@ import {
 } from "../../friends/hooks/useFriendLockerViewer";
 import { Icon } from "@/components/ui";
 import { haptics } from "../../../lib/haptics";
+import { promptUserSafetyMenu } from "../../safety/userSafetyMenu";
 
 type FriendStatus = "none" | "friends" | "request_sent" | "request_received";
 
@@ -54,6 +56,7 @@ export function TraineeProfileModal({
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const queryClient = useQueryClient();
   const [galleryOpen, setGalleryOpen] = useState(false);
 
   const traineeId = trainee ? String(trainee._id ?? "") : "";
@@ -114,7 +117,15 @@ export function TraineeProfileModal({
           <Text style={[styles.headerTitle, { color: c.text }]}>
             {t("trainees.profileTitle", { defaultValue: "Enthusiast profile" })}
           </Text>
-          <View style={{ width: 44 }} />
+          <Pressable
+            onPress={() => promptUserSafetyMenu(t, queryClient, { userId: traineeId, name })}
+            hitSlop={12}
+            style={{ width: 44, alignItems: "flex-end" }}
+            accessibilityRole="button"
+            accessibilityLabel={t("safety.moreOptions", { defaultValue: "Report or block" })}
+          >
+            <Icon name="ellipsis-horizontal" size={24} color={c.text} />
+          </Pressable>
         </View>
 
         <ScrollView

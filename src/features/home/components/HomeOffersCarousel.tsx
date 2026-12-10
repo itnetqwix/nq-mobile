@@ -10,6 +10,7 @@ import { type Tip } from "../../content/api/contentApi";
 import { useCmsHomeTips } from "../../content/hooks/useCmsHome";
 import { isReactNavigationDeepLink } from "../../content/lib/deepLinks";
 import { Icon } from "@/components/ui";
+import { isSteeringToWebPurchase } from "../../../config/storePolicy";
 
 type Props = {
   guest?: boolean;
@@ -23,6 +24,7 @@ function openTip(tip: Tip, onDeepLink?: (url: string) => void) {
     onDeepLink(url);
     return;
   }
+  if (isSteeringToWebPurchase(url)) return;
   Linking.openURL(url).catch(() => {});
 }
 

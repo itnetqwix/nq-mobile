@@ -67,6 +67,7 @@
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "1091317890785-mhmf8e37ge3v57cqi6u5r6iffqtne9n7.apps.googleusercontent.com",
         "SENTRY_ALLOW_FAILURE": "true",
         "EXPO_PUBLIC_APP_ENV": "production",
+        "EXPO_PUBLIC_LOGROCKET_ENABLED": "0",
         "EXPO_PUBLIC_POSTHOG_KEY": "phc_wx8T4J8MnhjktJbkRCfnHgPtGyaB9rP9pxcuGQcmpWjK",
         "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
         "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a",

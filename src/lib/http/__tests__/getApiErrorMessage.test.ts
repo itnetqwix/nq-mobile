@@ -25,7 +25,7 @@ describe("getApiErrorMessage request reference", () => {
       getApiErrorMessage(
         new Error("The API key provided does not allow requests from your IP address.")
       )
-    ).toMatch(/restricted by IP/i);
+    ).toMatch(/temporarily unavailable/i);
   });
 
   it("leaves client errors clean", () => {

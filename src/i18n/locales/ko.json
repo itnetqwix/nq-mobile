@@ -1558,12 +1558,12 @@
       },
       "ended": {
         "title": "{{plan}} 플랜이 종료되었어요",
-        "body": "클립은 안전해요. 플랜을 선택해 저장 공간과 레슨 녹화를 되찾으세요."
+        "body": "클립은 안전해요."
       },
       "info": {
-        "paymentFailed": "{{plan}} 플랜 결제에 문제가 있어요. netqwix.com에 로그인해 확인하세요.",
-        "autopayFailed": "{{plan}} 플랜을 갱신하지 못했어요. netqwix.com에 로그인해 확인하세요.",
-        "ending": "{{plan}} 플랜이 {{date}}에 종료돼요. netqwix.com에 로그인해 관리하세요.",
+        "paymentFailed": "{{plan}} 플랜 결제에 문제가 있어요.",
+        "autopayFailed": "{{plan}} 플랜을 갱신하지 못했어요.",
+        "ending": "{{plan}} 플랜이 {{date}}에 종료돼요.",
         "ended": "{{plan}} 플랜이 종료되었어요. 클립은 안전해요."
       }
     },

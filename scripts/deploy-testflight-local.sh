@@ -9,6 +9,28 @@ if [[ "$(xcode-select -p 2>/dev/null)" == *"CommandLineTools"* && -d /Applicatio
   export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
 fi
 
+RED='\033[0;31m'
+NC='\033[0m'
+fail() { echo -e "${RED}✗${NC} $1"; exit 1; }
+ok() { echo "✓ $1"; }
+
+# Store/production builds must use a LIVE Stripe publishable key (value is never printed).
+require_live_stripe_key() {
+  local key="${EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}"
+  if [[ -z "$key" && -f .env ]]; then
+    key="$(grep -E '^[[:space:]]*(export[[:space:]]+)?EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=' .env | tail -1 | sed -E 's/^[^=]*=//; s/^[[:space:]]*["'"'"']?//; s/["'"'"']?[[:space:]]*$//' || true)"
+  fi
+  if [[ -z "$key" ]]; then
+    fail "EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set (env or .env). Store builds need a pk_live_* key."
+  fi
+  if [[ "$key" != pk_live_* ]]; then
+    fail "EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY is not a live key (must start with pk_live_). Refusing to build for the store with a test/invalid key."
+  fi
+  ok "Stripe publishable key is a live key (pk_live_*)"
+}
+
+require_live_stripe_key
+
 echo "NetQwix TestFlight — local build + EAS submit"
 echo "============================================="
 echo "This uses eas build --local (no EAS cloud build minutes)."

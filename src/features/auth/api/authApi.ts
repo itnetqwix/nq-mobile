@@ -153,7 +153,7 @@ async function postLoginOnce(
   } catch (e) {
     throw Object.assign(
       new Error(
-        Platform.OS === "ios"
+        Platform.OS === "ios" && __DEV__
           ? "Sign-in timed out on iPhone. Native POSTs are blocked by Cloudflare; WebView login also failed. Disable HTTP/3 on api-netqwix.com or try again."
           : "Sign-in failed. Check your connection and try again."
       ),

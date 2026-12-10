@@ -138,7 +138,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   );
   const [expertAvailability, setExpertAvailability] =
     useState<ExpertAvailabilityDraft>(emptyExpertAvailabilityDraft);
-  const acceptedTermsAndPrivacy = true;
+  const [acceptedTermsAndPrivacy, setAcceptedTermsAndPrivacy] = useState(false);
   const deepReferral = useReferralSignupParams();
   const referralCodeParam = (
     route.params?.referralCode ?? deepReferral.referralCode
@@ -450,6 +450,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
 
   const verifyError = (): string | null => {
     if (!isSsoSignup && !emailVerified) return t("auth.verifyEmailOtp");
+    if (!acceptedTermsAndPrivacy) return t("auth.termsRequired");
     if (!tcpa) return t("auth.tcpaRequired");
     return null;
   };
@@ -464,6 +465,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     const err = signupPasswordError(password);
     if (err) return t("auth.passwordMustInclude", { detail: err.toLowerCase() });
     if (password !== confirmPassword) return t("auth.passwordsMismatch");
+    if (!acceptedTermsAndPrivacy) return t("auth.termsRequired");
     if (!tcpa) return t("auth.tcpaRequired");
     return null;
   };
@@ -884,6 +886,17 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               onOpenLegal={(slug) => navigation.navigate("LegalDocument", { slug })}
             />
             <View style={styles.tcpaRow}>
+              <Switch
+                value={acceptedTermsAndPrivacy}
+                onValueChange={setAcceptedTermsAndPrivacy}
+                accessibilityLabel={t("auth.termsAcceptA11y")}
+              />
+              <Text style={styles.tcpaText}>
+                {t("auth.termsAcceptLabel")}
+                <Text style={{ color: c.danger }}> *</Text>
+              </Text>
+            </View>
+            <View style={styles.tcpaRow}>
               <Switch value={tcpa} onValueChange={setTcpa} />
               <Text style={styles.tcpaText}>
                 {t("auth.tcpaConsent")}
@@ -954,6 +967,17 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               onOpenLegal={(slug) => navigation.navigate("LegalDocument", { slug })}
             />
             <View style={styles.tcpaRow}>
+              <Switch
+                value={acceptedTermsAndPrivacy}
+                onValueChange={setAcceptedTermsAndPrivacy}
+                accessibilityLabel={t("auth.termsAcceptA11y")}
+              />
+              <Text style={styles.tcpaText}>
+                {t("auth.termsAcceptLabel")}
+                <Text style={{ color: c.danger }}> *</Text>
+              </Text>
+            </View>
+            <View style={styles.tcpaRow}>
               <Switch value={tcpa} onValueChange={setTcpa} />
               <Text style={styles.tcpaText}>
                 {t("auth.tcpaConsent")}
@@ -972,6 +996,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               disabled={
                 !isSignupPasswordValid(password) ||
                 password !== confirmPassword ||
+                !acceptedTermsAndPrivacy ||
                 !tcpa
               }
             />

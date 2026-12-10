@@ -1558,12 +1558,12 @@
       },
       "ended": {
         "title": "你的 {{plan}} 方案已到期",
-        "body": "你的视频是安全的。选择一个方案，找回你的空间和课程录像。"
+        "body": "你的视频是安全的。"
       },
       "info": {
-        "paymentFailed": "你的 {{plan}} 方案付款出现问题。请登录 netqwix.com 查看。",
-        "autopayFailed": "你的 {{plan}} 方案未能续订。请登录 netqwix.com 查看。",
-        "ending": "你的 {{plan}} 方案将于 {{date}} 到期。请登录 netqwix.com 进行管理。",
+        "paymentFailed": "你的 {{plan}} 方案付款出现问题。",
+        "autopayFailed": "你的 {{plan}} 方案未能续订。",
+        "ending": "你的 {{plan}} 方案将于 {{date}} 到期。",
         "ended": "你的 {{plan}} 方案已到期。你的视频是安全的。"
       }
     },

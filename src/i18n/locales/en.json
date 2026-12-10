@@ -192,6 +192,9 @@
     "continueWithGoogle": "Continue with Google",
     "continueWithApple": "Continue with Apple",
     "tcpaRequired": "Please accept SMS/email notifications to continue.",
+    "termsRequired": "Please agree to the Terms and Privacy Policy to continue.",
+    "termsAcceptLabel": "I have read and agree to the Terms, Privacy Policy and other policies above, including the zero-tolerance rule on objectionable content.",
+    "termsAcceptA11y": "Agree to the terms and privacy policy",
     "passwordMustInclude": "Password must include: {{detail}}.",
     "passwordsMismatch": "Passwords do not match.",
     "checkFormTitle": "Check form",
@@ -600,12 +603,12 @@
       },
       "ended": {
         "title": "Your {{plan}} plan has ended",
-        "body": "Your clips are safe. Choose a plan to get your space and lesson recordings back."
+        "body": "Your clips are safe."
       },
       "info": {
-        "paymentFailed": "There's a payment problem with your {{plan}} plan. Sign in at netqwix.com to review it.",
-        "autopayFailed": "Your {{plan}} plan couldn't renew. Sign in at netqwix.com to review it.",
-        "ending": "Your {{plan}} plan ends on {{date}}. Sign in at netqwix.com to manage it.",
+        "paymentFailed": "There's a payment problem with your {{plan}} plan.",
+        "autopayFailed": "Your {{plan}} plan couldn't renew.",
+        "ending": "Your {{plan}} plan ends on {{date}}.",
         "ended": "Your {{plan}} plan has ended. Your clips are safe."
       }
     },
@@ -742,7 +745,7 @@
       "recordingsTitle": "Session recordings",
       "recordingsSaving": "Saving privately… you can leave, it keeps uploading.",
       "recordingsHadTake": "Your take is in Session recordings (private until you share).",
-      "recordingsPlus": "Plus+ can record the lesson into Session recordings.",
+      "recordingsPlus": "Recording isn't available on your current plan.",
       "download": "Download",
       "sharePartner": "Share with partner",
       "passwordShare": "Password-protect share",

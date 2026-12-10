@@ -1558,12 +1558,12 @@
       },
       "ended": {
         "title": "Votre offre {{plan}} est terminée",
-        "body": "Vos vidéos sont en sécurité. Choisissez une offre pour retrouver votre espace et les enregistrements de vos leçons."
+        "body": "Vos vidéos sont en sécurité."
       },
       "info": {
-        "paymentFailed": "Il y a un problème de paiement avec votre offre {{plan}}. Connectez-vous sur netqwix.com pour le vérifier.",
-        "autopayFailed": "Votre offre {{plan}} n'a pas pu être renouvelée. Connectez-vous sur netqwix.com pour le vérifier.",
-        "ending": "Votre offre {{plan}} se termine le {{date}}. Connectez-vous sur netqwix.com pour la gérer.",
+        "paymentFailed": "Il y a un problème de paiement avec votre offre {{plan}}.",
+        "autopayFailed": "Votre offre {{plan}} n'a pas pu être renouvelée.",
+        "ending": "Votre offre {{plan}} se termine le {{date}}.",
         "ended": "Votre offre {{plan}} est terminée. Vos vidéos sont en sécurité."
       }
     },

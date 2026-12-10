@@ -10,6 +10,7 @@ import { dismissedBanners } from "../dismissedBanners";
 import { isReactNavigationDeepLink } from "../lib/deepLinks";
 import { useContentWidth } from "../../../lib/layout";
 import { Icon } from "@/components/ui";
+import { isSteeringToWebPurchase } from "../../../config/storePolicy";
 
 type BannerCta = { label: string; url: string; variant?: string };
 
@@ -102,6 +103,7 @@ export function HomeBannerCarousel({ guest, onDeepLink }: Props) {
         onDeepLink(url);
         return;
       }
+      if (isSteeringToWebPurchase(url)) return;
       Linking.openURL(url).catch(() => {});
     },
     [onDeepLink]

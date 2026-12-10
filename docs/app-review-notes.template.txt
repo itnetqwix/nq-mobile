@@ -18,29 +18,32 @@ NetQwix is a marketplace connecting Enthusiasts (athletes and hobbyists) with
 vetted Experts (coaches) for live one-to-one video coaching—swing analysis,
 game plans, and follow-up materials. It solves scheduling, payment, live
 instruction, messaging, and post-session recordings/PDFs in one app. Adults
-seeking remote coaching; Experts are independent professionals.
+(minimum age 13) seeking remote coaching; Experts are independent professionals.
 
 ================================================================================
 3) REVIEWER ACCESS — MAIN FEATURES
 ================================================================================
-Production backend: https://api-netqwix.com (store build 129 points here).
+Production backend: https://api-netqwix.com.
 
 ENTHUSIAST (student / trainee)
   Email:    [[ENTHUSIAST_EMAIL]]
   Password: [[ENTHUSIAST_PASSWORD]]
-  Flow: Sign in with email/password (Google/Apple also on login screen).
+  Flow: Sign in with email/password (Sign in with Apple uses Apple's native
+        button; Google also on login screen).
         Home → pick Expert → Book (scheduled recommended) → Stripe checkout →
-        Sessions tab. Wallet under Account. Chats, Friends, NQ Community.
-        Locker: Videos, Game Plans, Session Recordings.
-        Delete account: Account → Settings → Delete account (or search settings)
-        → password → email OTP → schedules deletion (15-day restore window).
+        Sessions tab. Wallet: wallet tile in the profile card on the Account
+        tab (also the wallet icon on the Home header). Chats, Friends, NQ
+        Community. Locker: Videos, Game Plans, Session Recordings.
+        Delete account: Account tab → scroll to "Pause or delete account" →
+        Delete account → password → email OTP → schedules deletion (15-day
+        restore window). Google/Apple accounts skip the password step.
 
 EXPERT (coach / trainer) — same app, Expert role
   Email:    [[EXPERT_EMAIL]]
   Password: [[EXPERT_PASSWORD]]
-  Flow: Sign in → Home: Online toggle, pending requests, today's schedule →
+  Flow: Sign in → Home: "Online" toggle, pending requests, today's schedule →
         accept booking → join live lesson (video, drawing, game plan). Wallet
-        shows earnings; Stripe Connect only needed for bank payout testing.
+        (profile card on the Account tab) shows earnings; Stripe Connect only needed for bank payout testing.
 
 Stripe test card (if test mode available): 4242 4242 4242 4242, future expiry,
 any CVC/ZIP. Store build uses live Stripe; reviewer Enthusiast account should
@@ -57,17 +60,23 @@ Support during review: [[REVIEW_CONTACT_EMAIL]] · [[REVIEW_CONTACT_PHONE]]
 - CDN media: data.netqwix.com (Cloudflare R2)
 - WebRTC / native meeting module: in-app live video
 - Apple Push Notification service
-- Sentry (crash reporting), optional Expo Updates (JS OTA on approved builds)
+- Sentry (crash reporting) and PostHog (analytics). These are the only
+  analytics/diagnostics SDKs in this build (no LogRocket).
+- Optional Expo Updates (JS OTA on approved builds)
 
 No Apple In-App Purchase products; coaching is paid via Stripe (1:1 services, 3.1.3(d)).
-Locker storage plans are not offered for purchase in the iOS app.
+Guideline 3.1.1 / 3.1.3(d): lesson payments, wallet top-ups, tips and
+points-to-wallet-credit are for person-to-person, real-world coaching services.
+The wallet cannot buy digital goods. Locker storage plans are not sold, priced
+or linked to purchase anywhere in the iOS app. Tips are a gratuity on a
+completed 1:1 session.
 AI features (Zizzy assistant, voice, bio/lesson/review insights) use OpenAI via our backend and
 ask for explicit consent before anything is sent (also withdrawable in Settings > Privacy).
 
 ================================================================================
 5) REGIONAL DIFFERENCES
 ================================================================================
-Same feature set globally. Users set language/timezone in Account → Regional.
+Same feature set globally. Users set language/timezone in Account tab → Region & language.
 Wallet "add funds" may be unavailable in some regions; card payment at booking
 checkout remains the primary path where Stripe is enabled.
 
@@ -76,8 +85,9 @@ checkout remains the primary path where Stripe is enabled.
 ================================================================================
 Sports/skills coaching platform—not a licensed medical provider. User-generated
 video, chat, and session content. Signup states zero tolerance for objectionable content. Users can Report (chat messages,
-profiles, reviews, shared clips) and Block from chat, profiles,
-and friends; blocked list under Settings → Privacy. Experts accept platform terms
+profiles, reviews, shared clips) and Block from chat, friends, profiles,
+reviews, shared clips and inside live lessons; blocked list under
+Settings → Privacy. Reports are reviewed within 24 hours. Experts accept platform terms
 in-app. No preloaded licensed third-party media bundles.
 
 ================================================================================

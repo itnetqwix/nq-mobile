@@ -142,6 +142,8 @@ export function MeetingChrome(props: {
   setCameraStripCollapsed: (collapsed: boolean) => void;
   liveCameraStacked?: boolean;
   onToggleLiveCameraLayout?: () => void;
+  /** Opens the Report / Block menu for the other person in the lesson. */
+  onReportPeer?: () => void;
 }) {
   const {
     isTrainer,
@@ -189,6 +191,7 @@ export function MeetingChrome(props: {
     setCameraStripCollapsed,
     liveCameraStacked,
     onToggleLiveCameraLayout,
+    onReportPeer,
   } = props;
 
   const reduceMotion = useReduceMotion();
@@ -294,6 +297,11 @@ export function MeetingChrome(props: {
           label={`Audio: ${audioRoute.routeLabel}`}
         >
           <Icon name="volume-high-outline" size={16} color={meetingTheme.chromeIcon} />
+        </MeetingTopToolButton>
+      ) : null}
+      {onReportPeer && partnerInSession ? (
+        <MeetingTopToolButton onPress={onReportPeer} label="Report or block">
+          <Icon name="flag-outline" size={16} color={meetingTheme.chromeIcon} />
         </MeetingTopToolButton>
       ) : null}
       {isTrainer && partnerInSession ? (

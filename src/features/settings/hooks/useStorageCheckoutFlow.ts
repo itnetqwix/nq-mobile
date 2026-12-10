@@ -29,7 +29,7 @@ export function useStorageCheckoutFlow() {
       if (!canPurchaseLockerPlans()) {
         return {
           ok: false as const,
-          message: "Locker plans can't be purchased in the iOS app.",
+          message: "Plan changes aren't available in the app.",
         };
       }
       setBusy(true);

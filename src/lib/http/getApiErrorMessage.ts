@@ -101,15 +101,18 @@ export function getApiErrorMessage(error: unknown, fallback = "Something went wr
 
 function baseApiErrorMessage(error: unknown, fallback: string): string {
   const devHint = devLocalTransportHint();
-  const transportHint =
-    devHint ??
+  const transportHint = !__DEV__
+    ? "Couldn't connect. Check your connection and try again."
+    : devHint ??
     "Network error: switch Wi‑Fi vs cellular (no VPN), or use an unrestricted network. School/work/public Wi‑Fi often blocks API domains; Safari may show “Web page blocked”. Ask the network admin to allow api-netqwix.com, or develop from home/hotspot. Confirm API_BASE_URL in Metro ([nq-mobile] …) and run `npx expo start -c`.";
 
-  const tlsHint =
-    "TLS / certificate error, often a filtered network: firewalls that block “API” sites or SSL‑inspect traffic show this on iPhone (and “Web page blocked” in Safari). Try cellular or another Wi‑Fi, turn off VPN and DNS filters (NextDNS, AdGuard, “child safety”). If it works on a clean network, whitelist api-netqwix.com on the blocking router or filter. Otherwise check date/time, update Expo Go, and have ops verify SSL at https://www.ssllabs.com/ssltest/ for api-netqwix.com.";
+  const tlsHint = !__DEV__
+    ? "Couldn't establish a secure connection. Check your connection and try again."
+    : "TLS / certificate error, often a filtered network: firewalls that block “API” sites or SSL‑inspect traffic show this on iPhone (and “Web page blocked” in Safari). Try cellular or another Wi‑Fi, turn off VPN and DNS filters (NextDNS, AdGuard, “child safety”). If it works on a clean network, whitelist api-netqwix.com on the blocking router or filter. Otherwise check date/time, update Expo Go, and have ops verify SSL at https://www.ssllabs.com/ssltest/ for api-netqwix.com.";
 
-  const keyIpHint =
-    "Payment gateway key is restricted by IP. This is a server/payment config issue (not your phone). Use a mobile-safe publishable key in the app, and ensure backend Stripe secret key does not block your server egress IP. If IP allow-listing is enabled, add the backend's public IP(s) or remove the restriction.";
+  const keyIpHint = !__DEV__
+    ? "Payments are temporarily unavailable. Please try again later."
+    : "Payment gateway key is restricted by IP. This is a server/payment config issue (not your phone). Use a mobile-safe publishable key in the app, and ensure backend Stripe secret key does not block your server egress IP. If IP allow-listing is enabled, add the backend's public IP(s) or remove the restriction.";
 
   const combinedAxiosText = isAxiosError(error)
     ? `${error.message ?? ""} ${collectCauseChain(error)}`.trim()

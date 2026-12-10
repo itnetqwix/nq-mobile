@@ -101,7 +101,7 @@ export function PlanSummaryCard({ index = 0, compact }: Props) {
             {!canBuy ? (
               <AppText variant="caption" tone="muted">
                 {t("plans.summary.manageOnWeb", {
-                  defaultValue: "To change your plan, sign in at netqwix.com.",
+                  defaultValue: "Plan changes aren't available in the app.",
                 })}
               </AppText>
             ) : null}

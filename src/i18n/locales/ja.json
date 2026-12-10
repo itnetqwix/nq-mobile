@@ -1558,12 +1558,12 @@
       },
       "ended": {
         "title": "{{plan}}プランは終了しました",
-        "body": "クリップは安全です。プランを選んで、容量とレッスンの録画を取り戻しましょう。"
+        "body": "クリップは安全です。"
       },
       "info": {
-        "paymentFailed": "{{plan}}プランのお支払いに問題があります。netqwix.comにサインインして確認してください。",
-        "autopayFailed": "{{plan}}プランを更新できませんでした。netqwix.comにサインインして確認してください。",
-        "ending": "{{plan}}プランは{{date}}に終了します。netqwix.comにサインインして管理してください。",
+        "paymentFailed": "{{plan}}プランのお支払いに問題があります。",
+        "autopayFailed": "{{plan}}プランを更新できませんでした。",
+        "ending": "{{plan}}プランは{{date}}に終了します。",
         "ended": "{{plan}}プランは終了しました。クリップは安全です。"
       }
     },

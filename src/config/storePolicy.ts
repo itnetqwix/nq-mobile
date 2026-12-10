@@ -36,3 +36,19 @@ export type PurchaseProvider = "stripe" | "none";
 export function purchaseProvider(): PurchaseProvider {
   return canPurchaseLockerPlans() ? "stripe" : "none";
 }
+
+/**
+ * Server-driven banners, offers and tips carry arbitrary links. On store builds
+ * that cannot sell Locker plans, never open a web link to plans, pricing or
+ * checkout (Guideline 3.1.1 steering). Everything else still opens normally.
+ */
+export function isSteeringToWebPurchase(url: string | null | undefined): boolean {
+  if (canPurchaseLockerPlans() || !url) return false;
+  try {
+    const u = new URL(url);
+    if (!/(^|\.)netqwix\.com$/i.test(u.hostname)) return false;
+    return /\/(plans?|pricing|checkout|upgrade|subscribe|subscription|billing|storage)(\/|$)/i.test(u.pathname);
+  } catch {
+    return false;
+  }
+}

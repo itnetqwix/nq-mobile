@@ -82,6 +82,8 @@ export async function postAppleVerify(body: {
   email?: string;
   identity_token: string;
   fullname?: string;
+  /** One-time code the server trades for a token it can revoke on account deletion. */
+  authorization_code?: string;
 }): Promise<SocialAuthResult> {
   const { data } = await apiClient.post(API_ROUTES.auth.verifyAppleLogin, body);
   const parsed = parseVerifyResponse(data, "apple");
@@ -102,6 +104,7 @@ export function useGoogleAuthRequest() {
 
 export async function signInWithAppleNative(): Promise<{
   identityToken: string;
+  authorizationCode: string | null;
   email: string | null;
   fullname: string;
 }> {
@@ -127,6 +130,7 @@ export async function signInWithAppleNative(): Promise<{
     .trim();
   return {
     identityToken: credential.identityToken,
+    authorizationCode: credential.authorizationCode ?? null,
     email: credential.email,
     fullname,
   };

@@ -12,6 +12,7 @@ import { createStoragePortalSession, resumeStoragePlan, type ContinuePromptKind 
 import { useAutopayToggle } from "../hooks/useAutopayToggle";
 import { usePlanContinuePrompt } from "../hooks/usePlanContinuePrompt";
 import { usePlanSheet } from "../PlanSheetContext";
+import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 
 const COPY_KEY: Record<ContinuePromptKind, string> = {
   payment_failed: "paymentFailed",
@@ -66,7 +67,7 @@ export function PlanContinueSheet() {
 
   const openBilling = () =>
     run("update_payment", async () => {
-      if (info.actions?.canManageBilling) {
+      if (info.actions?.canManageBilling && canPurchaseLockerPlans()) {
         const { url } = await createStoragePortalSession();
         if (url) await Linking.openURL(url);
       } else {

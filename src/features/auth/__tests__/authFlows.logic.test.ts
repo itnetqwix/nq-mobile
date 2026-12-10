@@ -65,7 +65,7 @@ describe("signup age policy", () => {
     expect(validateSignupDateOfBirth("", AccountType.TRAINEE)).toMatch(
       /select birth month and year/i
     );
-    expect(validateSignupDateOfBirth(childEnthusiast, AccountType.TRAINEE)).toBeNull();
+    expect(validateSignupDateOfBirth(childEnthusiast, AccountType.TRAINEE)).toMatch(/at least 13/);
     expect(validateSignupDateOfBirth(okEnthusiast, AccountType.TRAINEE)).toBeNull();
     expect(validateSignupDateOfBirth(tooYoungExpert, AccountType.TRAINER)).toMatch(/at least/);
     expect(validateSignupDateOfBirth(okExpert, AccountType.TRAINER)).toBeNull();

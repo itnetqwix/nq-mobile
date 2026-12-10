@@ -1,6 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import {
   Avatar as SharedAvatar,
@@ -39,6 +39,8 @@ import {
 } from "../hooks/useFriendLockerViewer";
 import { haptics } from "../../../lib/haptics";
 import { notify } from "../../../lib/ui/notify";
+import { useIsBlocked } from "../../safety/blockContact";
+import { promptUserSafetyMenu } from "../../safety/userSafetyMenu";
 
 type FriendDetailProps = {
   friend: any;
@@ -74,6 +76,11 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
   const name = user?.fullname || user?.fullName || t("friends.friendDefault");
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  const blocked = useIsBlocked(friendId);
+  // Blocking removes the friendship, so leave the detail view once it takes effect.
+  useEffect(() => {
+    if (blocked) onBack();
+  }, [blocked]);
 
   const summaryQ = useQuery({
     queryKey: queryKeys.friends.content(friendId),
@@ -149,6 +156,13 @@ export function FriendDetailScreen({ friend, onBack }: FriendDetailProps) {
             : t("discoverHome.onlineStatusOffline")
         }
         onBack={onBack}
+        actions={[
+          {
+            icon: "ellipsis-horizontal",
+            accessibilityLabel: t("safety.moreOptions", { defaultValue: "Report or block" }),
+            onPress: () => promptUserSafetyMenu(t, queryClient, { userId: friendId, name }),
+          },
+        ]}
         hideDivider
       />
 

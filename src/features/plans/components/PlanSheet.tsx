@@ -18,6 +18,7 @@ import { useCountUp } from "../../../lib/motion/useCountUp";
 import { queryKeys } from "../../../lib/queryKeys";
 import { formatStorageGb } from "../../../lib/storageLimits";
 import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
+import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { radii, space, useThemeColors } from "../../../theme";
 import { useAuth } from "../../auth/context/AuthContext";
 import { fetchStorageInfo, resumeStoragePlan, type StoragePlanInfo } from "../../home/api/homeApi";
@@ -100,7 +101,7 @@ export function PlanSheet({ visible, reason, suggestedPlanId, onClose }: Props) 
   const used = info?.usedBytes ?? 0;
   const quota = info?.quotaBytes ?? 0;
   const pct = quota > 0 ? Math.min(100, Math.round((used / quota) * 100)) : 0;
-  const walletEnabled = (info?.paymentMethods ?? ["card"]).includes("wallet");
+  const walletEnabled = canPurchaseLockerPlans() && (info?.paymentMethods ?? ["card"]).includes("wallet");
   const role: PlanDisplayRole = info?.role === "trainer" || accountType === AccountType.TRAINER ? "trainer" : "trainee";
 
   useEffect(() => {

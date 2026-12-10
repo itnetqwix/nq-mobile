@@ -16,7 +16,7 @@ import Animated, { FadeInLeft, FadeOutLeft, LinearTransition } from "react-nativ
 import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { durations } from "../../../theme/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Banner,
   Button,
@@ -70,6 +70,7 @@ import { getSocialLinksFromUser, hasPublicSocialLinks } from "../../../lib/socia
 import { PeerConnectActions } from "./PeerConnectActions";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { promptReport } from "../../safety/promptReport";
+import { confirmBlock, refreshBlockState, useIsBlocked } from "../../safety/blockContact";
 import {
   getTrainerBookability,
   trainerBookabilityChecklist,
@@ -134,6 +135,8 @@ export function TrainerProfileModal({
     !isGuest && showFavorite
   );
   const trainerId = getTrainerId(trainer);
+  const queryClient = useQueryClient();
+  const trainerBlocked = useIsBlocked(trainerId || undefined);
   const currentUserId = String(
     (user as { _id?: string; id?: string } | null)?._id ??
       (user as { _id?: string; id?: string } | null)?.id ??
@@ -813,6 +816,29 @@ export function TrainerProfileModal({
                             : t("expertProfile.traineeReply", { defaultValue: "Enthusiast: {{reply}}", reply: m.text })}
                         </Text>
                       ))}
+                      {!isSelf && !isGuest && r.traineeId && r.traineeId !== currentUserId ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={t("safety.reportReview", { defaultValue: "Report this review" })}
+                          onPress={() =>
+                            promptReport(
+                              t,
+                              {
+                                userId: r.traineeId!,
+                                userName: r.traineeName,
+                                content: { type: "review", id: r.id },
+                              },
+                              { onBlocked: () => refreshBlockState(queryClient) }
+                            )
+                          }
+                          hitSlop={8}
+                          style={{ alignSelf: "flex-end", marginTop: space.xs }}
+                        >
+                          <Text style={styles.viewMoreText}>
+                            {t("safety.reportReview", { defaultValue: "Report this review" })}
+                          </Text>
+                        </Pressable>
+                      ) : null}
                     </View>
                   ))}
                   {hiddenReviewCount > 0 ? (
@@ -845,6 +871,19 @@ export function TrainerProfileModal({
               >
                 <Text style={styles.viewMoreText}>
                   {t("safety.reportProfile", { defaultValue: "Report this profile" })}
+                </Text>
+              </Pressable>
+            ) : null}
+            {!isSelf && !isGuest && trainerId && !trainerBlocked ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("safety.blockExpert", { defaultValue: "Block this expert" })}
+                onPress={() => confirmBlock(t, queryClient, { userId: trainerId, name })}
+                hitSlop={8}
+                style={{ alignSelf: "center", paddingBottom: 16 }}
+              >
+                <Text style={styles.viewMoreText}>
+                  {t("safety.blockExpert", { defaultValue: "Block this expert" })}
                 </Text>
               </Pressable>
             ) : null}

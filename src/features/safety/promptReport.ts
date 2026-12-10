@@ -56,7 +56,8 @@ export function promptReport(
     Alert.alert(
       t("chats.room.alerts.reportSubmittedTitle", { defaultValue: "Report submitted" }),
       t("safety.reportSubmittedBody", {
-        defaultValue: "Thank you. Our team will review this and remove anything that breaks our rules.",
+        defaultValue:
+          "Thank you. Our team reviews every report and acts within 24 hours, removing anything that breaks our rules.",
       }),
       [
         { text: t("common.done", { defaultValue: "Done" }), style: "cancel" },
