@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { Button, Icon } from "../../components/ui";
+import { AI_PROVIDER_NAME, ensureAiConsent } from "../ai/aiConsent";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { useOverlaySheetStyles } from "../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
@@ -57,6 +58,7 @@ export function TranscriptSheet({ visible, bookingId, peerName, onClose }: Props
   }, [visible, info, load]);
 
   const toggle = async (consent: boolean) => {
+    if (consent && !(await ensureAiConsent())) return;
     setBusy(true);
     try {
       setInfo(await setTranscriptConsent(bookingId, consent));
@@ -113,6 +115,10 @@ export function TranscriptSheet({ visible, bookingId, peerName, onClose }: Props
               <Text style={styles.text}>
                 Get an AI-written transcript of this lesson, searchable and used to make your lesson
                 summary more specific. It is made from a recording of the lesson, so recording must be on.
+              </Text>
+              <Text style={styles.muted}>
+                If you both agree, the lesson&apos;s audio recording is sent to {AI_PROVIDER_NAME}, a
+                third-party AI provider, to turn speech into text. Nothing is sent unless both of you agree.
               </Text>
               <Text style={styles.muted}>
                 Both you and {peerName || "your partner"} must agree. Only the two of you can read it.

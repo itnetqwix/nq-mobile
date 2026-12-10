@@ -1,5 +1,6 @@
 import { apiClient } from "../../../api/client";
 import { API_ROUTES } from "../../../config/apiRoutes";
+import { assertAiConsent } from "../../ai/aiConsent";
 import { newClientMessageId } from "../lib/chatClientId";
 
 export async function editChatMessage(messageId: string, content: string) {
@@ -193,6 +194,7 @@ export async function searchAllMessages(q: string) {
 }
 
 export async function transcribeVoiceMessage(messageId: string) {
+  assertAiConsent();
   const res = await apiClient.post(API_ROUTES.chat.transcribe, { messageId });
   return res.data?.data ?? res.data?.result ?? res.data;
 }

@@ -99,6 +99,7 @@ import {
 import { useChatE2E } from "../hooks/useChatE2E";
 import { useChatMessageHistory } from "../hooks/useChatMessageHistory";
 import { useChatRoomActive } from "../hooks/useChatRoomActive";
+import { ensureAiConsent } from "../../ai/aiConsent";
 import { useZizzyStore } from "../../ai/zizzyStore";
 import { syncZizzyNavScreen } from "../../ai/ZizzyHost";
 import { useChatRoomSocketSync } from "../hooks/useChatRoomSocketSync";
@@ -1151,8 +1152,10 @@ export function ChatRoomScreen({
             Alert.alert(t("chats.room.alerts.transcriptTitle"), item.transcript);
             return;
           }
-          void transcribeVoiceMessage(item._id)
+          void ensureAiConsent()
+            .then((ok) => (ok ? transcribeVoiceMessage(item._id) : null))
             .then((res: any) => {
+              if (res === null) return;
               const text = res?.transcript ?? res?.message?.transcript;
               if (text) {
                 patchServerMessages((rows) =>

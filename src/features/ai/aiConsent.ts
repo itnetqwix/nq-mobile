@@ -3,8 +3,9 @@
  *
  * App Store Guideline 5.1.1(i) / 5.1.2(i): before personal data is shared with a
  * third-party AI, the app must say who receives it and what is sent, and get the
- * user's permission. NetQwix AI features (Zizzy chat, voice messages, bio
- * suggestions, lesson summaries, review insights, clip tagging) run on OpenAI
+ * user's permission. NetQwix AI features (Zizzy chat, voice input and voice search,
+ * chat voice-message transcripts, lesson transcripts, bio suggestions, lesson
+ * summaries, review insights, smart scheduling, clip tagging) run on OpenAI
  * through our backend, so every one of them is gated here.
  *
  * Consent is stored per signed-in user on this device and can be withdrawn in
@@ -18,7 +19,7 @@ import {
 } from "../../lib/storage/mmkvHotStorage";
 
 export const AI_PROVIDER_NAME = "OpenAI";
-const CONSENT_VERSION = 1;
+const CONSENT_VERSION = 2;
 const STORAGE_KEY = "prefs:ai_third_party_consent";
 
 type Stored = { v: number; userId: string };

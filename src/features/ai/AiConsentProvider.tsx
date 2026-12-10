@@ -84,11 +84,21 @@ export function AiConsentProvider({ children }: { children: React.ReactNode }) {
 
   const bullets = [
     t("aiConsent.dataMessages", {
-      defaultValue: "What you type to Zizzy, and voice messages you record (sent as audio and turned into text).",
+      defaultValue:
+        "What you type to Zizzy, and audio you record for voice input or voice search (sent as audio and turned into text).",
+    }),
+    t("aiConsent.dataVoiceMessages", {
+      defaultValue:
+        "Chat voice messages you choose to transcribe, and lesson audio recordings when both people agree to a lesson transcript.",
     }),
     t("aiConsent.dataProfile", {
       defaultValue:
-        "Content from your NetQwix account that an AI feature needs: your profile bio, lesson details and notes, reviews you received, and clip details.",
+        "Content from your NetQwix account that an AI feature needs: your name, profile bio, lesson details and notes, availability, reviews you received, and clip details.",
+    }),
+    t("aiConsent.dataUse", {
+      defaultValue:
+        "{{provider}} uses this only to produce the answer, transcript or suggestion you asked for. It is not used to advertise to you.",
+      provider: AI_PROVIDER_NAME,
     }),
   ];
 
@@ -116,7 +126,7 @@ export function AiConsentProvider({ children }: { children: React.ReactNode }) {
               <Text style={[typography.bodySm, { color: c.textMuted, marginTop: space.sm }]}>
                 {t("aiConsent.intro", {
                   defaultValue:
-                    "NetQwix's AI features (the Zizzy assistant, voice messages, bio suggestions, lesson summaries, review insights and clip tagging) are powered by {{provider}}, a third-party AI provider. To answer you, we send the following to {{provider}}:",
+                    "NetQwix's AI features (the Zizzy assistant, voice input and voice search, voice-message and lesson transcripts, bio suggestions, lesson summaries, review insights, smart scheduling and clip tagging) are powered by {{provider}}, a third-party AI provider. To answer you, we send the following to {{provider}}:",
                   provider: AI_PROVIDER_NAME,
                 })}
               </Text>
