@@ -824,3 +824,21 @@ export function filterSessionsForStatusTab(
     return false;
   });
 }
+
+/**
+ * Params for opening the Meeting screen from any "Join / Rejoin" button.
+ * Instant lessons skip the precall lobby (the other party is already waiting)
+ * and run the server join-readiness check in MeetingRouter, so every entry
+ * point behaves like the instant-lesson "Join now" modal.
+ */
+export function meetingParamsForSession(
+  session: any,
+  extra?: Record<string, unknown>
+): { lessonId: string; skipLobby?: boolean } & Record<string, unknown> {
+  const lessonId = String(session?._id ?? session?.id ?? "");
+  return {
+    lessonId,
+    ...(isInstantLesson(session) ? { skipLobby: true } : {}),
+    ...(extra ?? {}),
+  };
+}

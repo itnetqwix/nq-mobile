@@ -31,6 +31,7 @@ import {
   isSessionTerminalForUI,
   normalizeSessionStatus,
   shouldShowRejoin,
+  meetingParamsForSession,
 } from "../../../lib/sessions/sessionUtils";
 import { navigateToBookTrainer } from "../../../navigation/navigationRef";
 import type { RootStackParamList } from "../../../navigation/types";
@@ -136,7 +137,7 @@ export function NextUpCard({ session, accountType }: { session: any; accountType
       {enter ? (
         <Pressable
           onPress={() => {
-            if (lessonId) navigation.navigate("Meeting", { lessonId: String(lessonId) });
+            if (lessonId) navigation.navigate("Meeting", meetingParamsForSession(session) as never);
           }}
           style={({ pressed }) => [styles.heroJoin, pressed && styles.pressed]}
           accessibilityRole="button"
@@ -260,7 +261,7 @@ export function SessionCard({
         leftIcon="videocam"
         onPress={() => {
           const lessonId = session._id ?? session.id;
-          if (lessonId) navigation.navigate("Meeting", { lessonId: String(lessonId) });
+          if (lessonId) navigation.navigate("Meeting", meetingParamsForSession(session) as never);
         }}
       />
     );

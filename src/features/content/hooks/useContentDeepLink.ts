@@ -4,6 +4,7 @@ import type { DashboardRouteId } from "../../dashboard/config/dashboardRoutes";
 import type { ShellSurfaceRouteId } from "../../../navigation/types";
 import { isReactNavigationDeepLink } from "../lib/deepLinks";
 import type { CmsLegalSlug } from "../api/cmsApi";
+import { isSteeringToWebPurchase } from "../../../config/storePolicy";
 
 const SURFACE_BY_PATH: Record<string, ShellSurfaceRouteId> = {
   wallet: "wallet",
@@ -90,6 +91,7 @@ export function useContentDeepLink({
     (url: string) => {
       if (!url?.trim()) return;
       if (!isReactNavigationDeepLink(url)) {
+        if (isSteeringToWebPurchase(url)) return;
         Linking.openURL(url).catch(() => {});
         return;
       }

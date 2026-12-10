@@ -7,6 +7,7 @@ import {
   formatSessionWhen,
   isInstantLessonLive,
   shouldShowRejoin,
+  meetingParamsForSession,
 } from "../../../../lib/sessions/sessionUtils";
 import { navigationRef } from "../../../../navigation/navigationRef";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
@@ -85,7 +86,7 @@ export function ContinueWhereYouLeftOffCard({ session, onOpenSession }: Props) {
           style={styles.cta}
           onPress={() => {
             if (navigationRef.isReady()) {
-              navigationRef.navigate("Meeting", { lessonId });
+              navigationRef.navigate("Meeting", meetingParamsForSession(session) as never);
             }
           }}
         />

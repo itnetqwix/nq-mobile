@@ -16,6 +16,7 @@ import {
   getSessionStart,
   getSessionEnd,
   shouldShowRejoin,
+  meetingParamsForSession,
 } from "../../../../lib/sessions/sessionUtils";
 import { InstantLessonDeadlineChip } from "../../../instant-lesson/components/InstantLessonDeadlineChip";
 import { InstantLessonSessionActions } from "../../../instant-lesson/components/InstantLessonSessionActions";
@@ -124,7 +125,7 @@ export function SessionPreviewRow({
         fullWidth={scheduleVariant}
         onPress={() => {
           if (lessonId && navigationRef.isReady()) {
-            navigationRef.navigate("Meeting", { lessonId });
+            navigationRef.navigate("Meeting", meetingParamsForSession(session) as never);
           }
         }}
         disabled={!joinEnabled}

@@ -10,6 +10,7 @@ import { invalidateSessions, patchSessionInQueryCaches } from "../../../lib/quer
 import {
   canEnterLesson,
   canPromptEarlySessionEnd,
+  meetingParamsForSession,
 } from "../../../lib/sessions/sessionUtils";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemedStyles } from "../../../theme";
@@ -91,9 +92,9 @@ export function SessionEarlyEndActions({
   const handleRejoin = useCallback(() => {
     if (!sessionId || !canRejoin) return;
     if (navigationRef.isReady()) {
-      navigationRef.navigate("Meeting", { lessonId: sessionId });
+      navigationRef.navigate("Meeting", meetingParamsForSession(session) as never);
     }
-  }, [sessionId, canRejoin]);
+  }, [sessionId, canRejoin, session]);
 
   if (!sessionId) return null;
   if (!reasonOpen && (dismissed || !show)) return null;

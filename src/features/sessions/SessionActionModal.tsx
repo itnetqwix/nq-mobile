@@ -56,6 +56,7 @@ import {
   isSessionTerminalForUI,
   normalizeSessionStatus,
   shouldShowRejoin,
+  meetingParamsForSession,
 } from "../../lib/sessions/sessionUtils";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getRefundReasonI18nKey } from "../../lib/sessions/refundReasonLabels";
@@ -831,10 +832,10 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
           return;
         }
         if (navigationRef.isReady()) {
-          navigationRef.navigate("Meeting", {
-            lessonId: sessionId,
-            refreshIce: true,
-          } as never);
+          navigationRef.navigate(
+            "Meeting",
+            meetingParamsForSession(viewSession, { refreshIce: true }) as never
+          );
         }
       } catch (e: unknown) {
         const msg =
@@ -842,7 +843,7 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
         Alert.alert(t("sessions.actionModal.cannotJoinTitle"), msg);
       }
     })();
-  }, [sessionId, joinEnabled, onClose]);
+  }, [sessionId, joinEnabled, onClose, viewSession, t]);
 
   if (!viewSession) return null;
 

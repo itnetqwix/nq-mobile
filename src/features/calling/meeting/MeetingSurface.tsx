@@ -116,6 +116,7 @@ import { ClipMiniPip } from "../components/ClipMiniPip";
 import { MeetingPeerJoinedToast } from "../components/MeetingPeerJoinedToast";
 import { NetworkLessonBanner } from "../components/NetworkLessonBanner";
 import { SessionEndedNoticeSheet } from "../components/SessionEndedNoticeSheet";
+import { ScreenCaptureNoticeModal } from "../components/ScreenCaptureNoticeModal";
 import { RecordingUpgradeSheet } from "../components/RecordingUpgradeSheet";
 import { AudioRouteSheet } from "../components/AudioRouteSheet";
 import type { ContentRect } from "../annotationCoords";
@@ -1164,26 +1165,6 @@ export function MeetingSurface({
     );
   }, [instantRecording.consentOpen]);
 
-  useEffect(() => {
-    if (!instantRecording.screenCaptureWarning) return;
-    // Plus+ in-app Record / ReplayKit must not show the unauthorized OS alert.
-    if (instantRecording.ignoreOsCaptureWarning) return;
-    const body = instantRecording.peerCaptureNotice
-      ? "Your partner’s device reported screen recording. Their lesson view is hidden until they stop."
-      : "Screen recording isn’t allowed on NetQwix lessons. The lesson stays hidden until screen recording stops. In-app game-plan screenshots and Plus+ Record still work.";
-    Alert.alert("Screen recording isn’t allowed", body, [
-      {
-        text: "OK",
-        onPress: instantRecording.dismissScreenCaptureWarning,
-      },
-    ]);
-  }, [
-    instantRecording.screenCaptureWarning,
-    instantRecording.peerCaptureNotice,
-    instantRecording.dismissScreenCaptureWarning,
-    instantRecording.ignoreOsCaptureWarning,
-  ]);
-
   const {
     annotationLayerKey,
     setAnnotationLayerKey,
@@ -1813,6 +1794,15 @@ export function MeetingSurface({
       }}
     >
       <StatusBar barStyle="dark-content" />
+
+      <ScreenCaptureNoticeModal
+        visible={
+          instantRecording.screenCaptureWarning &&
+          !instantRecording.ignoreOsCaptureWarning
+        }
+        peerCapture={instantRecording.peerCaptureNotice}
+        onDismiss={instantRecording.dismissScreenCaptureWarning}
+      />
 
       <MeetingIosPipHost
         stream={remoteStream}
