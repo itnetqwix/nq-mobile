@@ -261,3 +261,11 @@ Applied across tab roots and stack screens. `SettingsPageHero` and `LockerScreen
 **Dependency pins:** `react-test-renderer` 19.3.0 (19.3.1 needs React 19.3.1); `react-native-callkeep` 4.3.16 and `react-native-incall-manager` 4.2.1 pinned so their patches keep applying; `patches/react-native+0.88.1.patch` re-made (the 0.81.5 one was stale).
 
 **Before shipping:** Fixed in 2026-11-25 — `runtimeVersion` is now pinned to `"1.0.1"` (was `appVersion` / `"1.0.0"`). Prefer `fingerprint` later. Also: `pnpm-lock.yaml` is stale next to `package-lock.json`.
+
+## 2026-12-13 — Remove LogRocket, turn PostHog replay off in store builds
+
+**Decision:** Removed `@logrocket/react-native` (SDK, Expo plugin, Maven repo, `src/lib/logrocket.ts`, Sentry session-URL hook, API header). `LogRocketAuthBridge` is now `AuthIdentityBridge` (PostHog and Sentry identity only). Set `EXPO_PUBLIC_POSTHOG_REPLAY=0` for `production` and `testflight` in `eas.json`.
+
+**Why:** The App Review notes said there were no session-replay SDKs, but PostHog replay defaulted on and LogRocket was compiled in (off at runtime). A reviewer finding screen recording after reading that is a 5.1 rejection risk. Phone number was also made optional at sign-up (5.1.1(v)).
+
+**Affects:** `app.json`, `eas.json`, `package.json`, `AppRoot.tsx`, `api/client.ts`, `sentry.ts`, `docs/APP_PRIVACY_ANSWERS.md`, review notes in `store.config.json` (gitignored; push with `eas metadata:push`). Needs a new native build.

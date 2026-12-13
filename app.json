@@ -298,13 +298,11 @@
             "enableMinifyInReleaseBuilds": false,
             "enableShrinkResourcesInReleaseBuilds": false,
             "extraMavenRepos": [
-              "https://storage.googleapis.com/logrocket-maven/"
             ]
           }
         }
       ],
-      "@logrocket/react-native",
-      [
+        [
         "expo-share-intent",
         {
           "iosActivationRules": {

@@ -31,19 +31,6 @@ export function initMobileSentry(): void {
       replaysSessionSampleRate: 0,
       replaysOnErrorSampleRate: 0,
       integrations: [Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] })],
-      beforeSend(event) {
-        try {
-          const LogRocket = require("@logrocket/react-native");
-          const sessionUrl =
-            typeof LogRocket?.sessionURL === "string" ? LogRocket.sessionURL : null;
-          if (sessionUrl) {
-            event.extra = { ...event.extra, LogRocket: sessionUrl };
-          }
-        } catch {
-          // LogRocket optional.
-        }
-        return event;
-      },
     });
   } catch (err) {
     if (__DEV__) {

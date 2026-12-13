@@ -8,9 +8,10 @@ Global answers:
 
 - Do you or your third-party partners collect data from this app? **Yes**
 - Tracking (used to track users across other companies' apps and websites): **No for every data type.** No IDFA, no ATT prompt, no ad SDKs, no data broker sharing. `NSPrivacyTracking` is `false`.
-- LogRocket is disabled in production and TestFlight builds (`EXPO_PUBLIC_LOGROCKET_ENABLED=0` in `eas.json`), so it is not listed.
+- LogRocket was removed from the app entirely (SDK, plugin and code), so it is not listed.
+- PostHog mobile session replay is off in production and TestFlight builds (`EXPO_PUBLIC_POSTHOG_REPLAY=0` in `eas.json`). If replay is ever turned back on, update this file, the privacy policy and the review notes first.
 - Sentry mobile session replay is off (sample rates 0); Sentry is crash and diagnostics only.
-- PostHog mobile replay masks text inputs and images and is paused on chat, wallet and payment screens and during live lessons (`src/lib/posthogPolicy.ts`).
+- PostHog is used for product analytics and crash/error tracking only. Replay code remains behind the flag and masks inputs and images if ever enabled (`src/lib/posthogPolicy.ts`).
 
 ## Data types
 

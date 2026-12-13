@@ -49,7 +49,6 @@ import { TourProvider } from "../features/onboarding/tour";
 import i18n from "../i18n";
 import { normalizeAppLocale } from "../i18n/languages";
 import { loadPersistedAppLocale } from "../i18n/localeStorage";
-import { initMobileLogRocket, setLogRocketLiveLessonActive } from "../lib/logrocket";
 import { initMobilePostHog, setPostHogLiveLessonActive } from "../lib/posthog";
 import {
   setLiveLessonActiveListener,
@@ -67,7 +66,7 @@ import { PlanSheetProvider } from "../features/plans/PlanSheetContext";
 import { PlanContinueSheet } from "../features/plans/components/PlanContinueSheet";
 import { AiConsentProvider } from "../features/ai/AiConsentProvider";
 import { DeferredNavigation } from "./DeferredNavigation";
-import { LogRocketAuthBridge } from "./LogRocketAuthBridge";
+import { AuthIdentityBridge } from "./AuthIdentityBridge";
 import { PostBootBridges } from "./PostBootBridges";
 import { ChatNotificationBridge } from "../features/notifications/ChatNotificationBridge";
 import { ChatBadgeBridge } from "../features/notifications/ChatBadgeBridge";
@@ -104,20 +103,18 @@ export function AppRoot() {
   const fontsReady = fontsLoaded || !!fontError;
   const queryClient = useMemo(() => createPersistedQueryClient(), []);
 
-  // Session-replay SDKs are heavy native inits; run them once the launch animation is over (splash still,
+  // PostHog is a heavy native init; run it once the launch animation is over (splash still,
   // app about to mount) so they can't steal frames from it. Sentry, which catches crashes, still starts at once.
   useEffect(() => {
     return whenSplashCalm(() => {
-      initMobileLogRocket();
       void initMobilePostHog();
     });
   }, []);
 
-  // Screen capture (LogRocket, PostHog replay) stays paused while a lesson is live.
+  // Screen capture (PostHog replay) stays paused while a lesson is live.
   useEffect(() => {
     setLiveLessonMemoryReader(readNativeMemoryStats);
     setLiveLessonActiveListener((active) => {
-      setLogRocketLiveLessonActive(active);
       setPostHogLiveLessonActive(active);
     });
     return () => {
@@ -227,7 +224,7 @@ export function AppRoot() {
                               <IosWebViewFetchHost />
                               <DeferredNavigation />
                               <PostBootBridges />
-                              <LogRocketAuthBridge />
+                              <AuthIdentityBridge />
                               <PlanContinueSheet />
                             </TourProvider>
                             </CoachMarkProvider>

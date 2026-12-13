@@ -117,7 +117,8 @@ What changed for this resubmission (metadata and notes in this repo; code and co
 - **Review notes rewritten** to match the real app paths: delete account is Account tab → "Pause or delete account" → Delete account → password → OTP (Google/Apple accounts skip the password); regional settings are Account tab → Region & language; wallet is the tile in the profile card on the Account tab (and the Home header icon); Expert "Online" toggle is on Home. Build number wording removed.
 - **3.1.1 / 3.1.3(d) paragraph added**: lesson payments, wallet top-ups, tips and points-to-wallet-credit are for person-to-person coaching; the wallet cannot buy digital goods; Locker plans are not sold, priced or linked in the iOS app; tips are a gratuity on a completed 1:1 session.
 - **Safety statement added**: report/block on chat, friends, profiles, reviews, shared clips and live lessons; reports reviewed within 24 hours; minimum age 13.
-- **Analytics/diagnostics** stated as PostHog and Sentry only (no LogRocket in this build).
+- **Analytics/diagnostics** stated as PostHog (replay off via `EXPO_PUBLIC_POSTHOG_REPLAY=0`) and Sentry only; LogRocket removed from the app.
+- **Phone number optional** at sign-up; date of birth explained as the legal minimum-age check.
 - Remember: `store.config.json` is gitignored. Run `eas metadata:push` (or paste manually) so ASC picks up the new notes and screenshot set.
 
 ## Payments narrative (if Apple asks 3.1.1)

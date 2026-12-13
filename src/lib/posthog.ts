@@ -80,7 +80,7 @@ export async function initMobilePostHog(): Promise<void> {
         // Console logs and request telemetry can carry tokens and personal data.
         captureLog: false,
         captureNetworkTelemetry: false,
-        // The Android heap has OOM'd under screen capture before (see logrocket.ts); capture smaller.
+        // The Android heap has OOM'd under screen capture before (session replay is off in store builds); capture smaller.
         screenshotScale: 0.5,
       },
     });

@@ -420,7 +420,8 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     if (!isSsoSignup && emailAvailable === false) {
       return t("auth.emailAlreadyRegistered");
     }
-    if (!isValidNationalPhone(phoneCountry, phoneNational)) {
+    // Phone is optional (App Store 5.1.1(v)); validate only when entered.
+    if (phoneNational.trim() && !isValidNationalPhone(phoneCountry, phoneNational)) {
       return t("auth.phoneInvalid");
     }
     const ageErr = validateSignupDateOfBirth(dateOfBirth, accountType);
@@ -478,7 +479,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       fullname: fullname.trim(),
       email: email.trim(),
       password: usePassword,
-      mobile_no: mobile,
+      mobile_no: phoneNational.trim() ? mobile : undefined,
       account_type: seat,
       date_of_birth: dateOfBirth.trim(),
       category: isTrainer ? (category ?? undefined) : undefined,
@@ -774,7 +775,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               </Text>
             ) : null}
             <PhoneCountryInput
-              label={t("auth.phone")}
+              label={t("auth.phoneOptional", { defaultValue: "Phone number (optional)" })}
               country={phoneCountry}
               nationalNumber={phoneNational}
               onChangeCountry={(next) => {
@@ -785,7 +786,6 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
                 setPhoneNational(text);
                 setPhoneVerified(false);
               }}
-              required
             />
             <MonthYearDobField
               label={t("auth.dateOfBirth", { defaultValue: "Date of birth" })}

@@ -16,7 +16,6 @@ import {
 } from "./expoFetchBodyBridge";
 import { logHttpErrorDebug, logHttpRequestDebug, logHttpResponseDebug } from "./httpDebug";
 import { recordApiCall } from "../lib/apiCallTelemetry";
-import { attachLogRocketSessionHeader } from "../lib/logrocket";
 import {
   bearerFromAuthHeader,
   getAuthAxiosMeta,
@@ -108,9 +107,6 @@ apiClient.interceptors.request.use(async (config) => {
     if (sessionId) {
       config.headers["X-NQ-Session-Id"] = sessionId;
     }
-    await attachLogRocketSessionHeader(
-      config.headers as Record<string, unknown>
-    );
   } else {
     // Stale Bearer on /auth/login confuses intermediaries and can hang iOS.
     delete config.headers.Authorization;
