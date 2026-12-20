@@ -37,6 +37,11 @@
       },
       "bitcode": false,
       "bundleIdentifier": "com.netqwix.nqmobile",
+      "associatedDomains": [
+        "applinks:www.netqwix.com",
+        "applinks:netqwix.com",
+        "applinks:staging-netqwix.com"
+      ],
       "appleTeamId": "ARB4LD5435",
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -198,7 +203,21 @@
         "android.permission.READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_AUDIO"
       ],
-      "package": "com.netqwix.mobile"
+      "package": "com.netqwix.mobile",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "www.netqwix.com", "pathPrefix": "/a/" },
+            { "scheme": "https", "host": "www.netqwix.com", "pathPrefix": "/sign-up" },
+            { "scheme": "https", "host": "netqwix.com", "pathPrefix": "/a/" },
+            { "scheme": "https", "host": "staging-netqwix.com", "pathPrefix": "/a/" },
+            { "scheme": "https", "host": "staging-netqwix.com", "pathPrefix": "/sign-up" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

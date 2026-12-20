@@ -1,142 +1,170 @@
-# nq-mobile
+# NetQwix
 
-React Native (Expo) app for NetQwix.
+The iOS and Android app. Trainees and coaches book a lesson, pay, join a native video call, chat, and keep clips on the phone. It is the same product as the website, with the camera, push, and the call stack the browser does not have.
 
-## System documentation
+Expo Go cannot run a lesson. Video, CallKeep, and the meeting native module need a development build or a store build.
 
-- [Cross-repository architecture, roles, API ownership, and user flows](docs/APPLICATION_SYSTEM_DOCUMENTATION.md)
-- [Mobile feature and screen inventory](PROJECT_DOCUMENTATION.md)
-- [Backend implementation guide](../nq-backend/docs/SYSTEM_IMPLEMENTATION.md)
-- [Web/admin-facing implementation guide](../nq-frontend/docs/SYSTEM_IMPLEMENTATION.md)
+[Why](#why) · [Install](#install) · [What you get](#what-you-get) · [How it works](#how-it-works) · [Rules](#rules) · [Stack](#stack) · [Docs](#documentation)
 
-## Open next to `nq-frontend` / `nq-backend` in Cursor... edited
+## Why
 
-1. **Multi-root workspace (recommended):** in Cursor use **File → Open Workspace from File…** and choose  
-   `/Users/kumarsatyam/Desktop/netqwix/netqwix.code-workspace`  
-   That workspace includes `nq-frontend`, `nq-backend`, and `nq-mobile`.
+The website covers the desk. A lesson is usually a phone: notifications when a coach is ready, a call that stays in the app, Apple and Google sign-in, and a wallet sheet. This repo is that client.
 
-2. **Add only this folder:** **File → Add Folder to Workspace…** → select  
-   `/Users/kumarsatyam/Desktop/netqwix/nq-mobile`
+It calls the same API as the web (`nq-backend-main`). Authorization is on the server. A tab the app hides is still rejected if the token's account type cannot call that route.
 
-## API / environment
+## Install
 
-REST calls use **`https://api-netqwix.com`** by default. Override locally with `.env`:
-
-1. Copy the example file: `cp .env.example .env`
-2. Edit `EXPO_PUBLIC_API_BASE_URL` if you need staging or another host.
-3. Restart the dev server (`npm start` or `npm run expo`) so Metro picks up env changes.
-
-Only variables prefixed with `EXPO_PUBLIC_` are available in app code (Expo inlines them at build time).
-
-The Axios instance lives in [`src/api/client.ts`](src/api/client.ts); import `apiClient` from [`src/api`](src/api/index.ts).
-
-Backend route references live in [`src/constants/routes.ts`](src/constants/routes.ts) (see `nq-backend-main` `authRoutes`, `masterRoutes`, `userRoutes`).
-
-**Login payload (must match backend `loginModel`):** JSON body `{ "email": "…", "password": "…" }` to **`POST /auth/login`**. Success body is `ResponseBuilder` JSON; tokens are read from **`result.data.access_token`** and **`result.data.account_type`** (same as web `auth.slice.js`). Parsing helpers: [`parseLoginResponse.ts`](src/lib/http/parseLoginResponse.ts).
-
-If sign-in shows a **network** error, confirm `.env` has the real API origin (no extra path like `/api` unless your gateway uses it) and restart Metro.
-
-## Branding (same logo as web login)
-
-- **Assets:** `assets/netqwix_logo-fulll.png` (full logo — drawer, auth, loaders), `assets/netqwix_logo.png` (compact pin).
-- **Bundled use:** `src/constants/images.ts` + [`NetqwixLogo`](src/components/brand/NetqwixLogo.tsx) on Login, Sign up, Forgot password, and Home.
-- **Native splash + session loader:** [`app.json`](app.json) `splash.image` uses the same file; while the app restores the session, [`BrandedSessionLoader`](src/components/brand/BrandedSessionLoader.tsx) shows the logo with a pulse + spinner.
-
-## App flow (matches the website entry)
-
-- **Cold start:** splash while the session is read from secure storage; if a token exists, **`GET /user/me`** restores the user (same idea as the web dashboard).
-- **Signed out:** **Login** is the first screen → **Sign up** and **Forgot password** use the same REST paths as the Next app (`/auth/login`, `/auth/signup`, `/auth/forgot-password`, `/user/me`, `/master/master-data`).
-- **Signed in:** bottom tabs **Home** (welcome + role), **Bookings** (placeholder for upcoming sessions), **Profile** (sign out). Add trainer/trainee booking flows under `src/features/` as you port them.
-
-## Folder structure (feature-based)
-
-| Path | Role |
-|------|------|
-| `src/app/` | `AppRoot` — providers (gesture handler, safe area, React Query, auth, navigation). |
-| `src/api/` | Axios `apiClient`, `API_BASE_URL`, request interceptor (Bearer from secure store). |
-| `src/config/` | Env (`EXPO_PUBLIC_API_BASE_URL`). |
-| `src/constants/` | Shared constants (`API_ROUTES`, storage key names aligned with web, account types). |
-| `src/theme/` | Design tokens (colors, spacing). |
-| `src/components/ui/` | Reusable primitives (`Screen`, `Button`, `TextField`). |
-| `src/components/brand/` | NetQwix logo + branded session loader. |
-| `src/navigation/` | `RootNavigator`, `AuthNavigator`, `MainTabs`, route types. |
-| `src/features/auth/` | Auth API, secure session, `AuthContext`, login / signup / forgot screens. |
-| `src/features/home/`, `bookings/`, `profile/` | One folder per product area; grow with `api/`, `hooks/`, `components/` inside each feature. |
-| `src/lib/http/` | Small helpers (`getApiErrorMessage`). |
-
-Server state uses **TanStack Query**; session and user summary use **`AuthContext`** so navigation stays simple until you add Redux if you want parity with the web store.
-
-## Run
-
-```bash
+```sh
+cp .env.example .env
 npm install
-npm start
+npm start                 # Metro for an already-installed dev client
 ```
 
-Default is **`expo start --dev-client`** (for the NetQwix development build with native video).
+`npm start` is `expo start --dev-client`. Scanning the terminal QR with the iPhone Camera app does nothing useful. Open the **NetQwix** icon, not Expo Go.
+
+### First install on a phone or simulator
+
+```sh
+npx expo prebuild         # first time only
+npm run ios               # simulator or, with a cable, a device
+npm run android
+```
+
+USB if the phone cannot see Metro on Wi-Fi. After that, `npm start` is enough: the installed app fetches the dev server, or you paste the URL from `npm run print:expo-url`.
 
 | Command | Use when |
-|---------|----------|
-| `npm start` | NetQwix **dev client** app is installed (native lessons) |
-| `npm run start:go` | Testing in **Expo Go** only (no native video lessons) |
-| `npm run ios` | Build + install + launch on simulator/device (best for native video) |
+|---|---|
+| `npm start` | Dev client is already installed. Native lessons work. |
+| `npm run start:go` | Expo Go only. No live video lesson. |
+| `npm run start:tunnel` | Phone and laptop are not on the same network. |
+| `npm run ios` / `npm run android` | Build, install, and launch. |
 
-Press `i` / `a` in Metro for simulator after `npm run ios` once.
+| Variable | What it is |
+|---|---|
+| `EXPO_PUBLIC_API_BASE_URL` | API origin. Production default in the app is `https://api-netqwix.com`. Set staging or `http://<lan-ip>:8000` in `.env`. No `/api` suffix unless the gateway uses one. |
+| `EXPO_PUBLIC_WEB_ORIGIN` | Website origin for links that open in the browser. |
+| `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key for PaymentSheet. |
+| `EXPO_PUBLIC_GOOGLE_*_CLIENT_ID` | Google sign-in. Web, iOS, and Android client IDs are separate. |
+| `EXPO_PUBLIC_ICE_CONFIG_URL` | Optional ICE config for calls. |
 
-### Instant / video lessons (native only — not Expo Go)
+Only `EXPO_PUBLIC_*` is visible in app code. Expo inlines those at build time. Restart Metro after an edit. A network error on sign-in is almost always this file plus a Metro process that started before the edit.
 
-Lessons use **fully native in-app video** (`NativeMeetingScreen` + `react-native-webrtc`), like Google Meet — **not** a web page in the app.
+### Checks
+
+```sh
+npm run typecheck
+npm run lint
+npm run test:app
+```
+
+Maestro flows live in `e2e/maestro`. `npm run test:e2e:validate` checks the YAML. `npm run test:e2e` runs them on a booted simulator or device. Store submission preflight is `npm run store:preflight`.
+
+## What you get
+
+### The same two roles as the web
+
+A trainee discovers coaches, books a scheduled lesson or an instant one, pays, joins the call, chats, uploads a clip, and manages a storage plan.
+
+A coach keeps a schedule, accepts an instant lesson, sees students, earnings, insights, and verification.
+
+Sign-in is email, Google, and Apple. The session is an access JWT plus a rotating refresh token in secure storage. Cold start reads that store, then `GET /user/me`.
+
+### A call that is not a web page
+
+Lessons use LiveKit and `react-native-webrtc` inside `src/features/calling`, plus CallKeep so an incoming lesson can ring like a phone call. Recording consent, screen-capture notice, and early end of a session are in that feature and in `src/features/sessions`.
 
 | How you run the app | Video lessons |
-|---------------------|---------------|
-| **Expo Go** (`npm run start:go` + QR) | Not supported |
-| **Development build** (`npm run ios` / EAS dev IPA) | Full native UI |
-| **Store build** (TestFlight / Play) | Full native UI |
+|---|---|
+| Expo Go (`npm run start:go`) | Not supported |
+| Development build (`npm run ios`, EAS development profile) | Full native UI |
+| TestFlight, Play internal, store build | Full native UI |
 
-### Install the development build (required once)
+### Everything around the lesson
 
-**Scanning the Metro QR code does not install the app.** It only tells an already-installed app where Metro is. iPhone **Camera** often shows **“No usable data found”** — that is normal; never use Camera for this QR.
+Chats (including archived threads), friends, tips, practice plans, points, referrals, promo codes, wallet and auto top-up, notifications, two-factor, blocked users, and an in-app assistant (Zizzy) that asks for consent before it runs. Share-intent can open a clip the system share sheet handed the app.
 
-**Best path (Mac + iPhone, no QR):**
+Push, biometrics, and the splash are Expo modules. The logo matches the web login assets under `assets/`.
 
-```bash
-npx expo prebuild   # first time only
-npx expo run:ios --device
+### Store builds
+
+EAS profiles in `package.json`: `build:ios`, `build:android`, `build:testflight`, `deploy:testflight`, `ota:production`, and the matching submit scripts. OTA (`eas update`) ships JavaScript. It does not ship a new native module. A change to WebRTC, LiveKit, or `modules/netqwix-meeting-native` needs a new binary.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph App["This repo"]
+    UI[Screens] --> Q[TanStack Query]
+    UI --> Redux
+    Q --> AX[apiClient]
+  end
+  API["nq-backend-main"]
+  AX -->|HTTPS Bearer| API
+  UI <-->|Socket.IO| API
+  UI -->|LiveKit / WebRTC| LK[LiveKit]
+  UI -->|PaymentSheet| ST[Stripe]
 ```
 
-Use a USB cable if the phone does not find Metro over Wi‑Fi. This installs **NetQwix** with WebRTC and opens it connected to Metro.
+Entry is `index.ts` → `App.tsx` → `src/app/AppRoot`. `AppRoot` mounts gesture handler, safe area, React Query, auth, and navigation.
 
-**If you already installed a dev build (EAS or `run:ios`):**
+| Path | What it is |
+|---|---|
+| [`src/app/`](src/app) | Providers and the root. |
+| [`src/api/`](src/api) | Axios client. Attaches the bearer token, retries one eligible 401 with the refresh token, and surfaces maintenance. |
+| [`src/features/`](src/features) | One folder per product area: `auth`, `booking`, `booking-core`, `calling`, `chats`, `dashboard`, `sessions`, `wallet`, `clips`, and the rest. |
+| [`src/navigation/`](src/navigation) | Root stack, auth stack, tabs, drawer. |
+| [`src/constants/routes.ts`](src/constants/routes.ts) | Path constants aligned with the API mounts. |
+| [`modules/netqwix-meeting-native`](modules/netqwix-meeting-native) | Local native module for the meeting. Requires a dev client. |
+| [`e2e/maestro`](e2e/maestro) | Device flows. |
+| [`docs/`](docs) | Store release, payments, privacy answers, architecture decisions. |
 
-```bash
-npm start
-```
+Server data is TanStack Query, persisted to device storage. Session and account type also live in Redux and secure store so navigation can choose a stack before the first query returns.
 
-On the phone:
+Login body is `{ "email", "password" }` to `POST /auth/login`. Tokens are read from `result.data.access_token` and `result.data.account_type`, the same shape the website uses.
 
-1. Open the **NetQwix** app (your app icon) — **not** Expo Go.
-2. On the expo-dev-client screen, use **Fetch development servers** or the **in-app** QR scanner (not iPhone Camera).
-3. Or paste the URL from `npm run print:expo-url` into the dev client’s manual URL field.
+## Rules
 
-**EAS development IPA:** install from the EAS build link / TestFlight first, then `npm start` and open NetQwix as above.
+| Rule | Where it is enforced |
+|---|---|
+| **The API decides** | `src/api/client.ts` sends the token. Role checks on screens are layout. |
+| **Dev client for calls** | Expo Go has no WebRTC build of this app. Do not debug a lesson there. |
+| **Refresh once** | A 401 retries a single refresh. A second failure ends the session, with the grace window the auth code already documents. |
+| **Public env only** | `EXPO_PUBLIC_*` is in the binary. Do not put a secret behind that prefix. |
+| **OTA is not a native release** | `eas update` for JS. EAS build when native dependencies change. |
+| **Payments follow the store rules** | Digital goods and billing notes are in [docs/STORE_RELEASE.md](docs/STORE_RELEASE.md) and the backend's `docs/STORE_BILLING_COMPLIANCE.md`. |
 
-### “No usable data found” when scanning
+## Stack
 
-| Scanner | Result |
-|---------|--------|
-| **iPhone Camera** on terminal QR | Usually **“No usable data found”** — wrong tool |
-| **Expo Go** after `npm start` (dev-client mode) | Wrong app — use NetQwix dev build |
-| **NetQwix app** dev launcher (in-app scan) | Correct |
-| **`npx expo run:ios --device`** | No QR needed |
+- **Expo SDK 58**, **React Native** 0.88, **React** 19.3, **TypeScript**.
+- **React Navigation** 7. **TanStack Query** 5. **Redux Toolkit** and **Zustand**.
+- **Stripe React Native** PaymentSheet. **LiveKit** React Native and `react-native-webrtc`. **CallKeep** for the system call UI.
+- **Socket.IO** client. **tweetnacl** for chat public keys the API issues.
+- **Sentry**, **PostHog**, **i18next**.
+- **Jest** for unit tests. **Maestro** for device flows. **EAS** for binaries and OTA.
 
-```bash
-npm run print:expo-url
-```
+App display name is NetQwix (`app.json`, version 1.0.0 in the Expo config, package version 1.0.0).
 
-**Different Wi‑Fi / VPN:**
+| Environment | API |
+|---|---|
+| Local override | `EXPO_PUBLIC_API_BASE_URL` in `.env`, then restart Metro |
+| Staging | `https://api-netqwix.online` |
+| Production | `https://api-netqwix.com` |
 
-```bash
-npm run start:tunnel
-```
+## Documentation
 
-Copy the full URL from the Metro terminal into the **NetQwix** dev client, not Camera.
+- [Application system](docs/APPLICATION_SYSTEM_DOCUMENTATION.md) — roles and cross-repo flows. Some repo names in that file predate the current folders (`nq-backend-main`, `netqwix_frontend_v2`, `nq-admin`).
+- [Screen and feature inventory](PROJECT_DOCUMENTATION.md)
+- [Critical flows](docs/CRITICAL_FLOWS_E2E.md) and [Maestro paths](docs/MAESTRO_CRITICAL_PATHS.md)
+- [Payment guide](docs/PAYMENT_FLOW_SIMPLE_GUIDE.md)
+- [Store release](docs/STORE_RELEASE.md) and [app review](docs/APP_STORE_REVIEW.md)
+- [Privacy answers](docs/APP_PRIVACY_ANSWERS.md)
+- [Trainer verification](docs/TRAINER_VERIFICATION.md)
+- [Push prefs parity](docs/PUSH_PREFS_PARITY.md)
+- [Decisions](docs/decisions.md)
+- Maestro notes: [e2e/maestro/README.md](e2e/maestro/README.md)
+
+Web README is in `netqwix_frontend_v2`. API README is in `nq-backend-main`. Admin README is in `nq-admin`.
+
+## Licence
+
+Private. Not licensed for reuse.

@@ -151,6 +151,10 @@ export const queryKeys = {
     resolve: (code: unknown, referrerId: unknown) => ["referralResolve", code, referrerId] as const,
     program: ["referralProgram"] as const,
     invites: ["referralInvites"] as const,
+    partnerMe: ["affiliatePartnerMe"] as const,
+    partnerStats: (days: number) => ["affiliatePartnerStats", days] as const,
+    partnerReferrals: ["affiliatePartnerReferrals"] as const,
+    partnerEarnings: ["affiliatePartnerEarnings"] as const,
     checkoutPreview: (
       bookingType: string,
       amount: number,

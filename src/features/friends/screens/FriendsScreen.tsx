@@ -44,6 +44,7 @@ import {
 } from "../../home/api/homeApi";
 import { ShareClipsPanel } from "../components/ShareClipsPanel";
 import { InviteFriendsScreen } from "../../dashboard/screens/InviteFriendsScreen";
+import { PartnerProgramPanel } from "../../referral/PartnerProgramPanel";
 import { useChatRoomChrome } from "../../chats/hooks/useChatRoomChrome";
 import { ChatRoomScreen } from "../../chats/screens/ChatRoomScreen";
 import type { PartnerPresenceSeed } from "../../chats/hooks/useChatPartnerPresence";
@@ -64,6 +65,7 @@ const PRIMARY_TABS = [
 const SECONDARY_TABS = [
   { key: "share", labelKey: "friends.tabs.shareClips" },
   { key: "invite", labelKey: "friends.tabs.invite" },
+  { key: "earn", labelKey: "friends.tabs.earn" },
 ] as const;
 
 type PrimaryTab = (typeof PRIMARY_TABS)[number]["key"];
@@ -269,7 +271,7 @@ function resolveInitialTab(initialTab?: Tab): Tab {
 }
 
 function isSecondaryTab(tab: Tab): tab is SecondaryTab {
-  return tab === "share" || tab === "invite";
+  return tab === "share" || tab === "invite" || tab === "earn";
 }
 
 export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: FriendsScreenProps) {
@@ -491,6 +493,9 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
     if (tab === "share") {
       return <ShareClipsPanel preselectedFriendId={preselectedFriendId} />;
     }
+    if (tab === "earn") {
+      return <PartnerProgramPanel />;
+    }
     return <InviteFriendsScreen />;
   };
 
@@ -521,7 +526,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
         <Chip
           key={item.key}
           label={t(item.labelKey)}
-          icon={item.key === "share" ? "share-social-outline" : "person-add-outline"}
+          icon={item.key === "share" ? "share-social-outline" : item.key === "earn" ? "cash-outline" : "person-add-outline"}
           selected={tab === item.key}
           onPress={() => setTab(item.key)}
           style={styles.quickLink}

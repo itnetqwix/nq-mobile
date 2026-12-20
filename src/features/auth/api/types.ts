@@ -30,6 +30,8 @@ export type SignUpPayload = {
   sso_signup_token?: string;
   /** Shareable code from invite link (e.g. NQABC123). */
   referral_code?: string;
+  /** Click id from a partner short link; only sent with the partner code it was issued for. */
+  affiliate_click_id?: string;
   /** Legacy inviter user id from ?ref= */
   referrer_id?: string;
   /**

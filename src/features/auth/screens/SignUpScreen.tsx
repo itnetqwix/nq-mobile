@@ -63,6 +63,13 @@ import {
 import type { AuthScreenProps } from "../../../navigation/types";
 import { useReferralSignupParams } from "../../referral/hooks/useReferralSignupParams";
 import { fetchReferralResolve } from "../../referral/api/referralApi";
+import { fetchAffiliateResolve } from "../../referral/api/affiliateApi";
+import { normalizePartnerCode } from "../../referral/lib/affiliateLink";
+import {
+  clearReferralTouch,
+  loadReferralTouch,
+  type ReferralTouch,
+} from "../../referral/lib/referralTouchStore";
 import {
   clearSignupDraft,
   loadSignupDraft,
@@ -146,6 +153,25 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     ?.trim()
     .toUpperCase();
   const referrerIdParam = (route.params?.referrerId ?? deepReferral.referrerId)?.trim();
+  // Partner link opened earlier on this device (kept 30 days), then the editable code field.
+  const [storedTouch, setStoredTouch] = useState<ReferralTouch | null>(null);
+  const [codeInput, setCodeInput] = useState<string | null>(null); // null = person has not typed
+  const [debouncedCode, setDebouncedCode] = useState("");
+  useEffect(() => {
+    let alive = true;
+    void loadReferralTouch().then((t) => alive && setStoredTouch(t));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const activeCode = normalizePartnerCode(codeInput ?? (referralCodeParam || storedTouch?.code || ""));
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedCode(activeCode), 400);
+    return () => clearTimeout(timer);
+  }, [activeCode]);
+  // The click id only travels with the code it was issued for.
+  const affiliateClickId =
+    storedTouch?.aff_click && storedTouch.code === activeCode ? storedTouch.aff_click : undefined;
   const lockedInviteType =
     (route.params?.lockedAccountType as
       | typeof AccountType.TRAINER
@@ -204,12 +230,22 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   }, [email, t, isSsoSignup]);
 
   const referralResolveQuery = useQuery({
-    queryKey: queryKeys.referral.resolve(referralCodeParam, referrerIdParam),
+    queryKey: queryKeys.referral.resolve(debouncedCode, referrerIdParam),
     queryFn: async () => {
-      if (referralCodeParam) return fetchReferralResolve(referralCodeParam);
-      return null;
+      if (!debouncedCode) return null;
+      // Partner codes first (same order the server attributes them), then member share codes.
+      const partner = await fetchAffiliateResolve(debouncedCode);
+      if (partner.valid) {
+        return {
+          referralCode: debouncedCode,
+          referrerUserId: "",
+          referrerName: partner.partnerName ?? "",
+          referrerAccountType: "",
+        };
+      }
+      return fetchReferralResolve(debouncedCode);
     },
-    enabled: Boolean(referralCodeParam),
+    enabled: Boolean(debouncedCode),
     staleTime: 300_000,
   });
 
@@ -366,6 +402,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       } else if (loginPassword) {
         await signInAfterSignup(payload, loginPassword);
       }
+      void clearReferralTouch();
 
       if (wasTrainer) {
         const localPhoto = expertProfile.photoUri;
@@ -488,7 +525,8 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       isGoogleRegister: Boolean(sso && route.params?.ssoProvider === "google"),
       isAppleRegister: Boolean(sso && route.params?.ssoProvider === "apple"),
       sso_signup_token: sso ? route.params?.ssoSignupToken : undefined,
-      ...(referralCodeParam ? { referral_code: referralCodeParam } : {}),
+      ...(activeCode ? { referral_code: activeCode } : {}),
+      ...(affiliateClickId ? { affiliate_click_id: affiliateClickId } : {}),
       ...(referrerIdParam ? { referrer_id: referrerIdParam } : {}),
       ...(isTrainer
         ? {
@@ -984,6 +1022,30 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
                 <Text style={{ color: c.danger }}> *</Text>
               </Text>
             </View>
+            <FormField
+              label={t("auth.partnerCodeLabel", { defaultValue: "Referral or partner code (optional)" })}
+              value={codeInput ?? activeCode}
+              onChangeText={(v) => setCodeInput(v.replace(/\s+/g, "").toUpperCase().slice(0, 20))}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={20}
+              returnKeyType="done"
+              error={
+                activeCode && debouncedCode === activeCode && !referralResolveQuery.isFetching && !referralResolveQuery.data
+                  ? t("auth.partnerCodeInvalid", {
+                      defaultValue: "We could not find that code. You can still create your account without it.",
+                    })
+                  : undefined
+              }
+              hint={
+                referralResolveQuery.data?.referrerName
+                  ? t("auth.partnerCodeInvitedBy", {
+                      defaultValue: "Invited by {{name}}",
+                      name: referralResolveQuery.data.referrerName,
+                    })
+                  : undefined
+              }
+            />
             <Button
               label={
                 isTrainerAccount

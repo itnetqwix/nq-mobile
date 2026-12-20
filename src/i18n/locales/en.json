@@ -124,6 +124,9 @@
     "stepExpertProfile": "Expert",
     "stepAvailability": "Schedule",
     "referredBy": "Referred by {{name}}",
+    "partnerCodeLabel": "Referral or partner code (optional)",
+    "partnerCodeInvalid": "We could not find that code. You can still create your account without it.",
+    "partnerCodeInvitedBy": "Invited by {{name}}",
     "welcomeBack": "Welcome back",
     "signInSubtitle": "Sign in to continue training on NetQwix.",
     "createAccountLink": "Create an account",
@@ -2224,7 +2227,8 @@
       "requests": "Requests",
       "sent": "Sent",
       "shareClips": "Share videos",
-      "invite": "Invite"
+      "invite": "Invite",
+      "earn": "Earn"
     },
     "emptyFriends": "No friends yet",
     "emptyFriendsDescription": "Connect with experts and enthusiasts to build your network.",

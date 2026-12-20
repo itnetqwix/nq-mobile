@@ -223,6 +223,7 @@ export async function postSignUp(payload: SignUpPayload): Promise<unknown> {
   if (payload.sso_signup_token) body.sso_signup_token = payload.sso_signup_token;
   if (payload.referral_code) body.referral_code = payload.referral_code;
   if (payload.referrer_id) body.referrer_id = payload.referrer_id;
+  if (payload.affiliate_click_id) body.affiliate_click_id = payload.affiliate_click_id;
   const { data } = await apiClient.post(API_ROUTES.auth.signup, body);
   return data;
 }

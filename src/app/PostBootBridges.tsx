@@ -7,6 +7,7 @@ import { CmsLiveRefreshBridge } from "../features/content/CmsLiveRefreshBridge";
 import { PendingPaymentResumeBridge } from "../features/payments/PendingPaymentResumeBridge";
 import { CoachMarkOverlay } from "../features/onboarding";
 import { RecordingUploadPill } from "../features/calling/components/RecordingUploadPill";
+import { AffiliateLinkBridge } from "../features/referral/AffiliateLinkBridge";
 import { ShareIntentBridge } from "../features/share-intent/ShareIntentBridge";
 import { ZizzyHost } from "../features/ai/ZizzyHost";
 import { startNetInfoListener } from "../lib/network/netInfoBootstrap";
@@ -55,6 +56,7 @@ export function PostBootBridges() {
       <RecordingUploadPill host="global" />
       <ZizzyHost host="global" />
       <ShareIntentBridge />
+      <AffiliateLinkBridge />
     </>
   );
 }
