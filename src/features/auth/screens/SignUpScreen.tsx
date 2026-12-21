@@ -626,6 +626,36 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     }
   };
 
+  const codeField = (
+    <FormField
+      label={t("auth.partnerCodeLabel", { defaultValue: "Referral or partner code (optional)" })}
+      value={codeInput ?? activeCode}
+      onChangeText={(v) => setCodeInput(v.replace(/\s+/g, "").toUpperCase().slice(0, 20))}
+      autoCapitalize="characters"
+      autoCorrect={false}
+      maxLength={20}
+      returnKeyType="done"
+      error={
+        activeCode && debouncedCode === activeCode && !referralResolveQuery.isFetching && !referralResolveQuery.data
+          ? t("auth.partnerCodeInvalid", {
+              defaultValue: "We could not find that code. You can still create your account without it.",
+            })
+          : undefined
+      }
+      hint={
+        referralResolveQuery.data?.referrerName
+          ? t("auth.partnerCodeInvitedBy", {
+              defaultValue: "Invited by {{name}}",
+              name: referralResolveQuery.data.referrerName,
+            })
+          : undefined
+      }
+    />
+  );
+
+  const [codeOpen, setCodeOpen] = useState(false);
+  const showCodeAtStart = step === visibleSteps[0];
+
   return (
     <AuthModalChrome>
       <ScreenContainer
@@ -656,6 +686,22 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               })}
             </Text>
           </FadeInView>
+        ) : null}
+        {showCodeAtStart ? (
+          codeOpen || activeCode ? (
+            <View style={{ marginTop: space.md }}>{codeField}</View>
+          ) : (
+            <Pressable
+              onPress={() => setCodeOpen(true)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: false }}
+              style={{ marginTop: space.md, paddingVertical: space.xs }}
+            >
+              <Text style={[typography.bodySm, { color: c.primary, fontWeight: "600" }]}>
+                {t("auth.partnerCodeToggle", { defaultValue: "Have a referral or partner code?" })}
+              </Text>
+            </Pressable>
+          )
         ) : null}
         <FadeInView index={3} style={styles.progressWrap}>
           <View style={styles.progressHead}>
@@ -1022,30 +1068,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
                 <Text style={{ color: c.danger }}> *</Text>
               </Text>
             </View>
-            <FormField
-              label={t("auth.partnerCodeLabel", { defaultValue: "Referral or partner code (optional)" })}
-              value={codeInput ?? activeCode}
-              onChangeText={(v) => setCodeInput(v.replace(/\s+/g, "").toUpperCase().slice(0, 20))}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              maxLength={20}
-              returnKeyType="done"
-              error={
-                activeCode && debouncedCode === activeCode && !referralResolveQuery.isFetching && !referralResolveQuery.data
-                  ? t("auth.partnerCodeInvalid", {
-                      defaultValue: "We could not find that code. You can still create your account without it.",
-                    })
-                  : undefined
-              }
-              hint={
-                referralResolveQuery.data?.referrerName
-                  ? t("auth.partnerCodeInvitedBy", {
-                      defaultValue: "Invited by {{name}}",
-                      name: referralResolveQuery.data.referrerName,
-                    })
-                  : undefined
-              }
-            />
+            {codeField}
             <Button
               label={
                 isTrainerAccount
