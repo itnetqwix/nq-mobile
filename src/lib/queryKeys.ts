@@ -152,6 +152,7 @@ export const queryKeys = {
     program: ["referralProgram"] as const,
     invites: ["referralInvites"] as const,
     partnerMe: ["affiliatePartnerMe"] as const,
+    partnerApplicationForm: ["affiliateApplicationForm"] as const,
     partnerStats: (days: number) => ["affiliatePartnerStats", days] as const,
     partnerReferrals: ["affiliatePartnerReferrals"] as const,
     partnerEarnings: ["affiliatePartnerEarnings"] as const,

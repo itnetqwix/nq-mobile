@@ -34,6 +34,7 @@ import { TourTarget, useTour } from "../../onboarding/tour";
 import { navigateHomeDashboard } from "../../../navigation/navigateHomeDashboard";
 import { SettingsFooter } from "../../settings/components/SettingsFooter";
 import { SettingsInviteBanner } from "../../settings/components/SettingsInviteBanner";
+import { SettingsAffiliateBanner } from "../../settings/components/SettingsAffiliateBanner";
 import { usePointsFeatures } from "../../points/hooks/usePointsFeatures";
 import { SettingsProfileHero } from "../../settings/components/SettingsProfileHero";
 import { SettingsQuickJump } from "../../settings/components/SettingsQuickJump";
@@ -359,6 +360,7 @@ export function SettingsScreen({ variant = "settings" }: SettingsScreenProps = {
             <SettingsQuickJump onJump={search.revealSection} />
 
             <SettingsInviteBanner onPress={() => openShell("invite")} />
+            <SettingsAffiliateBanner onPress={() => openHomeStackScreen(navigation, "AffiliateMember")} />
           </View>
 
           {isTrainer ? (

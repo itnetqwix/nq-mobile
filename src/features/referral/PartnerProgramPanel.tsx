@@ -3,10 +3,10 @@ import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Banner, Button, Skeleton } from "../../components/ui";
+import { AffiliateApplyFlow } from "./AffiliateApplyFlow";
 import { radii, space, typography, useThemedStyles } from "../../theme";
 import { queryKeys } from "../../lib/queryKeys";
 import {
-  applyAsPartner,
   createPartnerLink,
   fetchPartnerEarnings,
   fetchPartnerMe,
@@ -47,22 +47,6 @@ function HowItWorksBlock({ h, styles }: { h?: HowItWorks; styles: ReturnType<typ
 
 function ApplyCard({ me, onDone }: { me: PartnerMe; onDone: () => void }) {
   const styles = useStyles();
-  const [note, setNote] = useState("");
-  const [agree, setAgree] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const submit = async () => {
-    setBusy(true);
-    setErr("");
-    try {
-      await applyAsPartner(note.trim());
-      onDone();
-    } catch (e) {
-      setErr(partnerErrorMessage(e, "Could not send your application"));
-    } finally {
-      setBusy(false);
-    }
-  };
   const blocked =
     me.blocked_reason === "account_too_new"
       ? `Your account needs to be at least ${me.min_account_age_days ?? 3} days old.`
@@ -71,28 +55,10 @@ function ApplyCard({ me, onDone }: { me: PartnerMe; onDone: () => void }) {
         : null;
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Earn with NetQwix</Text>
-      <Text style={styles.muted}>Share your own link. When people you bring complete a lesson, you earn.</Text>
+      <Text style={styles.title}>Be an Affiliate Member</Text>
+      <Text style={styles.muted}>Share your own link. When people you bring complete a lesson, you earn. Read the terms, answer a few questions, and our team reviews your application.</Text>
       <HowItWorksBlock h={me.how_it_works} styles={styles} />
-      {blocked ? (
-        <Text style={[styles.muted, { marginTop: space.sm }]}>{blocked}</Text>
-      ) : (
-        <View style={{ gap: space.sm, marginTop: space.sm }}>
-          <TextInput
-            style={styles.input}
-            placeholder="How will you share NetQwix? (optional)"
-            value={note}
-            onChangeText={setNote}
-            maxLength={1000}
-            multiline
-          />
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agree }} onPress={() => setAgree((v) => !v)} style={styles.row}>
-            <Text style={styles.body}>{agree ? "☑" : "☐"} I agree to the partner terms: no spam, no fake accounts, no buying my own lessons. Rewards can be withheld or reversed for abuse or refunded lessons.</Text>
-          </Pressable>
-          {err ? <Banner tone="danger" title="Error" description={err} /> : null}
-          <Button label={busy ? "Sending…" : "Apply to become a partner"} onPress={submit} disabled={!agree || busy} />
-        </View>
-      )}
+      <View style={{ marginTop: space.sm }}>{blocked ? <Text style={styles.muted}>{blocked}</Text> : <AffiliateApplyFlow onDone={onDone} />}</View>
     </View>
   );
 }
@@ -216,7 +182,7 @@ function Dashboard({ me, reload }: { me: PartnerMe; reload: () => void }) {
   );
 }
 
-export function PartnerProgramPanel() {
+export function PartnerProgramPanel({ variant = "dashboard", onOpenDashboard }: { variant?: "dashboard" | "settings"; onOpenDashboard?: () => void } = {}) {
   const styles = useStyles();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: queryKeys.referral.partnerMe, queryFn: fetchPartnerMe });
@@ -260,6 +226,16 @@ export function PartnerProgramPanel() {
       <View style={styles.card}>
         <Text style={styles.title}>Partner programme</Text>
         <Text style={styles.muted}>Your partner account has ended. Contact support if you think this is a mistake.</Text>
+      </View>
+    );
+  } else if (variant === "settings") {
+    body = (
+      <View style={styles.card}>
+        <Text style={styles.title}>You are an affiliate member</Text>
+        <Text style={styles.muted}>
+          Your code is <Text style={styles.mono}>{me.code}</Text>. Your links, sign-ups and earnings live in your Friends area.
+        </Text>
+        {onOpenDashboard ? <Button label="Open my affiliate dashboard" onPress={onOpenDashboard} /> : null}
       </View>
     );
   } else {

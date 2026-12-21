@@ -54,6 +54,7 @@ export type HomeStackParamList = {
     preselectedFriendId?: string;
   };
   Blogs: undefined;
+  AffiliateMember: undefined;
   BlogPost: { slug: string };
   LegalDocument: {
     slug: "terms" | "privacy" | "cancellation" | "refund" | "cookies" | "coach-agreement";

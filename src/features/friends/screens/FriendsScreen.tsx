@@ -45,6 +45,7 @@ import {
 import { ShareClipsPanel } from "../components/ShareClipsPanel";
 import { InviteFriendsScreen } from "../../dashboard/screens/InviteFriendsScreen";
 import { PartnerProgramPanel } from "../../referral/PartnerProgramPanel";
+import { fetchPartnerMe } from "../../referral/api/affiliateMemberApi";
 import { useChatRoomChrome } from "../../chats/hooks/useChatRoomChrome";
 import { ChatRoomScreen } from "../../chats/screens/ChatRoomScreen";
 import type { PartnerPresenceSeed } from "../../chats/hooks/useChatPartnerPresence";
@@ -65,11 +66,13 @@ const PRIMARY_TABS = [
 const SECONDARY_TABS = [
   { key: "share", labelKey: "friends.tabs.shareClips" },
   { key: "invite", labelKey: "friends.tabs.invite" },
-  { key: "earn", labelKey: "friends.tabs.earn" },
 ] as const;
 
+/** Shown only to approved affiliate members (apply from Settings > Be an Affiliate Member). */
+const EARN_TAB = { key: "earn", labelKey: "friends.tabs.earn" } as const;
+
 type PrimaryTab = (typeof PRIMARY_TABS)[number]["key"];
-type SecondaryTab = (typeof SECONDARY_TABS)[number]["key"];
+type SecondaryTab = (typeof SECONDARY_TABS)[number]["key"] | "earn";
 type Tab = PrimaryTab | SecondaryTab;
 
 type FriendsScreenProps = {
@@ -280,6 +283,9 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
   const c = useThemeColors();
   const styles = useFriendsScreenStyles();
   const navigation = useNavigation();
+  const partnerMe = useQuery({ queryKey: queryKeys.referral.partnerMe, queryFn: fetchPartnerMe, staleTime: 60_000 });
+  const isPartner = partnerMe.data?.state === "active" || partnerMe.data?.state === "paused";
+  const secondaryTabs = isPartner ? [...SECONDARY_TABS, EARN_TAB] : SECONDARY_TABS;
   const resolved = resolveInitialTab(initialTab);
   const [tab, setTab] = useState<Tab>(resolved);
   const [messageBusy, setMessageBusy] = useState(false);
@@ -522,7 +528,7 @@ export function FriendsScreen({ initialTab = "friends", preselectedFriendId }: F
 
   const quickLinksRow = (
     <View style={styles.quickLinks}>
-      {SECONDARY_TABS.map((item) => (
+      {secondaryTabs.map((item) => (
         <Chip
           key={item.key}
           label={t(item.labelKey)}

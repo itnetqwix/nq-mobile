@@ -67,8 +67,29 @@ export function partnerErrorMessage(e: unknown, fallback: string): string {
 }
 
 export const fetchPartnerMe = async () => inner<PartnerMe>(await apiClient.get("/affiliate/me"));
-export const applyAsPartner = async (note: string) => {
-  await apiClient.post("/affiliate/me/apply", { accept_terms: true, note });
+export type QuestionType = "text" | "longtext" | "select" | "multiselect" | "yesno" | "url" | "number";
+export type ApplicationQuestion = {
+  key: string;
+  label: string;
+  help?: string;
+  type: QuestionType;
+  options?: string[];
+  required: boolean;
+  max_length?: number;
+};
+export type ApplicationForm = {
+  policy: { version: number; title: string; body_html: string };
+  form: { version: number; questions: ApplicationQuestion[] };
+};
+export type AnswerValue = string | string[];
+
+export function partnerErrorCode(e: unknown): string | undefined {
+  return (e as { response?: { data?: { error?: { code?: string } } } })?.response?.data?.error?.code;
+}
+
+export const fetchApplicationForm = async () => inner<ApplicationForm>(await apiClient.get("/affiliate/me/application-form"));
+export const applyAsPartner = async (input: { policyVersion: number; answers: Record<string, AnswerValue> }) => {
+  await apiClient.post("/affiliate/me/apply", { accept_terms: true, policy_version: input.policyVersion, answers: input.answers });
 };
 export const fetchPartnerStats = async (days: number) =>
   inner<PartnerStats>(await apiClient.get("/affiliate/me/stats", { params: { days } }));
