@@ -45,7 +45,10 @@ export function validateAnswer(q: ApplicationQuestion, v: AnswerValue | undefine
   }
 }
 
-const show = (v: AnswerValue | undefined) => (Array.isArray(v) ? v.join(", ") : (v ?? ""));
+const show = (v: AnswerValue | undefined) => {
+  const t = Array.isArray(v) ? v.join(", ") : (v ?? "");
+  return t === "yes" ? "Yes" : t === "no" ? "No" : t;
+};
 
 function Choice({ label, on, onPress, kind, styles }: { label: string; on: boolean; onPress: () => void; kind: "radio" | "check"; styles: ReturnType<typeof useStyles> }) {
   return (
@@ -262,7 +265,7 @@ export function AffiliateApplyFlow({ onDone }: { onDone: () => void }) {
                 </View>
               ))}
           </View>
-          <Text style={styles.muted}>You agreed to the Affiliate Member Terms (version {policy.version || 1}). Your application goes to the NetQwix team, who will approve or decline it.</Text>
+          <Text style={styles.muted}>You agreed to the Affiliate Member Terms{policy.version > 0 ? ` (version ${policy.version})` : ""}. Your application goes to the NetQwix team, who will approve or decline it.</Text>
           {err ? <Banner tone="danger" title="Error" description={err} /> : null}
           <View style={styles.row}>
             <Button label="Edit answers" variant="secondary" onPress={() => setStep("questions")} disabled={busy} />
