@@ -1,62 +1,49 @@
 /**
- * TwoFactorScreen — extra OTP layer for trainer accounts.
+ * TwoFactorScreen — authenticator-app codes at sign-in, for expert accounts.
  *
- * Flow:
- *   1. Trainer picks the delivery method (email / SMS).
- *   2. Backend dispatches a one-time code; we surface a 6-digit input.
- *   3. On success 2FA is enabled and (optionally) this device is remembered
- *      so the trainer doesn't have to OTP every launch — only on new
- *      devices or after revoking the trust.
- *   4. Trusted devices are listed below with revoke buttons.
- *
- * The screen is only registered for `AccountType.TRAINER` from settings,
- * but renders harmlessly for trainees if linked directly.
+ * Sign-in only ever asks for an authenticator (or recovery) code, so that is the only method set
+ * up here. Members who switched on email or text codes earlier are told sign-in does not ask for
+ * them, and can set up an authenticator or turn two-factor off.
  */
 
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, Switch, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { ActivityIndicator, Alert, Linking, StyleSheet, View } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   AppText,
   Button,
   Card,
-  EmptyState,
+  FormField,
   GroupedRows,
   Icon,
   ScreenContainer,
   SectionHeader,
   StaggerIn,
 } from "../../../components/ui";
-import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
-import { durations, radii, space, useThemeColors } from "../../../theme";
+import { radii, space, useThemeColors } from "../../../theme";
 import {
+  beginAuthenticatorSetup,
+  confirmAuthenticatorSetup,
   disableTwoFactor,
   fetchTrustedDevices,
   fetchTwoFactorStatus,
-  requestTwoFactorChallenge,
   revokeTrustedDevice,
-  verifyTwoFactorChallenge,
   type TrustedDevice,
   type TwoFactorStatus,
 } from "../api/privacyApi";
 import { OtpCodeInput } from "../components/OtpCodeInput";
-import { settingsSwitchColors } from "../components/settingsSwitch";
-import { TwoFactorMethodPicker, type TwoFactorMethod } from "../components/TwoFactorMethodPicker";
 
 const STATUS_KEY = ["settings", "twoFactor", "status"] as const;
 const DEVICES_KEY = ["settings", "twoFactor", "devices"] as const;
-
-type Method = TwoFactorMethod;
 
 export function TwoFactorScreen() {
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const qc = useQueryClient();
-  const reduceMotion = useReduceMotion();
 
   const statusQ = useQuery({
     queryKey: STATUS_KEY,
@@ -72,32 +59,31 @@ export function TwoFactorScreen() {
   });
 
   const status: TwoFactorStatus = statusQ.data ?? { enabled: false };
+  const authenticatorOn = status.enabled && status.method === "totp";
 
-  const [method, setMethod] = useState<Method>("email");
-  const [challengeTarget, setChallengeTarget] = useState<string | null>(null);
+  const [setup, setSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [code, setCode] = useState("");
-  const [rememberDevice, setRememberDevice] = useState(true);
+  // Turning the authenticator off needs a current code.
+  const [needsDisableCode, setNeedsDisableCode] = useState(false);
+  const [disableCode, setDisableCode] = useState("");
 
-  const challengeMut = useMutation({
-    mutationFn: (m: Method) => requestTwoFactorChallenge(m),
-    onSuccess: (r) => setChallengeTarget(r.target || method),
-    onError: (e) =>
-      Alert.alert(t("twoFactor.challengeErrorTitle", { defaultValue: "Couldn't send code" }), getApiErrorMessage(e)),
+  const setupMut = useMutation({
+    mutationFn: () => beginAuthenticatorSetup(),
+    onSuccess: (r) => {
+      setCode("");
+      setSetup(r);
+    },
+    onError: (e) => Alert.alert(t("common.error", { defaultValue: "Error" }), getApiErrorMessage(e)),
   });
 
-  const verifyMut = useMutation({
-    mutationFn: (codeStr: string) => verifyTwoFactorChallenge(codeStr, rememberDevice),
-    onSuccess: () => {
+  const confirmMut = useMutation({
+    mutationFn: (codeStr: string) => confirmAuthenticatorSetup(codeStr),
+    onSuccess: (r) => {
+      setSetup(null);
       setCode("");
-      setChallengeTarget(null);
+      setRecoveryCodes(r.recoveryCodes);
       void qc.invalidateQueries({ queryKey: STATUS_KEY });
-      void qc.invalidateQueries({ queryKey: DEVICES_KEY });
-      Alert.alert(
-        t("twoFactor.enabledTitle", { defaultValue: "Two-factor enabled" }),
-        t("twoFactor.enabledBody", {
-          defaultValue: "We'll ask for a code the next time you sign in on a new device.",
-        })
-      );
     },
     onError: (e) =>
       Alert.alert(
@@ -107,12 +93,18 @@ export function TwoFactorScreen() {
   });
 
   const disableMut = useMutation({
-    mutationFn: disableTwoFactor,
+    mutationFn: (codeStr: string) => disableTwoFactor(codeStr || undefined),
     onSuccess: () => {
+      setNeedsDisableCode(false);
+      setDisableCode("");
       void qc.invalidateQueries({ queryKey: STATUS_KEY });
       void qc.invalidateQueries({ queryKey: DEVICES_KEY });
     },
-    onError: (e) => Alert.alert(t("common.error", { defaultValue: "Error" }), getApiErrorMessage(e)),
+    onError: (e) => {
+      const message = getApiErrorMessage(e);
+      if (/authenticator or recovery code/i.test(message)) setNeedsDisableCode(true);
+      Alert.alert(t("common.error", { defaultValue: "Error" }), message);
+    },
   });
 
   const revokeMut = useMutation({
@@ -120,11 +112,6 @@ export function TwoFactorScreen() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: DEVICES_KEY }),
     onError: (e) => Alert.alert(t("common.error", { defaultValue: "Error" }), getApiErrorMessage(e)),
   });
-
-  const handleStartEnrolment = useCallback(() => {
-    setCode("");
-    challengeMut.mutate(method);
-  }, [challengeMut, method]);
 
   const handleSubmitCode = useCallback(() => {
     if (code.trim().length < 6) {
@@ -134,8 +121,20 @@ export function TwoFactorScreen() {
       );
       return;
     }
-    verifyMut.mutate(code.trim());
-  }, [code, t, verifyMut]);
+    confirmMut.mutate(code.trim());
+  }, [code, t, confirmMut]);
+
+  const openAuthenticator = useCallback(() => {
+    if (!setup) return;
+    void Linking.openURL(setup.otpauthUrl).catch(() =>
+      Alert.alert(
+        t("twoFactor.noAuthenticatorTitle", { defaultValue: "No authenticator app found" }),
+        t("twoFactor.noAuthenticatorBody", {
+          defaultValue: "Install an authenticator app, then add the setup key shown here.",
+        })
+      )
+    );
+  }, [setup, t]);
 
   const handleDisable = useCallback(() => {
     Alert.alert(
@@ -149,18 +148,18 @@ export function TwoFactorScreen() {
         {
           text: t("twoFactor.disableConfirm", { defaultValue: "Turn off" }),
           style: "destructive",
-          onPress: () => disableMut.mutate(),
+          onPress: () => disableMut.mutate(disableCode.trim()),
         },
       ]
     );
-  }, [disableMut, t]);
+  }, [disableCode, disableMut, t]);
 
   const handleRevokeDevice = useCallback(
     (d: TrustedDevice) => {
       Alert.alert(
         t("twoFactor.revokeConfirmTitle", { defaultValue: "Revoke {{label}}?", label: d.label }),
         t("twoFactor.revokeConfirmBody", {
-          defaultValue: "Sign-ins from this device will need to enter a code again.",
+          defaultValue: "This device is removed from your trusted devices.",
         }),
         [
           { text: t("common.cancel"), style: "cancel" },
@@ -184,7 +183,76 @@ export function TwoFactorScreen() {
         <ErrorState onRetry={() => void statusQ.refetch()} />
       ) : statusQ.isLoading ? (
         <ActivityIndicator color={c.brandAccent} style={{ marginVertical: space.lg }} />
-      ) : status.enabled ? (
+      ) : recoveryCodes ? (
+        <StaggerIn index={1}>
+          <Card variant="outlined" padding="md" style={styles.card}>
+            <AppText variant="titleSm" style={{ color: c.textHeading }}>
+              {t("twoFactor.recoveryTitle", { defaultValue: "Save your recovery codes" })}
+            </AppText>
+            <AppText variant="bodySm" tone="muted">
+              {t("twoFactor.recoveryBody", {
+                defaultValue:
+                  "Each code signs you in once if you lose your authenticator. They are shown only now.",
+              })}
+            </AppText>
+            <AppText variant="subtitle" selectable style={{ color: c.text }}>
+              {recoveryCodes.join("\n")}
+            </AppText>
+            <Button
+              label={t("twoFactor.copyCodes", { defaultValue: "Copy codes" })}
+              variant="secondary"
+              onPress={() => void Clipboard.setStringAsync(recoveryCodes.join("\n"))}
+              leftIcon="copy-outline"
+            />
+            <Button
+              label={t("twoFactor.recoverySaved", { defaultValue: "I've saved them" })}
+              onPress={() => setRecoveryCodes(null)}
+            />
+          </Card>
+        </StaggerIn>
+      ) : setup ? (
+        <StaggerIn index={1}>
+          <Card variant="outlined" padding="md" style={styles.card}>
+            <AppText variant="titleSm" style={{ color: c.textHeading }}>
+              {t("twoFactor.setupTitle", { defaultValue: "Add NetQwix to your authenticator app" })}
+            </AppText>
+            <AppText variant="bodySm" tone="muted">
+              {t("twoFactor.setupBody", {
+                defaultValue:
+                  "Open the app from here, or add this setup key to it by hand. Then enter the 6-digit code it shows.",
+              })}
+            </AppText>
+            <Button
+              label={t("twoFactor.openAuthenticator", { defaultValue: "Open authenticator app" })}
+              variant="secondary"
+              onPress={openAuthenticator}
+              leftIcon="open-outline"
+            />
+            <AppText variant="subtitle" selectable style={{ color: c.text }}>
+              {setup.secret}
+            </AppText>
+            <Button
+              label={t("twoFactor.copyKey", { defaultValue: "Copy setup key" })}
+              variant="ghost"
+              onPress={() => void Clipboard.setStringAsync(setup.secret)}
+              leftIcon="copy-outline"
+            />
+            <OtpCodeInput
+              value={code}
+              onChange={setCode}
+              accessibilityLabel={t("twoFactor.codeInputA11y", {
+                defaultValue: "6-digit verification code",
+              })}
+            />
+            <Button
+              label={t("twoFactor.verify", { defaultValue: "Verify code" })}
+              onPress={handleSubmitCode}
+              loading={confirmMut.isPending}
+            />
+            <Button label={t("common.cancel")} variant="ghost" onPress={() => setSetup(null)} />
+          </Card>
+        </StaggerIn>
+      ) : authenticatorOn ? (
         <StaggerIn index={1}>
           <Card variant="outlined" padding="md" style={styles.card}>
             <View style={styles.activeRow}>
@@ -196,10 +264,7 @@ export function TwoFactorScreen() {
                   {t("twoFactor.activeTitle", { defaultValue: "Two-factor authentication is active" })}
                 </AppText>
                 <AppText variant="caption" tone="muted">
-                  {t("twoFactor.activeMethod", {
-                    defaultValue: "Method: {{method}}",
-                    method: status.method?.toUpperCase() ?? "EMAIL",
-                  })}
+                  {t("twoFactor.activeAuthenticator", { defaultValue: "Method: authenticator app" })}
                 </AppText>
               </View>
             </View>
@@ -207,6 +272,55 @@ export function TwoFactorScreen() {
               <AppText variant="caption" tone="muted">
                 {t("twoFactor.lastVerified", { defaultValue: "Last verified {{when}}", when: last })}
               </AppText>
+            ) : null}
+            {needsDisableCode ? (
+              <FormField
+                label={t("auth.twoFactorChallenge.codeLabel")}
+                value={disableCode}
+                onChangeText={setDisableCode}
+                autoCapitalize="characters"
+                autoCorrect={false}
+              />
+            ) : null}
+            <Button
+              label={t("twoFactor.disable", { defaultValue: "Turn off two-factor" })}
+              variant="ghost"
+              onPress={handleDisable}
+              loading={disableMut.isPending}
+            />
+          </Card>
+        </StaggerIn>
+      ) : status.enabled ? (
+        <StaggerIn index={1}>
+          <Card variant="outlined" padding="md" style={styles.card}>
+            <View style={styles.activeRow}>
+              <View style={[styles.activeBadge, { backgroundColor: c.surfaceElevated }]}>
+                <Icon name="alert-circle-outline" size={22} color={c.warning} />
+              </View>
+              <AppText variant="titleSm" style={[styles.flex, { color: c.textHeading }]}>
+                {t("twoFactor.notAskedTitle", { defaultValue: "Sign-in does not ask for this code" })}
+              </AppText>
+            </View>
+            <AppText variant="bodySm" tone="muted">
+              {t("twoFactor.notAskedBody", {
+                defaultValue:
+                  "Email and text-message codes are switched on for your account, but NetQwix does not ask for them when you sign in, so your password alone still gets in. Set up an authenticator app to protect sign-in, or turn this off.",
+              })}
+            </AppText>
+            <Button
+              label={t("twoFactor.setUpAuthenticator", { defaultValue: "Set up authenticator app" })}
+              onPress={() => setupMut.mutate()}
+              loading={setupMut.isPending}
+              leftIcon="shield-checkmark-outline"
+            />
+            {needsDisableCode ? (
+              <FormField
+                label={t("auth.twoFactorChallenge.codeLabel")}
+                value={disableCode}
+                onChangeText={setDisableCode}
+                autoCapitalize="characters"
+                autoCorrect={false}
+              />
             ) : null}
             <Button
               label={t("twoFactor.disable", { defaultValue: "Turn off two-factor" })}
@@ -220,90 +334,30 @@ export function TwoFactorScreen() {
         <StaggerIn index={1}>
           <Card variant="outlined" padding="md" style={styles.card}>
             <AppText variant="subtitle" style={{ color: c.textHeading }}>
-              {t("twoFactor.chooseMethod", { defaultValue: "Choose how to receive codes" })}
+              {t("twoFactor.authenticatorTitle", { defaultValue: "Protect sign-in with an authenticator app" })}
             </AppText>
-            <TwoFactorMethodPicker value={method} onChange={setMethod} />
-
-            {challengeTarget ? (
-              <Animated.View
-                entering={reduceMotion ? undefined : FadeInDown.duration(durations.slow)}
-                style={styles.verifyBlock}
-              >
-                <AppText variant="bodySm" tone="muted">
-                  {t("twoFactor.codeSent", {
-                    defaultValue: "We sent a 6-digit code to {{target}}",
-                    target: challengeTarget,
-                  })}
-                </AppText>
-                <OtpCodeInput
-                  value={code}
-                  onChange={setCode}
-                  autoFocus
-                  accessibilityLabel={t("twoFactor.codeInputA11y", {
-                    defaultValue: "6-digit verification code",
-                  })}
-                />
-                <View style={styles.trustRow}>
-                  <Switch
-                    value={rememberDevice}
-                    onValueChange={setRememberDevice}
-                    {...settingsSwitchColors(c)}
-                    accessibilityLabel={t("twoFactor.trustDeviceA11y", {
-                      defaultValue: "Remember this device for 30 days",
-                    })}
-                  />
-                  <AppText variant="bodySm" tone="muted" style={styles.flex}>
-                    {t("twoFactor.trustDevice", {
-                      defaultValue:
-                        "Trust this device for 30 days. New devices will still need a fresh code.",
-                    })}
-                  </AppText>
-                </View>
-                <Button
-                  label={t("twoFactor.verify", { defaultValue: "Verify code" })}
-                  onPress={handleSubmitCode}
-                  loading={verifyMut.isPending}
-                />
-                <Button
-                  label={t("twoFactor.resend", { defaultValue: "Resend code" })}
-                  variant="ghost"
-                  onPress={handleStartEnrolment}
-                  loading={challengeMut.isPending}
-                />
-              </Animated.View>
-            ) : (
-              <Button
-                label={t("twoFactor.sendCode", { defaultValue: "Send me a code" })}
-                onPress={handleStartEnrolment}
-                loading={challengeMut.isPending}
-                leftIcon="paper-plane-outline"
-              />
-            )}
+            <AppText variant="bodySm" tone="muted">
+              {t("twoFactor.authenticatorBody", {
+                defaultValue: "Signing in will then need a 6-digit code from the app as well as your password.",
+              })}
+            </AppText>
+            <Button
+              label={t("twoFactor.setUpAuthenticator", { defaultValue: "Set up authenticator app" })}
+              onPress={() => setupMut.mutate()}
+              loading={setupMut.isPending}
+              leftIcon="shield-checkmark-outline"
+            />
           </Card>
         </StaggerIn>
       )}
 
-      {status.enabled ? (
+      {status.enabled && devices.length > 0 ? (
         <StaggerIn index={2}>
           <SectionHeader
             label={t("twoFactor.trustedDevices", { defaultValue: "Trusted devices" })}
             variant="title"
           />
           <Card variant="outlined" padding={0} style={styles.devicesCard}>
-            {devicesQ.isLoading ? (
-              <View style={styles.centered}>
-                <ActivityIndicator color={c.brandAccent} />
-              </View>
-            ) : devices.length === 0 ? (
-              <EmptyState
-                icon="phone-portrait-outline"
-                title={t("twoFactor.noDevicesTitle", { defaultValue: "No trusted devices yet" })}
-                description={t("twoFactor.noDevicesBody", {
-                  defaultValue:
-                    "Devices you tick \"remember\" on during sign-in show up here so you can revoke them anytime.",
-                })}
-              />
-            ) : (
               <GroupedRows inset={space.md + 40 + space.md}>
                 {devices.map((d) => (
                   <View key={d.id} style={styles.deviceRow}>
@@ -344,7 +398,6 @@ export function TwoFactorScreen() {
                   </View>
                 ))}
               </GroupedRows>
-            )}
           </Card>
         </StaggerIn>
       ) : null}
@@ -365,10 +418,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  verifyBlock: { gap: space.smd, marginTop: space.xs },
-  trustRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   devicesCard: { borderRadius: radii.xl, overflow: "hidden" },
-  centered: { padding: space.md, alignItems: "center" },
   deviceRow: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md },
   deviceTile: {
     width: 40,

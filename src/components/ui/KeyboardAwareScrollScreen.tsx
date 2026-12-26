@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import {
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -14,12 +13,12 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   computeScrollKeyboardPadding,
-  keyboardAvoidingBehavior,
   keyboardScrollExtraInset,
   useKeyboardSheetInsets,
 } from "../../lib/keyboard";
 import { useFloatingTabBarBottomInset } from "../../navigation/useFloatingTabBarBottomInset";
 import { space } from "../../theme";
+import { KeyboardLiftView } from "./KeyboardLiftView";
 
 type Props = {
   children: React.ReactNode;
@@ -80,9 +79,8 @@ export function KeyboardAwareScrollScreen({
   );
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardLiftView
       style={[styles.flex, style]}
-      behavior={keyboardAvoidingBehavior()}
       keyboardVerticalOffset={keyboardVerticalOffset}
     >
       {dismissKeyboardOnTap ? (
@@ -97,7 +95,7 @@ export function KeyboardAwareScrollScreen({
           {footer}
         </View>
       ) : null}
-    </KeyboardAvoidingView>
+    </KeyboardLiftView>
   );
 }
 

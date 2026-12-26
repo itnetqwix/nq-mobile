@@ -129,7 +129,7 @@ export function PrivacySection({ prefs, navigation, isTrainer, onLayout, enterIn
         icon="cloud-download-outline"
         title={t("settings.exportMyData", { defaultValue: "Export my data" })}
         subtitle={t("settings.exportMyDataSubtitle", {
-          defaultValue: "Download an archive of everything we hold (GDPR / DPDP).",
+          defaultValue: "Download a copy of your account data (GDPR / DPDP).",
         })}
         onPress={() => openHomeStackScreen(navigation, "DataExport")}
       />
@@ -139,7 +139,7 @@ export function PrivacySection({ prefs, navigation, isTrainer, onLayout, enterIn
           icon="shield-checkmark-outline"
           title={t("settings.twoFactor", { defaultValue: "Two-factor authentication" })}
           subtitle={t("settings.twoFactorSubtitle", {
-            defaultValue: "Extra OTP step for expert accounts on new devices.",
+            defaultValue: "Ask for an authenticator-app code when you sign in.",
           })}
           onPress={() => openHomeStackScreen(navigation, "TwoFactor")}
         />

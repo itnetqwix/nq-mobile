@@ -73,7 +73,7 @@ import {
   Copy01Icon,
   CropIcon,
   Cursor02Icon,
-  Delete02Icon,
+  ArrowLeft02Icon,
   DocumentValidationIcon,
   Note01Icon,
   Download01Icon,
@@ -217,6 +217,7 @@ import {
   WaterEnergyIcon,
   WhatsappIcon,
   Wifi01Icon,
+  BugIcon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react-native";
 
@@ -408,7 +409,7 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   "log-in-outline": Login03Icon,
   "log-out-outline": Logout03Icon,
   "exit-outline": Logout03Icon,
-  "backspace-outline": Delete02Icon,
+  "backspace-outline": ArrowLeft02Icon,
   "ban-outline": BanIcon,
 
   // Wallet / money
@@ -464,6 +465,8 @@ export const ICON_MAP: Record<string, IconSvgElement> = {
   "library-outline": LibraryIcon,
   "layers-outline": Layers01Icon,
   "moon-outline": Moon02Icon,
+  moon: Moon02Icon,
+  "bug-outline": BugIcon,
   "sunny-outline": Sun03Icon,
   "partly-sunny-outline": SunCloud01Icon,
   "wifi-outline": Wifi01Icon,

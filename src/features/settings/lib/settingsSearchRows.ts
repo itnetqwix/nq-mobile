@@ -69,7 +69,8 @@ export function buildSettingsSearchRows({
       icon: "wallet-outline",
       title: t("settings.walletSecurity"),
       keywords: "wallet pin security payment",
-      onPress: () => openShellSurface(navigation, { surfaceId: "wallet" }),
+      onPress: () =>
+        openShellSurface(navigation, { surfaceId: "wallet", walletScreen: "WalletSecurity" }),
     },
     {
       key: "activeSessions",
@@ -326,7 +327,7 @@ export function buildSettingsSearchRows({
       icon: "shield-checkmark-outline",
       title: t("settings.twoFactor", { defaultValue: "Two-factor authentication" }),
       subtitle: t("settings.twoFactorSubtitle", {
-        defaultValue: "Extra OTP step for expert accounts on new devices.",
+        defaultValue: "Ask for an authenticator-app code when you sign in.",
       }),
       keywords: "2fa otp auth security trainer",
       onPress: () => openHomeStackScreen(navigation, "TwoFactor"),

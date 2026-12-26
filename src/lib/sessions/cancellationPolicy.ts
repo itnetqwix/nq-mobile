@@ -74,12 +74,12 @@ export function describeCancellationTiers(
       ? t("sessions.cancelPolicyTierFirst", {
           hours: tier.minHoursBefore,
           percent: tier.refundPercent,
-          defaultValue: "• {{hours}}h+ before: {{percent}}%",
+          defaultValue: "• {{hours}}h+ before: {{percent}}% refund",
         })
       : t("sessions.cancelPolicyTierUnder", {
           hours: sorted[i - 1].minHoursBefore,
           percent: tier.refundPercent,
-          defaultValue: "• Under {{hours}}h: {{percent}}%",
+          defaultValue: "• Under {{hours}}h: {{percent}}% refund",
         })
   );
 }

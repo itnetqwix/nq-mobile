@@ -11,6 +11,7 @@ import {
   Alert,
   Image,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -20,6 +21,9 @@ import {
   View,
 } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { pageSheetKeyboardOffset } from "../../../lib/ui/useOverlaySheetStyles";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 import {
   Avatar as SharedAvatar,
   ChatRowSkeleton,
@@ -99,6 +103,9 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
   const { t } = useAppTranslation();
   const homeScroll = useHomeScrollHandler();
   const c = useThemeColors();
+  const insets = useSafeAreaInsets();
+  // Android draws page sheets under the status bar; iOS already clears it.
+  const androidSheetTop = Platform.OS === "android" ? { paddingTop: insets.top + 14 } : null;
   const styles = useThemedStyles((palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.surface },
   headerIconBtn: {
@@ -794,6 +801,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
         <ErrorState onRetry={() => void refetch()} />
       ) : debouncedSearch.trim().length >= 2 ? null : (
         <FlashList<any>
+          keyboardShouldPersistTaps="handled"
           data={filtered as any[]}
           keyExtractor={(item, index) => flatListKeyExtractor(item, index)}
           onScroll={onListScroll}
@@ -981,8 +989,8 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
           setSelectedGroupMembers(new Set());
         }}
       >
-        <View style={styles.modalRoot}>
-          <View style={styles.modalHeader}>
+        <KeyboardLiftView style={styles.modalRoot} keyboardVerticalOffset={pageSheetKeyboardOffset(insets)}>
+          <View style={[styles.modalHeader, androidSheetTop]}>
             <Pressable onPress={() => {
               if (showGroupCreate) {
                 setShowGroupCreate(false);
@@ -1076,7 +1084,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
             </>
           )}
 
-          <View style={styles.modalSearch}>
+          <View style={[styles.modalSearch, showGroupCreate && { marginTop: 8 }]}>
             <Icon name="search-outline" size={18} color={c.textMuted} />
             <TextInput
               style={styles.modalSearchInput}
@@ -1096,6 +1104,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
             <SkeletonGroup count={3} renderRow={() => <FriendRowSkeleton />} />
           ) : (
             <FlashList
+              keyboardShouldPersistTaps="handled"
               data={friendsList}
               keyExtractor={flatListKeyExtractor}
               renderItem={({ item, index }) => {
@@ -1132,7 +1141,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
               }
             />
           )}
-        </View>
+        </KeyboardLiftView>
       </Modal>
 
       <Modal
@@ -1142,7 +1151,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
         onRequestClose={() => setShowAllSelectedMembers(false)}
       >
         <View style={styles.modalRoot}>
-          <View style={styles.modalHeader}>
+          <View style={[styles.modalHeader, androidSheetTop]}>
             <Pressable onPress={() => setShowAllSelectedMembers(false)} hitSlop={12}>
               <Icon name="close" size={24} color={c.text} />
             </Pressable>
@@ -1150,6 +1159,7 @@ export function ChatsScreen({ navigation, route }: MainTabScreenProps<"Chats">) 
             <View style={{ width: 24 }} />
           </View>
           <FlashList
+            keyboardShouldPersistTaps="handled"
             data={selectedMemberList}
             keyExtractor={flatListKeyExtractor}
             {...FLASHLIST_PERF_DEFAULTS}

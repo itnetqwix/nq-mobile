@@ -14,6 +14,7 @@ import {
   isSessionConfirmedForJoin,
   isSessionInProgress,
   isWithinBookedLessonWindow,
+  lessonEndBlock,
   countOverlappingPendingSessions,
   normalizeSessionStatus,
   shouldShowInDashboardPending,
@@ -206,6 +207,24 @@ describe("sessionUtils", () => {
     expect(filterSessionsForStatusTab([endedScheduled], "completed", now)).toHaveLength(0);
   });
 
+  it("lists a lesson the server marks completed as soon as it ends early", () => {
+    // `status=completed` only returns completed rows, and `status=upcoming` never does,
+    // so hiding one here hides it from every tab.
+    const justEnded = {
+      is_instant: false,
+      status: "completed",
+      booked_date: "2026-06-15",
+      session_start_time: "14:00",
+      session_end_time: "15:00",
+      start_time: "2026-06-15T14:00:00.000Z",
+      end_time: "2026-06-15T14:05:00.000Z",
+      actual_end_at: "2026-06-15T14:05:00.000Z",
+    };
+    const now = new Date("2026-06-15T14:10:00.000Z");
+    expect(isEarlyEndedWithinBookedWindow(justEnded, now)).toBe(true);
+    expect(filterSessionsForStatusTab([justEnded], "completed", now)).toHaveLength(1);
+  });
+
   it("moves early-ended session to completed after booked window closes", () => {
     const now = new Date("2026-06-15T16:00:00.000Z");
     const endedScheduled = {
@@ -281,5 +300,53 @@ describe("sessionUtils", () => {
     };
     expect(countOverlappingPendingSessions(a, [a, b])).toBe(1);
     expect(countOverlappingPendingSessions(a, [a])).toBe(0);
+  });
+});
+
+describe("ending a lesson follows the server's rules", () => {
+  const scheduled = {
+    is_instant: false,
+    status: "confirmed",
+    booked_date: "2026-06-15",
+    session_start_time: "14:00",
+    session_end_time: "15:00",
+    start_time: "2026-06-15T14:00:00.000Z",
+    end_time: "2026-06-15T15:00:00.000Z",
+  };
+  const beforeStart = new Date("2026-06-15T13:58:00.000Z");
+  const running = new Date("2026-06-15T14:30:00.000Z");
+
+  it("does not offer the end before the start, even when both are in", () => {
+    const early = { ...scheduled, both_joined_at: "2026-06-15T13:55:00.000Z" };
+    expect(canPromptEarlySessionEnd(early, true, beforeStart)).toBe(false);
+    expect(lessonEndBlock(early, true, beforeStart)).toBe("not_started");
+  });
+
+  it("does not offer the end unless both sides joined", () => {
+    const oneSided = { ...scheduled, first_joined_at: "2026-06-15T14:01:00.000Z" };
+    expect(canPromptEarlySessionEnd(oneSided, true, running)).toBe(false);
+    expect(canPromptEarlySessionEnd(scheduled, false, running)).toBe(false);
+    expect(lessonEndBlock(oneSided, false, running)).toBe("not_both_joined");
+    expect(lessonEndBlock(scheduled, true, running)).toBeNull();
+  });
+
+  it("has no start check for an instant lesson", () => {
+    const instant = {
+      ...scheduled,
+      is_instant: true,
+      accepted_at: "2026-06-15T13:55:00.000Z",
+      both_joined_at: "2026-06-15T13:57:00.000Z",
+    };
+    expect(canPromptEarlySessionEnd(instant, true, beforeStart)).toBe(true);
+    expect(lessonEndBlock(instant, true, beforeStart)).toBeNull();
+  });
+
+  it("still lets a lesson that already ended be acknowledged", () => {
+    const ended = {
+      ...scheduled,
+      first_joined_at: "2026-06-15T14:01:00.000Z",
+      actual_end_at: "2026-06-15T14:20:00.000Z",
+    };
+    expect(canPromptEarlySessionEnd(ended, true, running)).toBe(true);
   });
 });

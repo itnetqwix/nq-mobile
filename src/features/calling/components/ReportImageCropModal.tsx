@@ -9,12 +9,14 @@ import {
   Image,
   Modal,
   PanResponder,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeColors, useThemedStyles } from "../../../theme";
 import { meetingTheme } from "../meetingTheme";
 import { Icon } from "@/components/ui";
@@ -81,6 +83,7 @@ function resizeFromHandle(
 export function ReportImageCropModal({ visible, imageUri, onClose, onCropped }: Props) {
   const { width: windowWidth } = useWindowDimensions();
   const themeColors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const styles = useThemedStyles((c) =>
     StyleSheet.create({
       root: { flex: 1, backgroundColor: c.background, padding: 16, paddingTop: 48 },
@@ -233,7 +236,7 @@ export function ReportImageCropModal({ visible, imageUri, onClose, onCropped }: 
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet">
       <View style={styles.root}>
-        <View style={styles.header}>
+        <View style={[styles.header, Platform.OS === "android" && { marginTop: insets.top }]}>
           <Text style={styles.title}>Crop frame</Text>
           <Pressable onPress={onClose} hitSlop={12}>
             <Icon name="close" size={24} color={themeColors.text} />

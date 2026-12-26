@@ -7,6 +7,7 @@
     "loading": "Chargement…",
     "save": "Enregistrer",
     "timezonePickerTitle": "Fuseau horaire",
+    "timezoneNoResults": "Aucun fuseau horaire correspondant. Essayez le nom de la ville.",
     "error": "Erreur",
     "ok": "OK",
     "openMenu": "Ouvrir le menu",
@@ -112,7 +113,16 @@
     "sendResetLink": "Send reset link",
     "checkEmailTitle": "Check your email",
     "resetEmailSentBody": "If an account exists, reset instructions were sent.",
-    "requestFailed": "Request failed"
+    "requestFailed": "Request failed",
+    "twoFactorChallenge": {
+      "title": "Authentification à deux facteurs",
+      "subtitle": "Saisissez le code de votre application d'authentification ou l'un de vos codes de récupération.",
+      "codeLabel": "Code",
+      "verify": "Vérifier",
+      "failedTitle": "Vérification impossible",
+      "failedBody": "Ce code n'a pas fonctionné. Vérifiez-le et réessayez."
+    },
+    "unlockToContinue": "Déverrouillez pour continuer"
   },
   "menu": {
     "dashboard": "Dashboard",
@@ -153,7 +163,7 @@
     "themeDark": "Dark mode",
     "themeAccessibility": "Theme: {{label}}{{selected}}",
     "themeSelectedSuffix": " (selected)",
-    "appUnlockTitle": "{{label}} app unlock",
+    "appUnlockTitle": "App lock with {{label}}",
     "appUnlockSubtitle": "Require biometrics when opening NetQwix",
     "activeSessions": "Active sessions",
     "activeSessionsSubtitle": "Devices and browsers signed in to your account",
@@ -379,7 +389,11 @@
     "verifyWalletPinPrompt": "Verify wallet PIN",
     "enableBiometricPrompt": "Enable {{label}}",
     "biometricsDefault": "Biometrics",
-    "errorTitle": "Error"
+    "errorTitle": "Error",
+    "moneyBlocked": {
+      "title": "Les paiements sont en pause",
+      "body": "Le code PIN du portefeuille, les retraits et les réglages de versement s'ouvrent une fois votre profil d'Expert approuvé. Votre solde reste dans votre portefeuille."
+    }
   },
   "trainerAvailability": {
     "timezoneTitle": "Availability timezone",
@@ -422,7 +436,17 @@
     "revokeAllOthers": "Sign out all other devices",
     "thisDevice": "This device",
     "lastActive": "Last active {{when}}",
-    "unknownTime": "Unknown"
+    "unknownTime": "Unknown",
+    "intro": "Voyez où votre compte est connecté : téléphone, tablette ou web. Supprimez toute session que vous ne reconnaissez pas.",
+    "listHeader": "Sessions actives ({{total}})",
+    "signedIn": "Connecté le {{when}}",
+    "sessionId": "Session {{id}}",
+    "signOutThisDevice": "Se déconnecter de cet appareil",
+    "removeSessionCta": "Supprimer la session",
+    "methodPassword": "E-mail et mot de passe",
+    "methodMagicLink": "Lien par e-mail",
+    "methodOther": "Connexion",
+    "signOutOthersError": "Impossible de déconnecter les autres appareils."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -754,7 +778,11 @@
     "profilePhoto": "Profile photo",
     "viewCoachA11y": "View expert {{name}}",
     "acceptRequestA11y": "Accept friend request from {{name}}",
-    "rejectRequestA11y": "Reject friend request from {{name}}"
+    "rejectRequestA11y": "Reject friend request from {{name}}",
+    "pendingSessionRequestsBanner_one": "{{count}} demande de séance en attente",
+    "pendingSessionRequestsBanner_other": "{{count}} demandes de séance en attente",
+    "pendingRequestA11y_one": "{{count}} demande de séance en attente de confirmation de l'expert",
+    "pendingRequestA11y_other": "{{count}} demandes de séance en attente de confirmation de l'expert"
   },
   "notifications": {
     "justNow": "just now",
@@ -785,7 +813,7 @@
   },
   "support": {
     "tipsTitle": "Before you write",
-    "tipsBody": "• Instant lessons: both sides must tap Join within 2 minutes.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
+    "tipsBody": "• Instant lessons: both sides must tap Join within 30 seconds.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
     "altTitle": "Report a Technical issue / Request a refund",
     "altSub": "Pick a session and tell us what went wrong.",
     "formTitle": "Write us",
@@ -1148,9 +1176,7 @@
     "earningsAvailable": "Available",
     "earningsPending": "Pending",
     "earningsA11y": "Open earnings",
-    "pendingRequests": "{{count}} session requests",
     "pendingRequestsSub": "Tap to review and respond",
-    "pendingA11y": "Review {{count}} pending session requests",
     "todaySchedule": "Today's schedule",
     "seeAllSessions": "See all sessions",
     "nextSlot": "Next open: {{when}}",
@@ -1165,7 +1191,11 @@
     "performanceTips": "Tips for you",
     "tipPendingRequests": "You have {{count}} booking requests waiting — respond soon.",
     "tipAddSlots": "Add more open slots this week to get more bookings.",
-    "tipGoLive": "Turn on Go live when you're ready for instant lessons."
+    "tipGoLive": "Turn on Go live when you're ready for instant lessons.",
+    "pendingRequests_one": "{{count}} demande de séance",
+    "pendingRequests_other": "{{count}} demandes de séance",
+    "pendingA11y_one": "Examiner {{count}} demande de séance en attente",
+    "pendingA11y_other": "Examiner {{count}} demandes de séance en attente"
   },
   "continueBooking": {
     "title": "Finish your booking",
@@ -1201,7 +1231,6 @@
     "alertStarsBody": "Choose stars for session and audio/video.",
     "alertRecommend": "Tell us whether you'd recommend your expert.",
     "alertDetailsTitle": "Add details",
-    "alertDetailsBody": "Please include a title and short remark.",
     "submitFailedTitle": "Could not submit",
     "submitFailedBody": "Please try again."
   },
@@ -1335,7 +1364,17 @@
     "sessionsTitle": "Séances",
     "chatsTitle": "Discussions",
     "captureTitle": "Capture",
-    "subtitle": "Disponible une fois votre profil confirmé."
+    "subtitle": "Disponible une fois votre profil confirmé.",
+    "applicationRejected": "Non approuvée",
+    "applicationRejectedHint": "Votre candidature d'expert n'a pas été approuvée. Consultez le motif ci-dessous ou contactez l'assistance. Les réservations et le passage en ligne restent bloqués.",
+    "lockedAfterRejection": "Les réservations et le passage en ligne restent bloqués tant que votre candidature n'est pas approuvée.",
+    "lockedUntilConfirmed": "Les vidéos, les amis et le passage en ligne se débloquent après la confirmation de votre profil par NetQwix.",
+    "verificationNeeded": "Vérification non terminée",
+    "verificationNeededHint": "Terminez la vérification pour que notre équipe examine votre profil. Les réservations et le passage en ligne restent bloqués jusqu'à l'approbation.",
+    "updatesRequested": "Modifications demandées",
+    "updatesRequestedHint": "Notre équipe a demandé des modifications. Mettez à jour votre profil puis signalez-le ci-dessous. Les réservations restent bloquées jusqu'à la confirmation.",
+    "submitAgain": "Soumettre à nouveau",
+    "rejectedCardHint": "Mettez à jour votre profil, puis soumettez-le à nouveau. Des questions ? Écrivez à support@netqwix.com."
   },
   "reviews": {
     "needsReply": "À répondre",
@@ -1413,7 +1452,8 @@
       "points_expired": "Points expirés",
       "admin_adjustment": "Ajustement du support"
     },
-    "unavailable": "Les points ne sont pas disponibles pour le moment."
+    "unavailable": "Les points ne sont pas disponibles pour le moment.",
+    "title": "Points"
   },
   "plans": {
     "upsell": {
@@ -1822,5 +1862,18 @@
       "percentMax": "Un pourcentage ne peut dépasser 100",
       "dateFormat": "Saisissez une date réelle AAAA-MM-JJ"
     }
+  },
+  "verification": {
+    "gracePeriodBlockedBody": "Les réservations et le passage en ligne restent désactivés jusqu'à votre approbation. Il vous reste {{days}} pour terminer la vérification.",
+    "gracePeriodTitle": "Vérification {{expert}}",
+    "gracePeriodBody": "Il vous reste {{days}} pour terminer la vérification. Vous pouvez continuer à utiliser l'application d'ici là.",
+    "gracePeriodCta": "Commencer la vérification →",
+    "days_one": "{{count}} jour",
+    "days_other": "{{count}} jours",
+    "contactSupport": "Contacter l'assistance"
+  },
+  "pendingReview": {
+    "stepApprovedHint": "Vous pouvez commencer à coacher",
+    "stepApprovedHintLearner": "Vous pouvez réserver des cours"
   }
 }

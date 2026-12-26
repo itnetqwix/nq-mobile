@@ -42,6 +42,9 @@ import { replaceQueuedUploadUri } from "../screenshotUploadQueue";
 type DepartureApi = {
   prompt: unknown;
   responding: boolean;
+  respondError?: string | null;
+  /** Set while the lesson cannot be ended yet: only Stay is offered. */
+  endBlockedHint?: string | null;
   respond: (
     acceptEnd: boolean,
     reason?: { reasonCode?: string; reasonText?: string } | null
@@ -397,6 +400,8 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
         prompt={departure.prompt as any}
         isTrainer={isTrainer}
         responding={departure.responding}
+        endBlockedHint={departure.endBlockedHint}
+        notice={departure.respondError}
         autoStayMs={0}
         onStay={() => {
           reportOpsEvent({
@@ -450,8 +455,9 @@ export function MeetingSessionModals(props: MeetingSessionModalsProps) {
             setPartnerStayedAfterDeparture(false);
             // Keep this modal open until respond settles — closing early re-shows
             // SessionDepartureModal and looks like End is stuck (Android Modal race).
-            void Promise.resolve(departure.respond(true, reason)).then((ok) => {
-              if (ok !== false) setEndPartnerReasonOpen(false);
+            // On failure it closes too: that modal shows the message and offers Stay.
+            void Promise.resolve(departure.respond(true, reason)).then(() => {
+              setEndPartnerReasonOpen(false);
             });
           }}
         />

@@ -1,14 +1,28 @@
-# Reusable trainee login (no appId — invoked from parent flows).
+# Reusable trainee sign-in. Does nothing when already signed in.
+appId: ${APP_ID}
 ---
+- extendedWaitUntil:
+    visible: "Skip|Welcome back|Book Expert"
+    timeout: 60000
 - runFlow:
     when:
-      visible: "Sign in"
+      notVisible: "Book Expert"
     commands:
-      - tapOn: "Email"
+      - runFlow: open-auth.yaml
+      - tapOn:
+          id: "login-email"
       - inputText: ${TRAINEE_EMAIL}
-      - tapOn: "Password"
+      - tapOn:
+          id: "login-password"
       - inputText: ${TRAINEE_PASSWORD}
-      - tapOn: "Sign in"
+      - pressKey: Enter
+# One-time prompts after a sign-in.
+- tapOn:
+    text: "Not now"
+    optional: true
+- tapOn:
+    id: "welcome-skip"
+    optional: true
 - extendedWaitUntil:
     visible: "Book Expert"
     timeout: 60000

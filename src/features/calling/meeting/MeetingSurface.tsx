@@ -179,6 +179,7 @@ export function MeetingSurface({
   onRejoinLesson,
   onPostCallFlowStart,
   onDepartureInitiated,
+  onDepartureRefused,
   peerEndedCall = false,
   myId,
   peerId,
@@ -193,6 +194,8 @@ export function MeetingSurface({
   onPostCallFlowStart: () => void;
   /** Parent sets awaiting-departure ref so engine teardown does not navigate home. */
   onDepartureInitiated?: () => void;
+  /** The API refused the end, so no departure is under way. */
+  onDepartureRefused?: () => void;
   /**
    * Flips to `true` when the remote peer explicitly presses "End call".
    */
@@ -246,6 +249,7 @@ export function MeetingSurface({
     toggleCamera,
     status,
     endCall,
+    leaveCall,
     recoverConnection,
     getNetworkStats,
     lastError,
@@ -483,6 +487,8 @@ export function MeetingSurface({
     setAwaitingPartnerEnd,
     partnerStayedAfterDeparture,
     setPartnerStayedAfterDeparture,
+    rejoinLostConnection,
+    leaveLostConnection,
     rejoinBlockedDismissed,
     setRejoinBlockedDismissed,
     endedNotice,
@@ -508,12 +514,17 @@ export function MeetingSurface({
     peerEndedCall,
     lessonTimerStatus: lessonTimer.status,
     endCall,
+    leaveCall,
     onPostCallFlowStart,
     onDepartureInitiated,
     pushLocalToast,
     refreshSessionsAfterLessonEnd,
     extensionReset: () => extensionResetRef.current?.(),
     onPartnerAcceptedEndExtra: () => setTraineeExtendOpen(false),
+    session,
+    partnerInSession,
+    onExit,
+    onDepartureRefused,
   });
 
   const networkAdaptive = useAdaptiveLessonNetwork({
@@ -1686,14 +1697,12 @@ export function MeetingSurface({
   ]);
 
   const handleReconnectFailedRejoin = useCallback(() => {
-    void endCall();
-    onRejoinLesson();
-  }, [endCall, onRejoinLesson]);
+    rejoinLostConnection(onRejoinLesson);
+  }, [rejoinLostConnection, onRejoinLesson]);
 
   const handleReconnectFailedLeave = useCallback(() => {
-    void endCall();
-    exitMeetingWithRecording();
-  }, [endCall, exitMeetingWithRecording]);
+    leaveLostConnection(exitMeetingWithRecording);
+  }, [leaveLostConnection, exitMeetingWithRecording]);
 
   useEffect(() => {
     setStatusBannerDismissed(false);

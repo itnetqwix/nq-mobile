@@ -94,7 +94,7 @@ describe("auth screen flows (structural)", () => {
     expect(signup).toContain('"password"');
     expect(signup).toContain("SignupInlineOtp");
     expect(signup).toContain("LegalTermsAcceptance");
-    expect(signup).toContain("isSignupPasswordValid");
+    expect(signup).toContain("signupPasswordError");
     expect(signup).toContain("postSignUp");
     expect(signup).toContain("extractLoginTokens");
     expect(signup).toContain("completeSessionFromTokens");

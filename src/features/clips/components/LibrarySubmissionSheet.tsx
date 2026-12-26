@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -25,6 +24,7 @@ import {
   useOverlaySheetStyles,
 } from "../../../lib/ui/useOverlaySheetStyles";
 import { Icon } from "@/components/ui";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 
 type Props = {
   visible: boolean;
@@ -120,9 +120,8 @@ export function LibrarySubmissionSheet({ visible, clip, onClose, onSubmitted }: 
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView
+      <KeyboardLiftView
         style={overlay.root}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={[overlay.header, { paddingTop: pageSheetPaddingTop(insets, space.sm) }]}>
           <View style={styles.headerText}>
@@ -241,7 +240,7 @@ export function LibrarySubmissionSheet({ visible, clip, onClose, onSubmitted }: 
             </Pressable>
           </View>
         ) : null}
-      </KeyboardAvoidingView>
+      </KeyboardLiftView>
     </Modal>
   );
 }

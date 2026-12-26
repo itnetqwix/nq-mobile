@@ -37,12 +37,28 @@ import { PinPad } from "../security/PinPad";
 import { savePinSession, getPinSessionToken } from "../security/pinSessionStore";
 import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
 import { Icon } from "@/components/ui";
+import { MoneyBlockedNotice } from "../../verification/components/MoneyBlockedNotice";
+import { useTrainerSoftGate } from "../../verification/softGate/TrainerSoftGateContext";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 
 export function WalletSecurityScreen() {
+  const { t } = useAppTranslation();
+  const { moneyBlocked } = useTrainerSoftGate();
+  useShellHeaderTitle(t("wallet.security"));
+  if (moneyBlocked) {
+    return (
+      <View style={{ padding: space.lg }}>
+        <MoneyBlockedNotice />
+      </View>
+    );
+  }
+  return <WalletPinSettings />;
+}
+
+function WalletPinSettings() {
   const { t  } = useAppTranslation();
   const c = useThemeColors();
   const reduceMotion = useReduceMotion();
-  useShellHeaderTitle(t("wallet.security"));
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       root: { flex: 1, backgroundColor: palette.surface },
@@ -68,7 +84,10 @@ export function WalletSecurityScreen() {
     useWalletBalance();
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
-  const [mode, setMode] = useState<"set" | "confirm" | "verify" | "otp" | "change_verify">("set");
+  /** The step the person moved to; null until then, so the balance decides the first one. */
+  const [chosenMode, setMode] = useState<"set" | "confirm" | "verify" | "otp" | "change_verify" | null>(
+    null
+  );
   const [changeProof, setChangeProof] = useState<{
     currentPin?: string;
     pinSessionToken?: string;
@@ -93,6 +112,7 @@ export function WalletSecurityScreen() {
 
   const pinSet = balance?.pinSet === true;
   const balanceReady = !balanceLoading && balance != null;
+  const mode = chosenMode ?? (pinSet ? "verify" : "set");
   const inPinCreation =
     !pinSet || mode === "set" || mode === "confirm" || Boolean(changeProof);
   const inOtpStep = mode === "otp";
@@ -108,21 +128,6 @@ export function WalletSecurityScreen() {
       }
     });
   }, [t]);
-
-  useEffect(() => {
-    if (!balanceReady) return;
-    setMode((current) => {
-      if (
-        current === "set" ||
-        current === "confirm" ||
-        current === "change_verify" ||
-        current === "otp"
-      ) {
-        return current;
-      }
-      return pinSet ? "verify" : "set";
-    });
-  }, [pinSet, balanceReady]);
 
   const handleSetFlow = async () => {
     if (mode === "set") {
@@ -305,219 +310,221 @@ export function WalletSecurityScreen() {
   }
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      {deviceWarning ? (
-        <Banner
-          tone="danger"
-          title={t("wallet.deviceSecurity")}
-          description={deviceWarning}
-          onDismiss={() => setDeviceWarning(null)}
-        />
-      ) : null}
-      <StaggerIn index={0} style={styles.hero}>
-        <IconTile name="lock-closed" size="xl" tone="blue" />
-        <Text style={styles.heroTitle}>
-          {pinSet
-            ? t("wallet.pinProtects", { defaultValue: "Your wallet PIN" })
-            : t("wallet.createPin", { defaultValue: "Create your wallet PIN" })}
-        </Text>
-        <Text style={styles.sub}>
-          {inOtpStep
-            ? t("wallet.forgotPinOtpHint", {
-                defaultValue: "Enter the 6-digit code we sent to {{target}}.",
-                target: otpTarget ?? t("wallet.registeredEmail", { defaultValue: "your registered email" }),
-              })
-            : inChangeVerify
-              ? t("wallet.changePinVerifyHint", {
-                  defaultValue: "Enter your current 6-digit PIN to continue.",
+    <KeyboardLiftView style={styles.root}>
+      <ScrollView style={styles.root} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        {deviceWarning ? (
+          <Banner
+            tone="danger"
+            title={t("wallet.deviceSecurity")}
+            description={deviceWarning}
+            onDismiss={() => setDeviceWarning(null)}
+          />
+        ) : null}
+        <StaggerIn index={0} style={styles.hero}>
+          <IconTile name="lock-closed" size="xl" tone="blue" />
+          <Text style={styles.heroTitle}>
+            {pinSet
+              ? t("wallet.pinProtects", { defaultValue: "Your wallet PIN" })
+              : t("wallet.createPin", { defaultValue: "Create your wallet PIN" })}
+          </Text>
+          <Text style={styles.sub}>
+            {inOtpStep
+              ? t("wallet.forgotPinOtpHint", {
+                  defaultValue: "Enter the 6-digit code we sent to {{target}}.",
+                  target: otpTarget ?? t("wallet.registeredEmail", { defaultValue: "your registered email" }),
                 })
-              : inPinCreation && pinSet
-              ? t("wallet.changePinHint", {
-                  defaultValue: resetToken
-                    ? "Forgot PIN: choose a new 6-digit PIN, then confirm it."
-                    : "Choose a new 6-digit PIN, then confirm it.",
-                })
-              : pinSet
-                ? t("wallet.pinProtectsBody", {
-                    defaultValue:
-                      "Use this PIN for larger wallet payments, top-ups, and card checkouts.",
+              : inChangeVerify
+                ? t("wallet.changePinVerifyHint", {
+                    defaultValue: "Enter your current 6-digit PIN to continue.",
                   })
-                : t("wallet.createPinBody", {
-                    defaultValue:
-                      "A 6-digit PIN protects NetQwix Wallet payments. You'll be asked before booking or paying with wallet balance.",
-                  })}
-        </Text>
-      </StaggerIn>
+                : inPinCreation && pinSet
+                ? t("wallet.changePinHint", {
+                    defaultValue: resetToken
+                      ? "Forgot PIN: choose a new 6-digit PIN, then confirm it."
+                      : "Choose a new 6-digit PIN, then confirm it.",
+                  })
+                : pinSet
+                  ? t("wallet.pinProtectsBody", {
+                      defaultValue:
+                        "Use this PIN for larger wallet payments, top-ups, and card checkouts.",
+                    })
+                  : t("wallet.createPinBody", {
+                      defaultValue:
+                        "A 6-digit PIN protects NetQwix Wallet payments. You'll be asked before booking or paying with wallet balance.",
+                    })}
+          </Text>
+        </StaggerIn>
 
-      {inPinCreation ? (
-        <View style={styles.stepWrap}>
-          <View style={styles.stepHead}>
-            <Text style={styles.stepCount}>
-              {mode === "set" ? "Step 1 of 2" : "Step 2 of 2"}
-            </Text>
-            <Text style={styles.stepName}>{mode === "set" ? "Choose PIN" : "Confirm PIN"}</Text>
+        {inPinCreation ? (
+          <View style={styles.stepWrap}>
+            <View style={styles.stepHead}>
+              <Text style={styles.stepCount}>
+                {mode === "set" ? "Step 1 of 2" : "Step 2 of 2"}
+              </Text>
+              <Text style={styles.stepName}>{mode === "set" ? "Choose PIN" : "Confirm PIN"}</Text>
+            </View>
+            <UsageBar pct={mode === "set" ? 50 : 100} color={c.brandAccent} height={6} />
           </View>
-          <UsageBar pct={mode === "set" ? 50 : 100} color={c.brandAccent} height={6} />
-        </View>
-      ) : null}
+        ) : null}
 
-      <Card variant="outlined" padding="md" style={styles.card}>
-      {inOtpStep ? (
-        <>
-          <OtpCodeInput
-            value={otpCode}
-            onChange={(value) => {
-              setPinError(null);
-              setOtpCode(value);
-            }}
-            autoFocus
-            accessibilityLabel={t("wallet.verifyCode", { defaultValue: "Verify code" })}
-          />
-          <Button
-            label={t("wallet.verifyCode", { defaultValue: "Verify code" })}
-            onPress={() => void handleVerifyOtp()}
-            loading={busy}
-            fullWidth
-          />
-          <Button
-            label={t("wallet.resendCode", { defaultValue: "Resend code" })}
-            variant="secondary"
-            onPress={() => void handleForgot()}
-            disabled={busy}
-            fullWidth
-          />
-          <Button
-            label={t("wallet.cancel", { defaultValue: "Cancel" })}
-            variant="secondary"
-            onPress={() => {
-              setMode("verify");
-              setResetToken(null);
-              setOtpCode("");
-              setOtpTarget(null);
-            }}
-            disabled={busy}
-            fullWidth
-          />
-        </>
-      ) : inChangeVerify ? (
-        <>
-          <PinPad value={pin} onChange={typed(setPin)} disabled={busy || balanceFetching} />
-          <Button
-            label={t("wallet.verifyCurrentPin", { defaultValue: "Verify current PIN" })}
-            onPress={() => void handleChangeVerify()}
-            loading={busy}
-            fullWidth
-          />
-          <Button
-            label={t("wallet.cancel", { defaultValue: "Cancel" })}
-            variant="secondary"
-            onPress={() => {
-              setMode("verify");
-              setChangeProof(null);
-              setPin("");
-            }}
-            disabled={busy}
-            fullWidth
-          />
-        </>
-      ) : inPinCreation ? (
-        <>
-          <PinPad value={activePin} onChange={typed(onPinChange)} disabled={busy || balanceFetching} />
-          <Button
-            label={mode === "set" ? t("wallet.continue") : t("wallet.setPin")}
-            onPress={handleSetFlow}
-            loading={busy}
-            fullWidth
-          />
-          {pinSet ? (
+        <Card variant="outlined" padding="md" style={styles.card}>
+        {inOtpStep ? (
+          <>
+            <OtpCodeInput
+              value={otpCode}
+              onChange={(value) => {
+                setPinError(null);
+                setOtpCode(value);
+              }}
+              autoFocus
+              accessibilityLabel={t("wallet.verifyCode", { defaultValue: "Verify code" })}
+            />
+            <Button
+              label={t("wallet.verifyCode", { defaultValue: "Verify code" })}
+              onPress={() => void handleVerifyOtp()}
+              loading={busy}
+              fullWidth
+            />
+            <Button
+              label={t("wallet.resendCode", { defaultValue: "Resend code" })}
+              variant="secondary"
+              onPress={() => void handleForgot()}
+              disabled={busy}
+              fullWidth
+            />
             <Button
               label={t("wallet.cancel", { defaultValue: "Cancel" })}
               variant="secondary"
               onPress={() => {
                 setMode("verify");
                 setResetToken(null);
-                setChangeProof(null);
-                setPin("");
-                setConfirmPin("");
+                setOtpCode("");
+                setOtpTarget(null);
               }}
               disabled={busy}
               fullWidth
             />
-          ) : null}
-        </>
-      ) : (
-        <>
-          <PinPad value={pin} onChange={typed(setPin)} disabled={busy || balanceFetching} />
-          <Button
-            label={t("wallet.verifyPinSession")}
-            onPress={handleVerify}
-            loading={busy}
-            fullWidth
-          />
-        </>
-      )}
-      {pinError ? (
-        <Animated.View
-          entering={reduceMotion ? undefined : FadeInDown.duration(160)}
-          accessibilityLiveRegion="polite"
-        >
-          <Banner tone="danger" title={pinError} />
-        </Animated.View>
-      ) : null}
-      </Card>
-
-      <StaggerIn index={2}>
-        <Card variant="outlined" padding={0} style={styles.optionsCard}>
-          <GroupedRows inset={space.md + 30 + space.sm}>
-            {bioAvailable ? (
-              <SettingsSwitchRow
-                icon="finger-print-outline"
-                title={
-                  biometricOn
-                    ? t("wallet.biometricProtectionOn", { label: bioLabel })
-                    : t("wallet.enableBiometricForWallet", { label: bioLabel })
-                }
-                value={biometricOn}
-                onValueChange={async (next) => {
-                  if (next) {
-                    const ok = await promptDeviceBiometric(
-                      t("wallet.enableBiometricPrompt", { label: bioLabel }),
-                      { failClosed: true }
-                    );
-                    if (!ok) return;
-                  }
-                  await setBiometricWalletEnabled(next);
-                  setBiometricOn(next);
+          </>
+        ) : inChangeVerify ? (
+          <>
+            <PinPad value={pin} onChange={typed(setPin)} disabled={busy || balanceFetching} />
+            <Button
+              label={t("wallet.verifyCurrentPin", { defaultValue: "Verify current PIN" })}
+              onPress={() => void handleChangeVerify()}
+              loading={busy}
+              fullWidth
+            />
+            <Button
+              label={t("wallet.cancel", { defaultValue: "Cancel" })}
+              variant="secondary"
+              onPress={() => {
+                setMode("verify");
+                setChangeProof(null);
+                setPin("");
+              }}
+              disabled={busy}
+              fullWidth
+            />
+          </>
+        ) : inPinCreation ? (
+          <>
+            <PinPad value={activePin} onChange={typed(onPinChange)} disabled={busy || balanceFetching} />
+            <Button
+              label={mode === "set" ? t("wallet.continue") : t("wallet.setPin")}
+              onPress={handleSetFlow}
+              loading={busy}
+              fullWidth
+            />
+            {pinSet ? (
+              <Button
+                label={t("wallet.cancel", { defaultValue: "Cancel" })}
+                variant="secondary"
+                onPress={() => {
+                  setMode("verify");
+                  setResetToken(null);
+                  setChangeProof(null);
+                  setPin("");
+                  setConfirmPin("");
                 }}
-              />
-            ) : (
-              <ListRow
-                density="compact"
-                icon="finger-print-outline"
-                title={t("wallet.biometricsUnavailable", {
-                  defaultValue: "Biometric unlock is not available on this device.",
-                })}
-              />
-            )}
-            {pinSet && !inPinCreation && !inOtpStep && !inChangeVerify ? (
-              <ListRow
-                density="compact"
-                icon="lock-closed-outline"
-                title={t("wallet.changePin")}
-                onPress={() => void startChangePin()}
+                disabled={busy}
+                fullWidth
               />
             ) : null}
-            {pinSet && !inPinCreation && !inOtpStep && !inChangeVerify ? (
-              <ListRow
-                density="compact"
-                icon="help-circle-outline"
-                title={t("wallet.forgotPin", { defaultValue: "Forgot PIN?" })}
-                onPress={() => void handleForgot()}
-              />
-            ) : null}
-          </GroupedRows>
+          </>
+        ) : (
+          <>
+            <PinPad value={pin} onChange={typed(setPin)} disabled={busy || balanceFetching} />
+            <Button
+              label={t("wallet.verifyPinSession")}
+              onPress={handleVerify}
+              loading={busy}
+              fullWidth
+            />
+          </>
+        )}
+        {pinError ? (
+          <Animated.View
+            entering={reduceMotion ? undefined : FadeInDown.duration(160)}
+            accessibilityLiveRegion="polite"
+          >
+            <Banner tone="danger" title={pinError} />
+          </Animated.View>
+        ) : null}
         </Card>
-      </StaggerIn>
-    </ScrollView>
+
+        <StaggerIn index={2}>
+          <Card variant="outlined" padding={0} style={styles.optionsCard}>
+            <GroupedRows inset={space.md + 30 + space.sm}>
+              {bioAvailable ? (
+                <SettingsSwitchRow
+                  icon="finger-print-outline"
+                  title={
+                    biometricOn
+                      ? t("wallet.biometricProtectionOn", { label: bioLabel })
+                      : t("wallet.enableBiometricForWallet", { label: bioLabel })
+                  }
+                  value={biometricOn}
+                  onValueChange={async (next) => {
+                    if (next) {
+                      const ok = await promptDeviceBiometric(
+                        t("wallet.enableBiometricPrompt", { label: bioLabel }),
+                        { failClosed: true }
+                      );
+                      if (!ok) return;
+                    }
+                    await setBiometricWalletEnabled(next);
+                    setBiometricOn(next);
+                  }}
+                />
+              ) : (
+                <ListRow
+                  density="compact"
+                  icon="finger-print-outline"
+                  title={t("wallet.biometricsUnavailable", {
+                    defaultValue: "Biometric unlock is not available on this device.",
+                  })}
+                />
+              )}
+              {pinSet && !inPinCreation && !inOtpStep && !inChangeVerify ? (
+                <ListRow
+                  density="compact"
+                  icon="lock-closed-outline"
+                  title={t("wallet.changePin")}
+                  onPress={() => void startChangePin()}
+                />
+              ) : null}
+              {pinSet && !inPinCreation && !inOtpStep && !inChangeVerify ? (
+                <ListRow
+                  density="compact"
+                  icon="help-circle-outline"
+                  title={t("wallet.forgotPin", { defaultValue: "Forgot PIN?" })}
+                  onPress={() => void handleForgot()}
+                />
+              ) : null}
+            </GroupedRows>
+          </Card>
+        </StaggerIn>
+      </ScrollView>
+    </KeyboardLiftView>
   );
 }

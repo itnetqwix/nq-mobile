@@ -38,7 +38,6 @@ import {
   configureAndroidChannels,
   registerDevicePushToken,
   requestPushPermissionForReason,
-  unregisterDevicePushToken,
 } from "./pushTokens";
 import {
   setActiveNotificationAccountType,
@@ -150,8 +149,6 @@ export function PushNotificationBridge() {
           }
         }
       })();
-    } else if (status === "signedOut") {
-      void unregisterDevicePushToken();
     }
     return () => {
       cancelled = true;

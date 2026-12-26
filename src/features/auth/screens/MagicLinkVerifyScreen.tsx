@@ -20,6 +20,8 @@ import { AuthModalChrome } from "../components/AuthModalChrome";
 import { AuthScreenLayout } from "../components/AuthScreenLayout";
 import { useAuth } from "../context/AuthContext";
 import { setLastAuthMethod } from "../lib/lastAuthMethod";
+import { applyCodeInput } from "../lib/codeInput";
+import { getTwoFactorChallenge } from "../lib/twoFactorChallenge";
 import { promptEnableAppUnlock } from "../security/appUnlock";
 import type { AuthScreenProps } from "../../../navigation/types";
 import { Icon } from "@/components/ui";
@@ -67,6 +69,11 @@ export function MagicLinkVerifyScreen({
       await promptEnableAppUnlock();
     },
     onError: (err) => {
+      const challenge = getTwoFactorChallenge(err);
+      if (challenge) {
+        navigation.replace("TwoFactorChallenge", { ...challenge, signInMethod: "magic-link" });
+        return;
+      }
       Alert.alert(
         t("auth.magicLink.verifyFailedTitle"),
         getApiErrorMessage(err, t("auth.magicLink.verifyFailedBody"))
@@ -91,35 +98,15 @@ export function MagicLinkVerifyScreen({
   });
 
   const submit = (code: string) => {
-    if (code.length !== CODE_LENGTH) return;
+    if (code.length !== CODE_LENGTH || verifyMutation.isPending) return;
     verifyMutation.mutate(code);
   };
 
   const setDigit = (index: number, raw: string) => {
-    /** Paste support — drop a 6-char string into a single cell. */
-    const clean = raw.replace(/\D/g, "");
-    if (clean.length > 1) {
-      const next = clean.slice(0, CODE_LENGTH).split("");
-      const padded = [...next, ...Array.from({ length: CODE_LENGTH - next.length }, () => "")];
-      setDigits(padded);
-      const focusIdx = Math.min(next.length, CODE_LENGTH - 1);
-      inputs.current[focusIdx]?.focus();
-      if (next.length === CODE_LENGTH) {
-        submit(padded.join(""));
-      }
-      return;
-    }
-
-    const updated = [...digits];
-    updated[index] = clean;
-    setDigits(updated);
-    if (clean && index < CODE_LENGTH - 1) {
-      inputs.current[index + 1]?.focus();
-    }
-    const joined = updated.join("");
-    if (joined.length === CODE_LENGTH && !updated.includes("")) {
-      submit(joined);
-    }
+    const next = applyCodeInput(digits, index, raw);
+    setDigits(next.digits);
+    inputs.current[next.focus]?.focus();
+    if (next.digits.every(Boolean)) submit(next.digits.join(""));
   };
 
   const handleKey = (
@@ -148,7 +135,8 @@ export function MagicLinkVerifyScreen({
               onChangeText={(text) => setDigit(i, text)}
               onKeyPress={(e) => handleKey(i, e)}
               keyboardType="number-pad"
-              maxLength={1}
+              // Room for a whole pasted or autofilled code; `applyCodeInput` spreads it.
+              maxLength={CODE_LENGTH}
               textContentType="oneTimeCode"
               autoComplete="one-time-code"
               importantForAutofill="yes"
@@ -167,6 +155,7 @@ export function MagicLinkVerifyScreen({
         </View>
 
         <Button
+          testID="magic-verify"
           label={t("auth.magicLink.verifyCta")}
           leftIcon="checkmark-circle-outline"
           loading={verifyMutation.isPending}
@@ -199,6 +188,7 @@ export function MagicLinkVerifyScreen({
         </Pressable>
 
         <Pressable
+          testID="magic-change-email"
           onPress={() => navigation.replace("MagicLinkRequest")}
           style={styles.changeEmailWrap}
           accessibilityRole="link"

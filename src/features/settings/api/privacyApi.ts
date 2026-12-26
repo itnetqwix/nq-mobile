@@ -152,7 +152,7 @@ export async function fetchDataExportStatus(): Promise<DataExportStatus> {
 
 export type TwoFactorStatus = {
   enabled: boolean;
-  /** Method currently active — initially email/SMS OTP. */
+  /** Only `totp` is asked for at sign-in; `email` / `sms` are older enrolments that are not. */
   method?: "email" | "sms" | "totp";
   /** Number of trusted devices the trainer can sign in from without OTP. */
   trustedDeviceCount?: number;
@@ -166,38 +166,21 @@ export async function fetchTwoFactorStatus(): Promise<TwoFactorStatus> {
   return body ?? { enabled: false };
 }
 
-/** Request a one-time code via email / SMS to confirm enrolment. */
-export async function requestTwoFactorChallenge(method: "email" | "sms"): Promise<{
-  channel: "email" | "sms";
-  target: string;
-  expiresInSeconds: number;
-}> {
-  const res = await apiClient.post(API_ROUTES.user.twoFactorChallenge, { method });
-  return (res.data as { data?: { channel: "email" | "sms"; target: string; expiresInSeconds: number } } | undefined)
-    ?.data ?? {
-    channel: method,
-    target: "",
-    expiresInSeconds: 300,
-  };
+/** Start authenticator-app setup: a secret for the member to add to their app. */
+export async function beginAuthenticatorSetup(): Promise<{ secret: string; otpauthUrl: string }> {
+  const res = await apiClient.post(API_ROUTES.user.twoFactorTotpSetup, {});
+  return (res.data as { data: { secret: string; otpauthUrl: string } }).data;
 }
 
-export async function verifyTwoFactorChallenge(
-  code: string,
-  rememberDevice = true
-): Promise<TwoFactorStatus> {
-  const res = await apiClient.post(API_ROUTES.user.twoFactorVerify, { code, rememberDevice });
-  const body = (res.data as { data?: TwoFactorStatus } | undefined)?.data;
-  return body ?? { enabled: true, method: "email", lastVerifiedAt: new Date().toISOString() };
+/** Finish setup with a first code. The recovery codes are only ever returned here. */
+export async function confirmAuthenticatorSetup(code: string): Promise<{ recoveryCodes: string[] }> {
+  const res = await apiClient.post(API_ROUTES.user.twoFactorTotpConfirm, { code });
+  return (res.data as { data: { recoveryCodes: string[] } }).data;
 }
 
-export async function enableTwoFactor(method: "email" | "sms"): Promise<TwoFactorStatus> {
-  const res = await apiClient.post(API_ROUTES.user.twoFactorEnable, { method });
-  const body = (res.data as { data?: TwoFactorStatus } | undefined)?.data;
-  return body ?? { enabled: true, method };
-}
-
-export async function disableTwoFactor(): Promise<void> {
-  await apiClient.post(API_ROUTES.user.twoFactorDisable, {});
+/** `code` (authenticator or recovery) is required when authenticator-app 2FA is on. */
+export async function disableTwoFactor(code?: string): Promise<void> {
+  await apiClient.post(API_ROUTES.user.twoFactorDisable, code ? { code } : {});
 }
 
 export type TrustedDevice = {

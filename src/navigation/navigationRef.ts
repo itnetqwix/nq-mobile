@@ -1,4 +1,5 @@
-import { CommonActions, createNavigationContainerRef } from "@react-navigation/native";
+import { CommonActions, StackActions, createNavigationContainerRef } from "@react-navigation/native";
+import { GUEST_BROWSE_ENABLED } from "../config/env";
 import type { RootStackParamList, ShellSurfaceRouteId } from "./types";
 import { store } from "../store/store";
 import { clearSessionLocalThunk } from "../store/slices/authSlice";
@@ -11,13 +12,29 @@ import { clearSessionLocalThunk } from "../store/slices/authSlice";
 export const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 /**
- * Ends the local session and opens the Login screen (Auth modal over guest Main).
+ * Shows sign-in or sign-up to a signed-out visitor.
+ *
+ * Without guest browsing the signed-out "Main" already is that flow, so go there. A second copy in
+ * a full-screen modal froze iOS (signing in swaps "Main" and drops the modal in one update) and
+ * took the sign-in web view off screen, so each attempt timed out first.
+ */
+export function openSignedOutAuth(screen: "Login" | "SignUp", params?: object): boolean {
+  if (!navigationRef.isReady()) return false;
+  const target = params ? { screen, params } : { screen };
+  if (GUEST_BROWSE_ENABLED) (navigationRef as any).navigate("Auth", target);
+  else navigationRef.dispatch(StackActions.popTo("Main", target));
+  return true;
+}
+
+/**
+ * Ends the local session and opens the Login screen.
  * Used from session-expired and other system-state flows.
  */
 export async function navigateToAuthLogin(): Promise<void> {
   await store.dispatch(clearSessionLocalThunk());
 
   const openLogin = (): boolean => {
+    if (!GUEST_BROWSE_ENABLED) return openSignedOutAuth("Login");
     if (!navigationRef.isReady()) return false;
     navigationRef.dispatch(
       CommonActions.reset({

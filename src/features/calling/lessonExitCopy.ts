@@ -1,9 +1,11 @@
 /**
  * Departure / leave-lesson copy — keeps hangup, confirm, and partner modal aligned
- * with backend timer policy (trainer leave pauses; trainee leave does not).
+ * with backend timer policy: a deliberate leave pauses the timer for either role, and the
+ * pause holds after "Stay in lesson" until the leaver is back.
  */
 
 import { ROLE_LABEL, yourPartnerRole } from "../../lib/intl/terminology";
+import type { LessonEndBlock } from "../../lib/sessions/sessionUtils";
 
 export type DepartureRole = "trainer" | "trainee";
 
@@ -20,7 +22,7 @@ export function leaveLessonConfirmBody(isTrainer: boolean): string {
   if (isTrainer) {
     return `You'll leave the call. ${capitalize(yourPartnerRole(true))} can keep the booking until the scheduled end (the timer pauses while you're away) or end the lesson for both of you now.`;
   }
-  return `You'll leave the call. ${capitalize(yourPartnerRole(false))} can keep the booking until the scheduled end (booked time keeps counting) or end the lesson for both of you now.`;
+  return `You'll leave the call. ${capitalize(yourPartnerRole(false))} can keep the booking until the scheduled end (the timer pauses while you're away) or end the lesson for both of you now.`;
 }
 
 export function leaveLessonConfirmPrimary(): string {
@@ -95,7 +97,7 @@ export function departureStayHint(departedRole: DepartureRole): string {
   if (departedRole === "trainer") {
     return "Stay in lesson — the timer stays paused until they rejoin or the booked time ends. If they don't return within about 2 minutes, you can report a concern.";
   }
-  return "Stay in lesson — booked time keeps counting until the scheduled end. They can rejoin until the rejoin window closes.";
+  return "Stay in lesson — the timer stays paused until they rejoin. The lesson still closes at the booked end time.";
 }
 
 export function departureStayLabel(): string {
@@ -118,7 +120,25 @@ export function initiatorWaitingBody(isTrainer: boolean): string {
   if (isTrainer) {
     return `${capitalize(yourPartnerRole(true))} can stay until the scheduled end (timer is paused while you're away) or end the lesson for both of you. You'll continue to wrap-up once they choose, or when the booked window ends.`;
   }
-  return `${capitalize(yourPartnerRole(false))} can stay until the scheduled end (booked time keeps counting) or end the lesson for both of you. You'll continue once they choose, or when the booked window ends.`;
+  return `${capitalize(yourPartnerRole(false))} can stay until the scheduled end (timer is paused while you're away) or end the lesson for both of you. You'll continue once they choose, or when the booked window ends.`;
+}
+
+function notStartedReason(): string {
+  return "This lesson has not started yet, so it cannot be ended.";
+}
+
+/** Leave dialog body when there is no lesson to end yet. */
+export function leaveUnendedBody(block: LessonEndBlock, isTrainer: boolean): string {
+  const why =
+    block === "not_started"
+      ? notStartedReason()
+      : `${capitalize(yourPartnerRole(isTrainer))} has not joined, so there is no lesson to end.`;
+  return `${why} You can leave now and rejoin from your sessions while the booked time is open.`;
+}
+
+/** Replaces the End choice when the partner left before the start time. */
+export function departureNotStartedHint(): string {
+  return notStartedReason();
 }
 
 export function partnerStayedTitle(): string {
@@ -130,33 +150,29 @@ export function partnerStayedBody(isTrainer: boolean): string {
   if (isTrainer) {
     return `${capitalize(yourPartnerRole(true))} kept the booking open. The timer is paused until you rejoin or the scheduled end. Leave now, or rejoin later from your schedule.`;
   }
-  return `${capitalize(yourPartnerRole(false))} kept the booking open. Booked time keeps counting until the scheduled end. Leave now, or rejoin later from your schedule.`;
+  return `${capitalize(yourPartnerRole(false))} kept the booking open. The timer is paused until you rejoin or the scheduled end. Leave now, or rejoin later from your schedule.`;
 }
 
 export function partnerStayedLeaveLabel(): string {
   return "Leave lesson";
 }
 
-export function waitingAfterDeclineTitle(isTrainer: boolean): string {
-  return isTrainer
-    ? `${capitalize(ROLE_LABEL.enthusiast)} chose to stay`
-    : `Waiting for ${ROLE_LABEL.expert.toLowerCase()} to rejoin`;
+/** Shown to the side still in the lesson. `name` is the one who left. */
+export function waitingAfterDeclineTitle(name: string): string {
+  return `Waiting for ${name} to rejoin`;
 }
 
 /** Toast for the partner who just chose Stay (still on the call). */
 export function stayedActiveToastBody(isTrainerStaying: boolean): string {
   if (isTrainerStaying) {
-    return "Booked time keeps counting until the scheduled end. They can rejoin from their schedule.";
+    return "The timer stays paused until they rejoin or the scheduled end. They can rejoin from their schedule.";
   }
   return `Timer paused until your ${ROLE_LABEL.expert} rejoins or the booked time ends.`;
 }
 
 /** Toast for the leaver when partner chose Stay. */
 export function partnerChoseStayToastBody(isTrainerLeaver: boolean): string {
-  if (isTrainerLeaver) {
-    return `${capitalize(yourPartnerRole(true))} chose to stay. Timer is paused until you rejoin or the booked end.`;
-  }
-  return `${capitalize(yourPartnerRole(false))} chose to stay. Booked time keeps counting until the scheduled end.`;
+  return `${capitalize(yourPartnerRole(isTrainerLeaver))} chose to stay. Timer is paused until you rejoin or the booked end.`;
 }
 
 function capitalize(s: string): string {

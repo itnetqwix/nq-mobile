@@ -29,9 +29,9 @@ export function AuthSessionSocketBridge() {
       const inLesson = activeCall != null;
 
       Alert.alert(
-        inLesson ? "Lesson ended" : "Signed out",
+        "Signed out",
         inLesson
-          ? "Your account was signed in elsewhere or this session was revoked. The lesson will end and you will be signed out."
+          ? "Your account was signed in elsewhere or this session was revoked. You will leave the lesson and be signed out."
           : "This device was signed out because your account was used on another device or a session was revoked.",
         [
           {

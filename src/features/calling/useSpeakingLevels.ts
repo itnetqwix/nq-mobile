@@ -33,8 +33,9 @@ export function useSpeakingLevels(opts: {
   useEffect(() => {
     if (opts.engineLevels) return;
     return startSpeakingLevelMonitor({
-      getLocalStream: () => localRef.current,
-      getRemoteStream: () => remoteRef.current,
+      // react-native-webrtc's MediaStream stands in for the DOM one the monitor is typed against.
+      getLocalStream: () => localRef.current as unknown as globalThis.MediaStream | null,
+      getRemoteStream: () => remoteRef.current as unknown as globalThis.MediaStream | null,
       isLocalMuted: () => !micRef.current,
       isRemoteMuted: () => remoteMutedRef.current,
       onLevels: setLevels,

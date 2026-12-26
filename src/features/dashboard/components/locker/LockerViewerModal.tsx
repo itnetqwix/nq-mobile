@@ -46,6 +46,7 @@ import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Icon } from "@/components/ui";
+import { viewerTopBarHidden } from "./viewerChrome";
 
 /** Lazy load — avoids startup crash when Android dev client predates expo-screen-orientation. */
 const AUTO_FRAME_KEY = "nq.recordingAutoFrame";
@@ -255,13 +256,6 @@ export function LockerViewerModal({
   // untouched and come back on tap, on pause, and whenever something needs attention.
   const topFade = useRef(new Animated.Value(1)).current;
   const [topHidden, setTopHidden] = useState(false);
-  useEffect(() => {
-    Animated.timing(topFade, {
-      toValue: topHidden ? 0 : 1,
-      duration: topHidden ? 260 : 160,
-      useNativeDriver: true,
-    }).start();
-  }, [topHidden, topFade]);
   const [mediaHeight, setMediaHeight] = useState(0);
   const autoFrameFlag = useFeatureFlag(FLAGS.recordingAutoFrame);
   const framing = autoFrameFlag ? recordingFraming : null;
@@ -307,6 +301,14 @@ export function LockerViewerModal({
   }, [wantsZoomHint]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const topBarHidden = viewerTopBarHidden({ controlsHidden: topHidden, loading, error });
+  useEffect(() => {
+    Animated.timing(topFade, {
+      toValue: topBarHidden ? 0 : 1,
+      duration: topBarHidden ? 260 : 160,
+      useNativeDriver: true,
+    }).start();
+  }, [topBarHidden, topFade]);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   /** null = not a session recording (clips stay downloadable). */
@@ -727,7 +729,7 @@ export function LockerViewerModal({
       >
         <Animated.View
           style={{ opacity: topFade }}
-          pointerEvents={topHidden && !error ? "none" : "auto"}
+          pointerEvents={topBarHidden ? "none" : "auto"}
         >
         <MediaViewerChrome
           titleBelow

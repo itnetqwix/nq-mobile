@@ -115,7 +115,8 @@ export function AppBootstrapGate({ children, appInitReady = true }: Props) {
 
     let cancelled = false;
     void (async () => {
-      const ok = await requireAppUnlock();
+      // A rejected prompt must not leave the splash up for good.
+      const ok = await requireAppUnlock().catch(() => false);
       if (!cancelled) {
         markColdStartUnlockResult(ok);
         setUnlockHandled(true);

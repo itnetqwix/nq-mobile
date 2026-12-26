@@ -18,26 +18,11 @@ import { acceptLegalDocuments, pendingLegalSlugsFromManifest } from "./api/userL
 import { fetchCmsManifest, LEGAL_RECONSENT_SLUGS, type CmsLegalSlug } from "./api/cmsApi";
 import { onLegalRecheck } from "../../lib/legal/legalRecheckEvents";
 import { queryKeys } from "../../lib/queryKeys";
-import { navigationRef } from "../../navigation/navigationRef";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { radii, space, useThemeColors, useThemedStyles } from "../../theme";
-
-function openLegal(slug: CmsLegalSlug) {
-  if (!navigationRef.isReady()) return;
-  (navigationRef as any).navigate(
-    "Main",
-    {
-      screen: "Tabs",
-      params: {
-        screen: "Home",
-        params: {
-          screen: "LegalDocument",
-          params: { slug },
-        },
-      },
-    }
-  );
-}
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CloseButton } from "../../components/ui";
+import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
+import { LegalDocumentBody } from "./screens/LegalDocumentScreen";
 
 function reconsentTitle(
   pending: CmsLegalSlug[],
@@ -85,6 +70,9 @@ export function LegalReconsentGate() {
   const { status, user, refreshUser } = useAuth();
   const [accepted, setAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  /** Policy open for reading. Shown in this Modal: a navigated screen would sit underneath it. */
+  const [reading, setReading] = useState<CmsLegalSlug | null>(null);
+  const insets = useSafeAreaInsets();
   /** Slugs the backend reported on a 409 — shown even if the manifest cache is stale. */
   const [forcedSlugs, setForcedSlugs] = useState<CmsLegalSlug[]>([]);
   const queryClient = useQueryClient();
@@ -150,6 +138,22 @@ export function LegalReconsentGate() {
 
   const title = reconsentTitle(pendingSlugs, t);
 
+  if (reading) {
+    return (
+      <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setReading(null)}>
+        <View style={[styles.root, { paddingTop: insets.top }]}>
+          <View style={styles.docHeader}>
+            <CloseButton onPress={() => setReading(null)} />
+            <Text style={styles.docTitle} numberOfLines={1}>
+              {slugLabel(reading, t)}
+            </Text>
+          </View>
+          <LegalDocumentBody slug={reading} />
+        </View>
+      </Modal>
+    );
+  }
+
   return (
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={() => {}}>
       <View style={styles.root}>
@@ -160,7 +164,7 @@ export function LegalReconsentGate() {
 
           <View style={styles.links}>
             {pendingSlugs.map((slug) => (
-              <Pressable key={slug} onPress={() => openLegal(slug)} style={styles.linkRow}>
+              <Pressable key={slug} onPress={() => setReading(slug)} style={styles.linkRow} accessibilityRole="link">
                 <Text style={styles.link}>{slugLabel(slug, t)} →</Text>
               </Pressable>
             ))}
@@ -261,6 +265,14 @@ function useStyles() {
         color: c.danger,
         fontWeight: "700",
       },
+      docHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.sm,
+        paddingHorizontal: space.md,
+        paddingBottom: space.sm,
+      },
+      docTitle: { ...typography.titleSm, flex: 1, color: c.text },
       footer: {
         padding: space.lg,
         borderTopWidth: StyleSheet.hairlineWidth,

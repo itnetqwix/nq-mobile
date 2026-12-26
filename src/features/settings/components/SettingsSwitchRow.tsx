@@ -43,6 +43,8 @@ export function SettingsSwitchRow({
       icon={icon}
       title={title}
       subtitle={subtitle}
+      // The description is what the person is agreeing to, so never cut it.
+      subtitleLines={0}
       haptic="none"
       rightAdornment={
         busy ? (

@@ -1,4 +1,4 @@
-# Auth: navigate Login ↔ Sign up ↔ Forgot password without credentials
+# Auth: navigate Login ↔ Sign up ↔ Forgot password ↔ Magic link without credentials
 appId: ${APP_ID}
 env:
   TRAINEE_EMAIL: ${TRAINEE_EMAIL}
@@ -6,70 +6,35 @@ env:
 ---
 - launchApp:
     clearState: true
-- extendedWaitUntil:
-    visible:
-      - "Sign in"
-      - "Welcome back"
-      - "Book Expert"
-    timeout: 60000
-- runFlow:
-    when:
-      notVisible: "Welcome back"
-    commands:
-      - tapOn:
-          text: "Sign in"
-          optional: true
-      - tapOn:
-          text: "Profile"
-          optional: true
-      - tapOn:
-          text: "Sign in"
-          optional: true
-- extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 30000
-# → Sign up
+    # iOS keeps the session in the keychain across clearState.
+    clearKeychain: true
+- runFlow: flows/open-auth.yaml
+# → Sign up → back
 - tapOn:
-    text: "Create account"
-    optional: true
-- tapOn:
-    text: "Create an account"
-    optional: true
+    id: "login-create-account"
 - extendedWaitUntil:
     visible: "Account type"
     timeout: 20000
 - assertVisible: "Enthusiast"
-# ← back to sign in
-- tapOn:
-    text: "Already have an account? Sign in"
-    optional: true
-- tapOn:
-    text: "Back to sign in"
-    optional: true
-- tapOn:
-    text: "Sign in"
-    optional: true
-- extendedWaitUntil:
-    visible:
-      - "Welcome back"
-      - "Sign in"
-    timeout: 20000
+- scrollUntilVisible:
+    element: "Already have an account.*"
+    direction: DOWN
+- tapOn: "Already have an account.*"
+- assertVisible:
+    id: "login-email"
 # → Forgot password → back
-- tapOn: "Forgot password?"
-- assertVisible: "Reset password"
 - tapOn:
-    text: "Back"
-    optional: true
-- pressKey:
-    key: back
-    optional: true
-- extendedWaitUntil:
-    visible:
-      - "Sign in"
-      - "Welcome back"
-    timeout: 15000
+    id: "login-forgot"
+- assertVisible:
+    id: "forgot-email"
+- tapOn:
+    id: "forgot-back"
 # → Magic link → back
-- tapOn: "Email me a sign-in link"
-- assertVisible: "Sign in with email"
-- tapOn: "Back to other sign-in options"
-- assertVisible: "Sign in"
+- tapOn:
+    id: "login-magic-link"
+- assertVisible:
+    id: "magic-email"
+- tapOn:
+    id: "magic-back"
+- assertVisible:
+    id: "login-email"

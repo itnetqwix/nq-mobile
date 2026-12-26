@@ -1,11 +1,6 @@
 import { Platform } from "react-native";
 import { space } from "../../theme";
 
-/** iOS needs KAV; Android uses `softwareKeyboardLayoutMode: resize` in app.json. */
-export function keyboardAvoidingBehavior(): "padding" | undefined {
-  return Platform.OS === "ios" ? "padding" : undefined;
-}
-
 export type ScrollKeyboardPaddingOptions = {
   keyboardOpen: boolean;
   keyboardHeight: number;

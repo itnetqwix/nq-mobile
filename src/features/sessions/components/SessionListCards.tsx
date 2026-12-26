@@ -5,7 +5,7 @@
 
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { AppText, Avatar, Button, Icon, ListRow, Pill, Sheet } from "../../../components/ui";
@@ -211,6 +211,13 @@ export function SessionCard({
       : null;
 
   const [moreOpen, setMoreOpen] = useState(false);
+  /** Menu choice waiting for the sheet to leave the screen (it may open another modal). */
+  const chosen = useRef<(() => void) | null>(null);
+  const runChosen = () => {
+    const run = chosen.current;
+    chosen.current = null;
+    run?.();
+  };
 
   const secondary: SecondaryAction[] = [];
   if (!terminal && !pending && !joinEnabled && !instant && session.start_time) {
@@ -390,7 +397,7 @@ export function SessionCard({
           {action}
         </View>
 
-        <Sheet visible={moreOpen} onClose={() => setMoreOpen(false)} title={name}>
+        <Sheet visible={moreOpen} onClose={() => setMoreOpen(false)} onClosed={runChosen} title={name}>
           {secondary.map((item) => (
             <ListRow
               key={item.key}
@@ -399,8 +406,8 @@ export function SessionCard({
               destructive={item.destructive}
               hideChevron
               onPress={() => {
+                chosen.current = item.onPress;
                 setMoreOpen(false);
-                item.onPress();
               }}
             />
           ))}

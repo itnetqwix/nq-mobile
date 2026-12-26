@@ -1,8 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
-import { AppState, type AppStateStatus } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, StyleSheet, Text, View, type AppStateStatus } from "react-native";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { NetQwixLoader } from "../../../components/brand/NetQwixLoader";
 import { getColdStartUnlockSnapshot } from "../security/coldStartUnlock";
 import { requireAppUnlock } from "../security/appUnlock";
+import { Button } from "../../../components/ui";
+import { space, typography, useThemeColors } from "../../../theme";
+import { useAuth } from "../context/AuthContext";
 
 type Props = {
   children: React.ReactNode;
@@ -21,24 +25,21 @@ export function AppUnlockGate({ children }: Props) {
   );
   const coldStartConsumed = useRef(coldStart.attempted);
   const backgroundedAt = useRef<number | null>(null);
+  const { signOut } = useAuth();
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+
+  const unlock = useCallback(async () => {
+    setReady(false);
+    setFailed(false);
+    const ok = await requireAppUnlock().catch(() => false);
+    if (ok) setReady(true);
+    else setFailed(true);
+  }, []);
 
   useEffect(() => {
-    if (coldStartConsumed.current) return;
-
-    let cancelled = false;
-    void (async () => {
-      const ok = await requireAppUnlock();
-      if (cancelled) return;
-      if (!ok) {
-        setFailed(true);
-        return;
-      }
-      setReady(true);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (!coldStartConsumed.current) void unlock();
+  }, [unlock]);
 
   /**
    * Foreground re-lock — keeps the app unlocked while the user is actively
@@ -58,30 +59,21 @@ export function AppUnlockGate({ children }: Props) {
         if (since === null) return;
         if (Date.now() - since < RELOCK_THRESHOLD_MS) return;
 
-        setReady(false);
-        setFailed(false);
-        void (async () => {
-          const ok = await requireAppUnlock();
-          if (!ok) {
-            setFailed(true);
-            return;
-          }
-          setReady(true);
-        })();
+        void unlock();
       }
     });
     return () => sub.remove();
-  }, [ready]);
+  }, [ready, unlock]);
 
   if (failed) {
     return (
-      <NetQwixLoader
-        message="Unlock to continue"
-        variant="fullscreen"
-        motion="quick"
-        backdrop="solid"
-        showTips
-      />
+      <View style={[styles.locked, { backgroundColor: c.surface }]}>
+        <Text style={[typography.titleLg, styles.title, { color: c.text }]}>
+          {t("auth.unlockToContinue")}
+        </Text>
+        <Button label={t("common.tryAgain")} size="lg" onPress={() => void unlock()} />
+        <Button label={t("auth.signOut")} variant="ghost" onPress={() => void signOut()} />
+      </View>
     );
   }
 
@@ -99,3 +91,8 @@ export function AppUnlockGate({ children }: Props) {
 
   return <>{children}</>;
 }
+
+const styles = StyleSheet.create({
+  locked: { flex: 1, justifyContent: "center", gap: space.md, padding: space.lg },
+  title: { textAlign: "center", marginBottom: space.md },
+});

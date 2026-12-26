@@ -250,6 +250,7 @@ export function ClipUploadModal({
   const { overlap, onLayout } = useAndroidKeyboardOverlap(rootRef);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [emailPanelY, setEmailPanelY] = useState(0);
+  const [formCardY, setFormCardY] = useState(0);
 
   /** Editable session list so multi-select clips can be removed one-by-one. */
   const [workingVideos, setWorkingVideos] = useState<ClipUploadInitialVideo[]>([]);
@@ -566,7 +567,7 @@ export function ClipUploadModal({
         if (emailPanelY > 0) {
           // Pull the email field well above the keyboard + footer.
           scrollRef.current?.scrollTo({
-            y: Math.max(0, emailPanelY - 24),
+            y: Math.max(0, formCardY + emailPanelY - 24),
             animated: true,
           });
         } else {
@@ -574,7 +575,7 @@ export function ClipUploadModal({
         }
       }, Platform.OS === "ios" ? 80 : 120);
     });
-  }, [emailPanelY]);
+  }, [emailPanelY, formCardY]);
 
   useEffect(() => {
     if (!keyboardOpen || shareTarget !== SHARE_EMAIL) return;
@@ -1621,7 +1622,7 @@ export function ClipUploadModal({
             </View>
           ) : null}
 
-          <View style={styles.formCard}>
+          <View style={styles.formCard} onLayout={(e) => setFormCardY(e.nativeEvent.layout.y)}>
           {!isBatch ? (
             <>
           <Text style={styles.label}>{t("locker.titleLabel")}</Text>
@@ -1831,7 +1832,7 @@ export function ClipUploadModal({
             >
               <Text style={styles.label}>{t("locker.shareEmailLabel")}</Text>
               <TextInput
-                style={[styles.input, styles.emailInput]}
+                style={styles.input}
                 value={shareEmail}
                 onChangeText={setShareEmail}
                 placeholder=""
@@ -1841,8 +1842,6 @@ export function ClipUploadModal({
                 autoComplete="email"
                 autoCapitalize="none"
                 autoCorrect={false}
-                multiline
-                textAlignVertical="top"
                 onFocus={scrollEmailIntoView}
                 editable={!uploadBusy}
               />

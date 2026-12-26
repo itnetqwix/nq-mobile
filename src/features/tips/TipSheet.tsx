@@ -28,6 +28,7 @@ import {
   type TipFundingSource,
   type TipQuote,
 } from "./tipsApi";
+import { KeyboardLiftView } from "../../components/ui/KeyboardLiftView";
 
 type Props = {
   visible: boolean;
@@ -154,121 +155,123 @@ export function TipSheet({ visible, sessionId, trainerName, onClose, onTipped }:
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={overlay.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-          <View style={styles.header}>
-            <Text style={styles.title}>Send a tip</Text>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close">
-              <Icon name="close" size={24} color={c.textMuted} />
-            </Pressable>
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.md }}>
-            {quoteError ? (
-              <Text style={styles.muted}>{quoteError}</Text>
-            ) : !quote ? (
-              <ActivityIndicator color={c.brandNavy} />
-            ) : tooLow ? (
-              <Text style={styles.muted}>
-                You have reached the {quote.maxPercentOfSession}% tip limit for this session.
-              </Text>
-            ) : (
-              <>
+      <KeyboardLiftView style={{ flex: 1 }}>
+        <Pressable style={overlay.backdrop} onPress={onClose}>
+          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+            <View style={styles.header}>
+              <Text style={styles.title}>Send a tip</Text>
+              <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close">
+                <Icon name="close" size={24} color={c.textMuted} />
+              </Pressable>
+            </View>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.md }}>
+              {quoteError ? (
+                <Text style={styles.muted}>{quoteError}</Text>
+              ) : !quote ? (
+                <ActivityIndicator color={c.brandNavy} />
+              ) : tooLow ? (
                 <Text style={styles.muted}>
-                  Say thanks to {trainerName || "your Expert"}. You can add up to{" "}
-                  {formatMinor(quote.remainingMinor, currency)} ({quote.maxPercentOfSession}% of
-                  the session fee).
+                  You have reached the {quote.maxPercentOfSession}% tip limit for this session.
                 </Text>
-                <View style={styles.presets}>
-                  {quote.presets.map((p) => {
-                    const on = amountMinor === p.amountMinor && !custom;
-                    return (
-                      <Pressable
-                        key={p.percent}
-                        onPress={() => {
-                          setCustom("");
-                          setAmountMinor(p.amountMinor);
-                        }}
-                        style={[styles.chip, on && styles.chipOn]}
-                      >
-                        <Text style={[styles.chipText, on && styles.chipTextOn]}>
-                          {formatMinor(p.amountMinor, currency)} · {p.percent}%
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <TextInput
-                  value={custom}
-                  onChangeText={pickCustom}
-                  placeholder="Custom amount"
-                  placeholderTextColor={c.textMuted}
-                  keyboardType="decimal-pad"
-                  style={styles.input}
-                />
-                {amountError ? <Text style={styles.error}>{amountError}</Text> : null}
-
-                <View style={styles.presets}>
-                  <Pressable
-                    onPress={() => setMethod("card")}
-                    style={[styles.chip, method === "card" && styles.chipOn]}
-                  >
-                    <Text style={[styles.chipText, method === "card" && styles.chipTextOn]}>
-                      Card · Apple Pay · Google Pay
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    disabled={!walletOk}
-                    onPress={() => setMethod("wallet")}
-                    style={[styles.chip, method === "wallet" && styles.chipOn, !walletOk && { opacity: 0.4 }]}
-                  >
-                    <Text style={[styles.chipText, method === "wallet" && styles.chipTextOn]}>
-                      Wallet ({formatMinor(walletMinor, currency)})
-                    </Text>
-                  </Pressable>
-                </View>
-                {method === "wallet" ? (
+              ) : (
+                <>
+                  <Text style={styles.muted}>
+                    Say thanks to {trainerName || "your Expert"}. You can add up to{" "}
+                    {formatMinor(quote.remainingMinor, currency)} ({quote.maxPercentOfSession}% of
+                    the session fee).
+                  </Text>
+                  <View style={styles.presets}>
+                    {quote.presets.map((p) => {
+                      const on = amountMinor === p.amountMinor && !custom;
+                      return (
+                        <Pressable
+                          key={p.percent}
+                          onPress={() => {
+                            setCustom("");
+                            setAmountMinor(p.amountMinor);
+                          }}
+                          style={[styles.chip, on && styles.chipOn]}
+                        >
+                          <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                            {formatMinor(p.amountMinor, currency)} · {p.percent}%
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                   <TextInput
-                    value={pin}
-                    onChangeText={(v) => setPin(v.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="Wallet PIN"
+                    value={custom}
+                    onChangeText={pickCustom}
+                    placeholder="Custom amount"
                     placeholderTextColor={c.textMuted}
-                    keyboardType="number-pad"
-                    secureTextEntry
-                    maxLength={6}
+                    keyboardType="decimal-pad"
                     style={styles.input}
                   />
-                ) : null}
+                  {amountError ? <Text style={styles.error}>{amountError}</Text> : null}
 
-                {amountMinor > 0 && breakdown ? (
-                  <View style={styles.breakdown}>
-                    <Line label="Tip" value={formatMinor(breakdown.tipMinor, currency)} styles={styles} />
-                    {breakdown.processingFeeMinor > 0 ? (
-                      <Line
-                        label="Payment processing fee"
-                        value={formatMinor(breakdown.processingFeeMinor, currency)}
-                        styles={styles}
-                      />
-                    ) : null}
-                    <Line
-                      label="Total"
-                      value={formatMinor(breakdown.chargeTotalMinor, currency)}
-                      styles={styles}
-                      strong
-                    />
+                  <View style={styles.presets}>
+                    <Pressable
+                      onPress={() => setMethod("card")}
+                      style={[styles.chip, method === "card" && styles.chipOn]}
+                    >
+                      <Text style={[styles.chipText, method === "card" && styles.chipTextOn]}>
+                        Card · Apple Pay · Google Pay
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      disabled={!walletOk}
+                      onPress={() => setMethod("wallet")}
+                      style={[styles.chip, method === "wallet" && styles.chipOn, !walletOk && { opacity: 0.4 }]}
+                    >
+                      <Text style={[styles.chipText, method === "wallet" && styles.chipTextOn]}>
+                        Wallet ({formatMinor(walletMinor, currency)})
+                      </Text>
+                    </Pressable>
                   </View>
-                ) : null}
+                  {method === "wallet" ? (
+                    <TextInput
+                      value={pin}
+                      onChangeText={(v) => setPin(v.replace(/\D/g, "").slice(0, 6))}
+                      placeholder="Wallet PIN"
+                      placeholderTextColor={c.textMuted}
+                      keyboardType="number-pad"
+                      secureTextEntry
+                      maxLength={6}
+                      style={styles.input}
+                    />
+                  ) : null}
 
-                <Button
-                  label={method === "card" ? "Continue to payment" : "Send tip"}
-                  onPress={submit}
-                  disabled={!canSubmit || busy}
-                  loading={busy}
-                />
-              </>
-            )}
-          </ScrollView>
+                  {amountMinor > 0 && breakdown ? (
+                    <View style={styles.breakdown}>
+                      <Line label="Tip" value={formatMinor(breakdown.tipMinor, currency)} styles={styles} />
+                      {breakdown.processingFeeMinor > 0 ? (
+                        <Line
+                          label="Payment processing fee"
+                          value={formatMinor(breakdown.processingFeeMinor, currency)}
+                          styles={styles}
+                        />
+                      ) : null}
+                      <Line
+                        label="Total"
+                        value={formatMinor(breakdown.chargeTotalMinor, currency)}
+                        styles={styles}
+                        strong
+                      />
+                    </View>
+                  ) : null}
+
+                  <Button
+                    label={method === "card" ? "Continue to payment" : "Send tip"}
+                    onPress={submit}
+                    disabled={!canSubmit || busy}
+                    loading={busy}
+                  />
+                </>
+              )}
+            </ScrollView>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardLiftView>
     </Modal>
   );
 }

@@ -42,6 +42,7 @@ import {
 import {
   fetchFriends,
   fetchFriendRequests,
+  fetchSentFriendRequests,
   postAcceptFriendRequest,
   postSendFriendRequest,
   postCancelFriendRequest,
@@ -358,6 +359,12 @@ export function CommunityScreen() {
     staleTime: 60_000,
   });
 
+  const { data: sentRequests = [] } = useQuery({
+    queryKey: queryKeys.friends.sentRequests,
+    queryFn: fetchSentFriendRequests,
+    staleTime: 60_000,
+  });
+
   const friendIds = useMemo(() => {
     const ids = new Set<string>();
     for (const f of friends) {
@@ -370,17 +377,10 @@ export function CommunityScreen() {
     return ids;
   }, [friends, currentUserId]);
 
-  const sentRequestIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const r of incomingRequests) {
-      const sid = r?.senderId?._id ?? r?.senderId;
-      if (sid && String(sid) === currentUserId) {
-        const rid = r?.receiverId?._id ?? r?.receiverId;
-        if (rid) ids.add(String(rid));
-      }
-    }
-    return ids;
-  }, [incomingRequests, currentUserId]);
+  const sentRequestIds = useMemo(
+    () => new Set(sentRequests.map((r) => String(r?.receiverId?._id ?? r?.receiverId))),
+    [sentRequests]
+  );
 
   const receivedRequestByUserId = useMemo(() => {
     const map = new Map<string, string>();
@@ -469,6 +469,7 @@ export function CommunityScreen() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.friends.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.friends.requests }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.friends.sentRequests }),
       queryClient.invalidateQueries({ queryKey: queryKeys.presence.communityAll }),
     ]);
 

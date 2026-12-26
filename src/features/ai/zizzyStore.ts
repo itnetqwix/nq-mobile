@@ -11,6 +11,9 @@ type ZizzyState = {
   threadOpen: boolean;
   meetingHosts: number;
   avoid: Record<string, number>;
+  /** Screens whose own button sits where the floating one would be. */
+  covered: Record<string, boolean>;
+  setCovered: (key: string, on: boolean) => void;
   setOpen: (open: boolean) => void;
   setStackOpen: (stackOpen: boolean) => void;
   setHidden: (hidden: boolean) => void;
@@ -30,6 +33,8 @@ export const useZizzyStore = create<ZizzyState>((set) => ({
   threadOpen: false,
   meetingHosts: 0,
   avoid: {},
+  covered: {},
+  setCovered: (key, on) => set((s) => ({ covered: { ...s.covered, [key]: on } })),
   setOpen: (open) => set({ open }),
   setStackOpen: (stackOpen) => set({ stackOpen }),
   setHidden: (hidden) => set({ hidden }),

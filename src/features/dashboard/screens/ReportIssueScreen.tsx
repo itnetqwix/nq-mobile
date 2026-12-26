@@ -40,6 +40,7 @@ import {
   type RaiseConcernReason,
 } from "../../home/api/homeApi";
 import { SessionTimelineCard } from "../../support/SessionTimelineCard";
+import { formatSessionLabel, sessionPeer } from "../../../lib/sessions/sessionUtils";
 import { Icon } from "@/components/ui";
 import { queryKeys } from "../../../lib/queryKeys";
 
@@ -368,6 +369,7 @@ export function ReportIssueScreen() {
           </View>
         ) : (
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.list}
             refreshControl={
               <RefreshControl
@@ -399,8 +401,8 @@ export function ReportIssueScreen() {
   // Form screen
   if (mode === "form" && selected) {
     const sessionLabel = formatSessionLabel(selected);
-    const peer = accountType === AccountType.TRAINER ? selected.trainee_id : selected.trainer_id;
-    const peerName = peer?.fullname ?? peer?.email ?? "Other party";
+    const peer = sessionPeer(selected, accountType === AccountType.TRAINER);
+    const peerName = peer?.fullname ?? peer?.fullName ?? peer?.email ?? "Other party";
 
     return (
       <KeyboardAwareScrollScreen
@@ -533,6 +535,7 @@ export function ReportIssueScreen() {
         >
           {({ refreshControl, onScroll, scrollEventThrottle }) => (
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.list}
           refreshControl={refreshControl}
           onScroll={onScroll}
@@ -678,9 +681,7 @@ function SessionCard({
 }) {
   const c = useThemeColors();
   const styles = useReportIssueStyles();
-  const peer = isTrainer
-    ? session.trainee_info ?? session.trainee_id
-    : session.trainer_info ?? session.trainer_id;
+  const peer = sessionPeer(session, isTrainer);
   const peerName = peer?.fullname ?? peer?.fullName ?? peer?.email ?? "—";
   const avatar = getS3ImageUrl(peer?.profile_picture);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -738,20 +739,6 @@ function SessionCard({
       </View>
     </Pressable>
   );
-}
-
-function formatSessionLabel(session: any): string {
-  if (!session) return "Session";
-  const d = session?.booked_date ? new Date(session.booked_date) : null;
-  const datePart = d
-    ? d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
-    : "—";
-  const time =
-    session?.start_time && session?.end_time
-      ? ` · ${session.start_time}–${session.end_time}`
-      : "";
-  const instant = session?.is_instant ? " · Instant lesson" : "";
-  return `${datePart}${time}${instant}`;
 }
 
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Socket } from "socket.io-client";
 
@@ -15,13 +16,22 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { reportLiveLessonJourneyEvent, reportOpsEvent } from "../../ops/opsEventsApi";
 import {
   GAME_PLAN_SOCKET_EVENTS,
+  LESSON_SOCKET_EVENTS,
   SESSION_DEPARTURE_SOCKET_EVENTS,
 } from "../../../lib/sessions/sessionContract";
 import { patchSessionInQueryCaches } from "../../../lib/queryInvalidation";
+import { lessonEndBlock } from "../../../lib/sessions/sessionUtils";
+import { CALL_EVENTS } from "../callEvents";
 import {
+  departureNotStartedHint,
+  departureStayLabel,
+  leaveLessonConfirmTitle,
+  leaveUnendedBody,
   partnerChoseStayToastBody,
+  partnerStayedLeaveLabel,
   stayedActiveToastBody,
 } from "../lessonExitCopy";
+import { lessonEndRefusalMessage } from "../lessonEndRefusal";
 import {
   canInitiatorSkipWaiting,
   INITIATOR_SKIP_WAIT_MS,
@@ -48,12 +58,17 @@ export function useMeetingPostCallFlow({
   peerEndedCall,
   lessonTimerStatus,
   endCall,
+  leaveCall,
   onPostCallFlowStart,
   onDepartureInitiated,
   pushLocalToast,
   refreshSessionsAfterLessonEnd,
   extensionReset,
   onPartnerAcceptedEndExtra,
+  session,
+  partnerInSession,
+  onExit,
+  onDepartureRefused,
 }: {
   socket: Socket | null;
   lessonId: string;
@@ -62,12 +77,20 @@ export function useMeetingPostCallFlow({
   peerEndedCall: boolean;
   lessonTimerStatus: string;
   endCall: () => void;
+  /** Drop local media without the hang-up signal. */
+  leaveCall: () => void;
   onPostCallFlowStart: () => void;
   onDepartureInitiated?: () => void;
   pushLocalToast: (toast: any) => void;
   refreshSessionsAfterLessonEnd: () => void;
   extensionReset: () => void;
   onPartnerAcceptedEndExtra?: () => void;
+  session: Record<string, unknown> | null;
+  partnerInSession: boolean;
+  /** Leave the meeting screen. */
+  onExit: () => void;
+  /** The API refused the end: the lesson carries on. */
+  onDepartureRefused?: () => void;
 }) {
   const queryClient = useQueryClient();
   const { clearTraineeBooking, clearTrainerIncoming } = useInstantLesson();
@@ -252,8 +275,10 @@ export function useMeetingPostCallFlow({
 
   useEffect(() => {
     if (!socket || !lessonId) return;
-    const onStayed = (payload: { sessionId?: string }) => {
+    const onStayed = (payload: { sessionId?: string; respondedByUserId?: string }) => {
       if (payload?.sessionId && String(payload.sessionId) !== String(lessonId)) return;
+      // This banner and toast are for the one who left, not the one who chose to stay.
+      if (String(payload?.respondedByUserId) === String(myId)) return;
       setAwaitingPartnerEnd(false);
       setPartnerStayedAfterDeparture(true);
       void departure.refreshStatus();
@@ -281,6 +306,7 @@ export function useMeetingPostCallFlow({
   }, [
     socket,
     lessonId,
+    myId,
     isTrainer,
     departure.refreshStatus,
     openPostCallFlow,
@@ -291,6 +317,11 @@ export function useMeetingPostCallFlow({
     if (!peerEndedCall) return;
     void departure.recoverPendingPrompt();
   }, [peerEndedCall, departure.recoverPendingPrompt]);
+
+  // The reason form belongs to the prompt: it closes with it.
+  useEffect(() => {
+    if (!departure.prompt) setEndPartnerReasonOpen(false);
+  }, [departure.prompt]);
 
   useEffect(() => {
     if (!awaitingPartnerEnd) return;
@@ -360,9 +391,83 @@ export function useMeetingPostCallFlow({
     partnerStayedAfterDeparture,
   });
 
+  // A partner who joined and then dropped has still joined.
+  const partnerSeenRef = useRef(false);
+  useEffect(() => {
+    if (partnerInSession) partnerSeenRef.current = true;
+  }, [partnerInSession]);
+  // The API refuses to end a scheduled lesson before `start_time`, by its own clock.
+  const serverOffsetRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!socket) return;
+    const onSync = (payload?: { serverNow?: number }) => {
+      if (typeof payload?.serverNow === "number") {
+        serverOffsetRef.current = payload.serverNow - Date.now();
+      }
+    };
+    socket.on(LESSON_SOCKET_EVENTS.STATE_SYNC, onSync);
+    return () => {
+      socket.off(LESSON_SOCKET_EVENTS.STATE_SYNC, onSync);
+    };
+  }, [socket]);
+  // The clock also runs when both join early, so it cannot show that the lesson has started.
+  // Without server time it only excuses a device that is up to 60 s behind.
+  const timerUnderWay = lessonTimerStatus === "running" || lessonTimerStatus === "paused";
+  const endCheckTime = useCallback(
+    () => new Date(Date.now() + (serverOffsetRef.current ?? (timerUnderWay ? 60_000 : 0))),
+    [timerUnderWay]
+  );
+
+  /**
+   * Leave without ending. Not `endCall`: a hang-up asks the partner to stay or
+   * end, while this only tells the API to expect a rejoin.
+   */
+  const leaveWithoutEnding = useCallback(() => {
+    socket?.emit(CALL_EVENTS.ON_CALL_LEAVE, { sessionId: lessonId, userId: myId });
+    onExit();
+  }, [socket, lessonId, myId, onExit]);
+
+  /**
+   * The connection-lost screen. Neither button ends the lesson, so no `endCall`:
+   * its `close` shuts the partner's call and records a departure.
+   */
+  const rejoinLostConnection = useCallback(
+    (rejoin: () => void) => {
+      leaveCall();
+      rejoin();
+    },
+    [leaveCall]
+  );
+  const leaveLostConnection = useCallback(
+    (exit: () => void) => {
+      // Said here because the LiveKit engine does not send it on its own.
+      socket?.emit(CALL_EVENTS.ON_CALL_LEAVE, { sessionId: lessonId, userId: myId });
+      leaveCall();
+      exit();
+    },
+    [socket, lessonId, myId, leaveCall]
+  );
+
+  /** `canStay` is false once the call is already torn down. */
+  const offerLeave = useCallback(
+    (message: string, canStay = true) => {
+      const leave = { text: partnerStayedLeaveLabel(), onPress: leaveWithoutEnding };
+      Alert.alert(
+        leaveLessonConfirmTitle(),
+        message,
+        canStay ? [{ text: departureStayLabel(), style: "cancel" }, leave] : [leave],
+        { cancelable: canStay }
+      );
+    },
+    [leaveWithoutEnding]
+  );
+
   const confirmExit = useCallback(() => {
-    setLeaveReasonOpen(true);
-  }, []);
+    const joined = partnerInSession || partnerSeenRef.current || !!session?.both_joined_at;
+    const block = lessonEndBlock(session, joined, endCheckTime());
+    if (block) offerLeave(leaveUnendedBody(block, isTrainer));
+    else setLeaveReasonOpen(true);
+  }, [session, partnerInSession, endCheckTime, isTrainer, offerLeave]);
 
   /**
    * Close leave-reason Modal first, then endCall + post-call after interactions
@@ -398,12 +503,17 @@ export function useMeetingPostCallFlow({
       };
       try {
         await finishSessionWithReason(reason);
-      } catch {
+      } catch (err) {
+        const refusal = lessonEndRefusalMessage(err);
+        if (refusal) {
+          offerLeave(refusal, false);
+          return;
+        }
         /* still open post-call — session may already be ended */
       }
       void openPostCallFlow();
     })();
-  }, [finishSessionWithReason, openPostCallFlow]);
+  }, [finishSessionWithReason, offerLeave, openPostCallFlow]);
 
   const submitLeaveReason = useCallback(
     (reason: EarlyEndReasonPayload) => {
@@ -460,6 +570,13 @@ export function useMeetingPostCallFlow({
             endCallThenOpenPostCall();
             return;
           }
+          const refusal = lessonEndRefusalMessage(err);
+          if (refusal) {
+            // Nothing to end: a departure would only ask the partner to end it.
+            onDepartureRefused?.();
+            offerLeave(refusal);
+            return;
+          }
           // Fallback: asymmetric departure if hard-end is rejected mid-lesson
           // (e.g. trainee lacks permission to fully end the booking).
           try {
@@ -476,10 +593,11 @@ export function useMeetingPostCallFlow({
               endCallThenOpenPostCall();
               return;
             }
-            // Soft departure: local call ends; wait overlay shows with Continue
-            // available immediately (see INITIATOR_SKIP_WAIT_MS).
+            // Soft departure: leave the room; wait overlay shows with Continue
+            // available immediately (see INITIATOR_SKIP_WAIT_MS). Not `endCall`:
+            // its hang-up shuts the partner's call, so video never comes back.
             setAwaitingPartnerEnd(true);
-            endCall();
+            leaveCall();
           } catch (fallbackErr) {
             console.warn(
               "[leave-session] initiateSessionDeparture fallback also failed:",
@@ -502,12 +620,15 @@ export function useMeetingPostCallFlow({
       clearTrainerIncoming,
       departure.clearPrompt,
       endCall,
+      leaveCall,
       endCallThenOpenPostCall,
       finishSessionWithReason,
       isTrainer,
       lessonId,
       lessonTimerStatus,
+      offerLeave,
       onDepartureInitiated,
+      onDepartureRefused,
       pushLocalToast,
     ]
   );
@@ -546,7 +667,16 @@ export function useMeetingPostCallFlow({
     continueAfterWrapUp,
     openPostCallFlow,
     skipWaitingAndEnd,
-    departure,
+    rejoinLostConnection,
+    leaveLostConnection,
+    departure: {
+      ...departure,
+      // A partner who left was in the lesson, so only the start time can block End.
+      endBlockedHint:
+        lessonEndBlock(session, true, endCheckTime()) === "not_started"
+          ? departureNotStartedHint()
+          : null,
+    },
     initiatorCanSkipWaiting,
     confirmExit,
     finishSessionWithReason,

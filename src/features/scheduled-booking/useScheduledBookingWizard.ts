@@ -430,6 +430,8 @@ export function useScheduledBookingWizard({
     validateCoupon,
     handleApplyPromo,
     handleRemovePromo,
+    dropUnappliedPromo,
+    settlePromo,
     clearPromoResult,
     resetPromo,
     promoDiscountAmount,
@@ -456,6 +458,8 @@ export function useScheduledBookingWizard({
     setBooked(null);
     resetPayment();
     setTrainerTimezone(null);
+    setBannerMessage(null);
+    setSelectionError(null);
   }, [traineeTz, resetPromo, resetClips, resetPayment]);
 
   useEffect(() => {
@@ -540,7 +544,7 @@ export function useScheduledBookingWizard({
           return;
         }
       }
-      if (step === "promo" && !validateCoupon()) return;
+      if (step === "promo" && !(await settlePromo())) return;
       if (step === "clips" && (await blockedByLegalReconsent())) return;
       if (step === "clips" && tid) {
         track("checkout_started", {
@@ -598,7 +602,7 @@ export function useScheduledBookingWizard({
     step,
     selectedStart,
     availableDurations.length,
-    validateCoupon,
+    settlePromo,
     hourlyRate,
     expectedPrice,
     payableAmount,
@@ -611,6 +615,11 @@ export function useScheduledBookingWizard({
     tid,
     selectedStartIso,
   ]);
+
+  const skipPromo = useCallback(() => {
+    dropUnappliedPromo();
+    setStep(SCHEDULED_WIZARD_STEPS[scheduledStepIndex("promo") + 1]!);
+  }, [dropUnappliedPromo]);
 
   const goBack = useCallback(() => {
     const i = scheduledStepIndex(step);
@@ -975,6 +984,7 @@ export function useScheduledBookingWizard({
     handleRemovePromo,
     visiblePromos,
     goNext,
+    skipPromo,
     goBack,
     stepTransitioning,
     returnToDateTime,

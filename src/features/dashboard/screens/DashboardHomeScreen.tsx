@@ -68,6 +68,8 @@ import { FriendRequestRow } from "../components/home/FriendRequestRow";
 import { LockerLiveLessonBanner } from "../components/home/LockerLiveLessonBanner";
 import { TrainerDashboardHub } from "../components/trainer/TrainerDashboardHub";
 import { useTrainerSoftGate } from "../../verification/softGate/TrainerSoftGateContext";
+import { GracePeriodBanner } from "../../verification/components/GracePeriodBanner";
+import { PendingDeletionNotice } from "../../account-lifecycle/components/PendingDeletionNotice";
 import { useSessionBooking } from "../../sessions/SessionBookingContext";
 import {
   getOtherParty,
@@ -95,6 +97,7 @@ import { StickyBottomPromoBar } from "../../home/components/StickyBottomPromoBar
 import { DiscoverHomeChrome } from "../../home/layout/DiscoverHomeChrome";
 import { useHomeScrollHandler } from "../../home/hooks/useHomeScrollHandler";
 import { Icon } from "@/components/ui";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 
 type DashboardHomeProps = CompositeScreenProps<
   NativeStackScreenProps<HomeStackParamList, "DashboardHome">,
@@ -526,6 +529,7 @@ export function DashboardHomeScreen(_props: NativeStackScreenProps<HomeStackPara
           }}
           leadingContent={
             <>
+              <PendingDeletionNotice />
               <LockerHub accountType={accountType} onOpenFeature={openFeature} onOpenSurface={openShell} />
             </>
           }
@@ -635,180 +639,185 @@ export function DashboardHomeScreen(_props: NativeStackScreenProps<HomeStackPara
     ) : (
       <TabScreenShell clearFloatingTabBar={false} background={themeColors.surface}>
         <MorphRefreshHeader {...morphHome.headerProps} />
-        <ScrollView
-          style={{ flex: 1, backgroundColor: themeColors.background }}
-          contentContainerStyle={{ paddingBottom: marketplaceScrollBottom }}
-          nestedScrollEnabled
-          keyboardShouldPersistTaps="handled"
-          onScroll={onHomeScroll}
-          scrollEventThrottle={morphHome.scrollEventThrottle}
-          refreshControl={
-            <RefreshControl
-              refreshing={morphHome.refreshing}
-              onRefresh={morphHome.onRefreshControl}
-              tintColor={themeColors.brandNavy}
-            />
-          }
-        >
-          <DiscoverHomeChrome
-            compactTop
-            role={AccountType.TRAINER}
-            profilePicture={(user as any)?.profile_picture}
-            profileName={name}
-            user={user as Record<string, unknown> | undefined}
-            onPressProfile={() => void pickAndUploadProfilePhoto()}
-            onPressReviews={() => openShell("trainerReviews")}
-            showSearch={false}
-            showAsOnline={showAsOnline}
-            onAvailabilityToggle={
-              trainerSoftGate ? undefined : handleAvailabilityToggle
+        <KeyboardLiftView style={{ flex: 1 }}>
+          <ScrollView
+            automaticallyAdjustKeyboardInsets
+            style={{ flex: 1, backgroundColor: themeColors.background }}
+            contentContainerStyle={{ paddingBottom: marketplaceScrollBottom }}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            onScroll={onHomeScroll}
+            scrollEventThrottle={morphHome.scrollEventThrottle}
+            refreshControl={
+              <RefreshControl
+                refreshing={morphHome.refreshing}
+                onRefresh={morphHome.onRefreshControl}
+                tintColor={themeColors.brandNavy}
+              />
             }
-            availabilityToggleDisabled={!canGoOnline}
-            onPressHourlyRate={() => openShell("editProfile", { focusField: "hourly_rate" })}
-          />
-          {!trainerSoftGate && !showAsOnline && (!goOnlineReady.ok || walletBalance?.pinSet === false) ? (
-            <View
-              style={[
-                edgePad,
-                {
-                  marginTop: space.sm,
-                  marginBottom: space.sm,
-                  borderRadius: radii.md,
-                  borderWidth: 1,
-                  borderColor: themeColors.warning + "55",
-                  backgroundColor: themeColors.warningSubtle,
-                  padding: space.sm,
-                  gap: 4,
-                },
-              ]}
-            >
-              <Text style={[typography.caption, { color: themeColors.text, fontWeight: "700" }]}>
-                Finish setup to go online
-              </Text>
-              <Text
+          >
+            <DiscoverHomeChrome
+              compactTop
+              role={AccountType.TRAINER}
+              profilePicture={(user as any)?.profile_picture}
+              profileName={name}
+              user={user as Record<string, unknown> | undefined}
+              onPressProfile={() => void pickAndUploadProfilePhoto()}
+              onPressReviews={() => openShell("trainerReviews")}
+              showSearch={false}
+              showAsOnline={showAsOnline}
+              onAvailabilityToggle={
+                trainerSoftGate ? undefined : handleAvailabilityToggle
+              }
+              availabilityToggleDisabled={!canGoOnline}
+              onPressHourlyRate={() => openShell("editProfile", { focusField: "hourly_rate" })}
+            />
+            {!trainerSoftGate && !showAsOnline && (!goOnlineReady.ok || walletBalance?.pinSet === false) ? (
+              <View
                 style={[
-                  typography.caption,
-                  { color: themeColors.textSecondary, lineHeight: 18 },
+                  edgePad,
+                  {
+                    marginTop: space.sm,
+                    marginBottom: space.sm,
+                    borderRadius: radii.md,
+                    borderWidth: 1,
+                    borderColor: themeColors.warning + "55",
+                    backgroundColor: themeColors.warningSubtle,
+                    padding: space.sm,
+                    gap: 4,
+                  },
                 ]}
               >
-                Complete these so enthusiasts can find you for instant lessons:
-              </Text>
-              {goOnlineItems.map((item) => (
+                <Text style={[typography.caption, { color: themeColors.text, fontWeight: "700" }]}>
+                  Finish setup to go online
+                </Text>
                 <Text
-                  key={item.reason}
                   style={[
                     typography.caption,
                     { color: themeColors.textSecondary, lineHeight: 18 },
                   ]}
                 >
-                  • {item.label}
+                  Complete these so enthusiasts can find you for instant lessons:
                 </Text>
-              ))}
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 6 }}>
-                {goOnlineReady.reasons.includes("missing_availability") ? (
-                  <Pressable
-                    onPress={() => openShell("trainerSchedule")}
-                    accessibilityRole="button"
+                {goOnlineItems.map((item) => (
+                  <Text
+                    key={item.reason}
+                    style={[
+                      typography.caption,
+                      { color: themeColors.textSecondary, lineHeight: 18 },
+                    ]}
                   >
-                    <Text
-                      style={[
-                        typography.caption,
-                        { color: themeColors.primary, fontWeight: "700" },
-                      ]}
+                    • {item.label}
+                  </Text>
+                ))}
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 6 }}>
+                  {goOnlineReady.reasons.includes("missing_availability") ? (
+                    <Pressable
+                      onPress={() => openShell("trainerSchedule")}
+                      accessibilityRole="button"
                     >
-                      Open Schedule
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {goOnlineReady.reasons.some(
-                  (r) => r === "missing_about" || r === "missing_hourly_rate"
-                ) ? (
-                  <Pressable
-                    onPress={() => openShell("editProfile")}
-                    accessibilityRole="button"
-                  >
-                    <Text
-                      style={[
-                        typography.caption,
-                        { color: themeColors.primary, fontWeight: "700" },
-                      ]}
+                      <Text
+                        style={[
+                          typography.caption,
+                          { color: themeColors.primary, fontWeight: "700" },
+                        ]}
+                      >
+                        Open Schedule
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {goOnlineReady.reasons.some(
+                    (r) => r === "missing_about" || r === "missing_hourly_rate"
+                  ) ? (
+                    <Pressable
+                      onPress={() => openShell("editProfile")}
+                      accessibilityRole="button"
                     >
-                      Open Settings
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {goOnlineReady.reasons.includes("missing_wallet_pin") ? (
-                  <Pressable
-                    onPress={() =>
-                      openShell("wallet", { walletScreen: "WalletSecurity" })
-                    }
-                    accessibilityRole="button"
-                  >
-                    <Text
-                      style={[
-                        typography.caption,
-                        { color: themeColors.primary, fontWeight: "700" },
-                      ]}
+                      <Text
+                        style={[
+                          typography.caption,
+                          { color: themeColors.primary, fontWeight: "700" },
+                        ]}
+                      >
+                        Open Settings
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {goOnlineReady.reasons.includes("missing_wallet_pin") ? (
+                    <Pressable
+                      onPress={() =>
+                        openShell("wallet", { walletScreen: "WalletSecurity" })
+                      }
+                      accessibilityRole="button"
                     >
-                      Set wallet PIN
-                    </Text>
-                  </Pressable>
-                ) : null}
+                      <Text
+                        style={[
+                          typography.caption,
+                          { color: themeColors.primary, fontWeight: "700" },
+                        ]}
+                      >
+                        Set wallet PIN
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
               </View>
-            </View>
-          ) : null}
-          <View style={edgePad}>
-            {showTrainerHomeSkeleton ? (
-              <TrainerHomeSkeleton contentWidth={marketplaceContentWidth} />
-            ) : trainerSoftGate ? null : (
-              <>
-                <HomeHeroCarousel contentWidth={marketplaceContentWidth} />
-                <HomeOffersCarousel />
-              </>
-            )}
-            {!hasProfilePhoto && (
-              <ProfilePhotoRequiredBanner onAddPhoto={openEditProfile} />
-            )}
-            {trainerSoftGate ? null : (
-              <LiveLessonDashboardBanners
-                activeSessions={nowSessions}
-                completedSessions={completedSessions}
-                accountType={accountType}
-                isTrainer={isTrainer}
+            ) : null}
+            <View style={edgePad}>
+              <PendingDeletionNotice />
+              <GracePeriodBanner />
+              {showTrainerHomeSkeleton ? (
+                <TrainerHomeSkeleton contentWidth={marketplaceContentWidth} />
+              ) : trainerSoftGate ? null : (
+                <>
+                  <HomeHeroCarousel contentWidth={marketplaceContentWidth} />
+                  <HomeOffersCarousel />
+                </>
+              )}
+              {!hasProfilePhoto && (
+                <ProfilePhotoRequiredBanner onAddPhoto={openEditProfile} />
+              )}
+              {trainerSoftGate ? null : (
+                <LiveLessonDashboardBanners
+                  activeSessions={nowSessions}
+                  completedSessions={completedSessions}
+                  accountType={accountType}
+                  isTrainer={isTrainer}
+                />
+              )}
+              <TrainerDashboardHub
+                marketplaceHeader
+                name={name}
+                accountType={accountType ?? AccountType.TRAINER}
+                profilePicture={(user as any)?.profile_picture}
+                showAsOnline={showAsOnline}
+                user={user as Record<string, unknown> | undefined}
+                recentTrainees={recentTrainees}
+                friendRequests={friendRequests}
+                loadingFriendRequests={loadingFriends}
+                onOpenFeature={openFeature}
+                onAcceptFriend={handleAccept}
+                onRejectFriend={handleReject}
+                onSettings={() => openShell("settings")}
+                onAvailabilityToggle={handleAvailabilityToggle}
+                onOpenSchedule={() => openShell("trainerSchedule")}
+                onOpenSessions={() => openFeature("upcoming-sessions")}
+                onOpenClips={() => openShell("clips")}
+                onOpenStudents={() => openFeature("students")}
+                onSelectRecentTrainee={setProfileTrainee}
+                onOpenSurface={openShell}
+                onOpenReviews={() => openShell("trainerReviews")}
+                onSessionPress={openSession}
+                onPressInvite={() =>
+                  navigation.navigate("DashboardFeature", {
+                    featureId: "friends",
+                    friendsTab: "invite",
+                  } as any)
+                }
               />
-            )}
-            <TrainerDashboardHub
-              marketplaceHeader
-              name={name}
-              accountType={accountType ?? AccountType.TRAINER}
-              profilePicture={(user as any)?.profile_picture}
-              showAsOnline={showAsOnline}
-              user={user as Record<string, unknown> | undefined}
-              recentTrainees={recentTrainees}
-              friendRequests={friendRequests}
-              loadingFriendRequests={loadingFriends}
-              onOpenFeature={openFeature}
-              onAcceptFriend={handleAccept}
-              onRejectFriend={handleReject}
-              onSettings={() => openShell("settings")}
-              onAvailabilityToggle={handleAvailabilityToggle}
-              onOpenSchedule={() => openShell("trainerSchedule")}
-              onOpenSessions={() => openFeature("upcoming-sessions")}
-              onOpenClips={() => openShell("clips")}
-              onOpenStudents={() => openFeature("students")}
-              onSelectRecentTrainee={setProfileTrainee}
-              onOpenSurface={openShell}
-              onOpenReviews={() => openShell("trainerReviews")}
-              onSessionPress={openSession}
-              onPressInvite={() =>
-                navigation.navigate("DashboardFeature", {
-                  featureId: "friends",
-                  friendsTab: "invite",
-                } as any)
-              }
-            />
-          </View>
-        </ScrollView>
+            </View>
+          </ScrollView>
+        </KeyboardLiftView>
       </TabScreenShell>
     )}
 

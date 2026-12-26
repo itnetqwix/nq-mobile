@@ -95,6 +95,8 @@ type CallContextValue = {
   markPartnerCameraNetworkPaused: (partnerWeak: boolean) => void;
   switchCamera: () => void;
   endCall: () => void;
+  /** Stop local media and leave without hanging up, so the partner's call stays up. */
+  leaveCall: () => void;
   /** Re-announce call presence / rebuild WebRTC after reconnect or foreground. */
   recoverConnection: () => void;
   reconnectPeer: () => void;
@@ -148,6 +150,7 @@ const CallContext = createContext<CallContextValue>({
   markPartnerCameraNetworkPaused: noop,
   switchCamera: noop,
   endCall: noop,
+  leaveCall: noop,
   recoverConnection: noop,
   reconnectPeer: noop,
   getNetworkStats: async () => ({
@@ -591,6 +594,12 @@ export function CallProvider({
     engineRef.current?.endCall();
   }, []);
 
+  const leaveCall = useCallback(() => {
+    engineRef.current?.dispose();
+    setRemoteStream(null);
+    setStatus("ended");
+  }, []);
+
   const reconnectPeer = useCallback(() => {
     engineRef.current?.reconnectPeer();
   }, []);
@@ -697,6 +706,7 @@ export function CallProvider({
       toggleCamera,
       switchCamera,
       endCall,
+      leaveCall,
       recoverConnection,
       reconnectPeer,
       getNetworkStats,
@@ -732,6 +742,7 @@ export function CallProvider({
       toggleCamera,
       switchCamera,
       endCall,
+      leaveCall,
       recoverConnection,
       reconnectPeer,
       getNetworkStats,

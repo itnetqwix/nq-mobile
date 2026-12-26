@@ -14,9 +14,9 @@ type AnalyserHandle = {
   analyser: {
     fftSize: number;
     frequencyBinCount: number;
-    getByteTimeDomainData: (arr: Uint8Array) => void;
+    getByteTimeDomainData: (arr: Uint8Array<ArrayBuffer>) => void;
   };
-  data: Uint8Array;
+  data: Uint8Array<ArrayBuffer>;
   source: { disconnect: () => void };
 };
 

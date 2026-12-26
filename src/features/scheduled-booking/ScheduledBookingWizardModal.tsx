@@ -9,11 +9,11 @@ import Animated, {
 } from "react-native-reanimated";
 import { haptics } from "../../lib/haptics";
 import { useReduceMotion } from "../../lib/a11y/useReduceMotion";
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { space, useThemedStyles } from "../../theme";
-import { keyboardAvoidingBehavior, useKeyboardScrollPadding } from "../../lib/keyboard";
+import { useKeyboardScrollPadding } from "../../lib/keyboard";
 import {
   pageSheetKeyboardOffset,
   pageSheetPaddingTop,
@@ -34,6 +34,7 @@ import { ScheduleStepPromo } from "./steps/ScheduleStepPromo";
 import { useScheduledBookingWizard } from "./useScheduledBookingWizard";
 import { RecordingCheckoutToggle } from "../booking/RecordingCheckoutToggle";
 import { PackageCreditBanner } from "../packages/PackageCreditBanner";
+import { KeyboardLiftView } from "../../components/ui/KeyboardLiftView";
 
 type Props = {
   visible: boolean;
@@ -98,9 +99,8 @@ export function ScheduledBookingWizardModal({
         testID="scheduled-booking-wizard"
         style={[styles.shell, { paddingTop: pageSheetPaddingTop(insets) }]}
       >
-        <KeyboardAvoidingView
+        <KeyboardLiftView
           style={styles.flex}
-          behavior={keyboardAvoidingBehavior()}
           keyboardVerticalOffset={pageSheetKeyboardOffset(insets)}
         >
           {w.booked ? (
@@ -121,6 +121,17 @@ export function ScheduledBookingWizardModal({
             onGoBack={w.goBack}
           />
 
+          {/* Outside the scroll: a refusal at the bottom of a long step must still be seen. */}
+          {w.bannerMessage ? (
+            <View style={styles.banner}>
+              <ScheduleInlineBanner
+                message={w.bannerMessage}
+                tone={w.bannerTone}
+                onDismiss={w.dismissBanner}
+              />
+            </View>
+          ) : null}
+
           <ScheduleFooterSlotContext.Provider value={setFooter}>
           <ScrollView
             style={styles.scroll}
@@ -136,14 +147,6 @@ export function ScheduledBookingWizardModal({
             <Text style={styles.title}>
               {t("scheduledBooking.scheduleWith", { name: w.trainerName })}
             </Text>
-          ) : null}
-
-          {w.bannerMessage ? (
-            <ScheduleInlineBanner
-              message={w.bannerMessage}
-              tone={w.bannerTone}
-              onDismiss={w.dismissBanner}
-            />
           ) : null}
 
           {w.step === "datetime" && (
@@ -195,7 +198,7 @@ export function ScheduledBookingWizardModal({
               promoLabel={w.promoLabel}
               sessionTimeSummary={w.sessionTimeSummary}
               onNext={w.goNext}
-              onSkip={w.goNext}
+              onSkip={w.skipPromo}
               stepTransitioning={w.stepTransitioning}
             />
           )}
@@ -225,6 +228,7 @@ export function ScheduledBookingWizardModal({
               trainer={w.trainer}
               durationMinutes={w.durationMinutes}
               durationLabel={`${w.durationMinutes} min`}
+              whenLabel={w.sessionTimeSummary}
               expectedPrice={w.expectedPrice}
               payableAmount={w.payableAmount}
               promoDiscountAmount={w.promoDiscountAmount}
@@ -301,7 +305,7 @@ export function ScheduledBookingWizardModal({
           ) : null}
             </>
           )}
-        </KeyboardAvoidingView>
+        </KeyboardLiftView>
       </View>
     </Modal>
   );
@@ -364,6 +368,7 @@ function useStyles() {
         borderTopColor: c.border,
       },
       scrollContent: { paddingHorizontal: space.md, paddingBottom: space.xl },
+      banner: { paddingHorizontal: space.md },
       title: {
         ...typography.titleLg,
         color: c.text,

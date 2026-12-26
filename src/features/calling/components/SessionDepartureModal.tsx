@@ -19,6 +19,10 @@ type Props = {
   responding: boolean;
   /** Auto-choose "Stay in lesson" after this many ms (default 5s). 0 disables. */
   autoStayMs?: number;
+  /** Why the lesson cannot be ended yet; hides the End choice. */
+  endBlockedHint?: string | null;
+  /** Message from a failed answer, shown here because toasts sit under the modal. */
+  notice?: string | null;
   onStay: () => void;
   onEndSession: () => void;
 };
@@ -42,6 +46,8 @@ export function SessionDepartureModal({
   isTrainer,
   responding,
   autoStayMs = 5000,
+  endBlockedHint,
+  notice,
   onStay,
   onEndSession,
 }: Props) {
@@ -78,7 +84,8 @@ export function SessionDepartureModal({
             <Text style={styles.meta}>Booked session ends at {bookedEndTime}.</Text>
           ) : null}
           <Text style={styles.hint}>{departureStayHint(prompt.departedRole)}</Text>
-          <Text style={styles.hint}>{departureEndHint()}</Text>
+          <Text style={styles.hint}>{endBlockedHint || departureEndHint()}</Text>
+          {notice ? <Text style={styles.reason}>{notice}</Text> : null}
           <View style={styles.actions}>
             <Pressable
               style={[styles.btn, styles.btnSecondary]}
@@ -89,17 +96,19 @@ export function SessionDepartureModal({
             >
               <Text style={styles.btnSecondaryText}>{departureStayLabel()}</Text>
             </Pressable>
-            <Pressable
-              style={[styles.btn, styles.btnPrimary]}
-              onPress={onEndSession}
-              disabled={responding}
-              accessibilityRole="button"
-              accessibilityLabel={departureEndLabel()}
-            >
-              <Text style={styles.btnPrimaryText}>
-                {responding ? "Ending…" : departureEndLabel()}
-              </Text>
-            </Pressable>
+            {endBlockedHint ? null : (
+              <Pressable
+                style={[styles.btn, styles.btnPrimary]}
+                onPress={onEndSession}
+                disabled={responding}
+                accessibilityRole="button"
+                accessibilityLabel={departureEndLabel()}
+              >
+                <Text style={styles.btnPrimaryText}>
+                  {responding ? "Ending…" : departureEndLabel()}
+                </Text>
+              </Pressable>
+            )}
           </View>
         </View>
       </View>

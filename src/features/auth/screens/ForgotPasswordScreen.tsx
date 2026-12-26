@@ -60,6 +60,7 @@ export function ForgotPasswordScreen({ navigation }: AuthScreenProps<"ForgotPass
         </FadeInView>
         <Stack gap="sm">
           <Button
+            testID="forgot-sent-back"
             label={t("auth.backToSignIn", { defaultValue: "Back to sign in" })}
             size="lg"
             onPress={() => navigation.navigate("Login")}
@@ -99,6 +100,7 @@ export function ForgotPasswordScreen({ navigation }: AuthScreenProps<"ForgotPass
 
       <Stack gap="md">
         <FormField
+          testID="forgot-email"
           label={t("auth.email")}
           autoCapitalize="none"
           autoCorrect={false}
@@ -115,11 +117,19 @@ export function ForgotPasswordScreen({ navigation }: AuthScreenProps<"ForgotPass
           required
         />
         <Button
+          testID="forgot-submit"
           label={t("auth.sendResetLink")}
           loading={mutation.isPending}
           disabled={!email.trim()}
           onPress={() => mutation.mutate()}
           size="lg"
+        />
+        {/* The auth stack hides its header, so this is the way back. */}
+        <Button
+          testID="forgot-back"
+          variant="link"
+          label={t("auth.backToSignIn", { defaultValue: "Back to sign in" })}
+          onPress={() => navigation.navigate("Login")}
         />
       </Stack>
     </ScreenContainer>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import * as Linking from "expo-linking";
 import { useAppSelector } from "../../store/hooks";
-import { navigationRef } from "../../navigation/navigationRef";
+import { openSignedOutAuth } from "../../navigation/navigationRef";
 import { AccountType } from "../../constants/accountType";
 import { parseAffiliateUrl } from "./lib/affiliateLink";
 import { saveReferralTouch } from "./lib/referralTouchStore";
@@ -22,19 +22,13 @@ export function AffiliateLinkBridge() {
   statusRef.current = status;
 
   const openSignUp = useCallback((p: Pending) => {
-    const go = (): boolean => {
-      if (!navigationRef.isReady()) return false;
-      (navigationRef as any).navigate("Auth", {
-        screen: "SignUp",
-        params: {
-          referralCode: p.code,
-          ...(p.role
-            ? { lockedAccountType: p.role === "expert" ? AccountType.TRAINER : AccountType.TRAINEE }
-            : {}),
-        },
+    const go = (): boolean =>
+      openSignedOutAuth("SignUp", {
+        referralCode: p.code,
+        ...(p.role
+          ? { lockedAccountType: p.role === "expert" ? AccountType.TRAINER : AccountType.TRAINEE }
+          : {}),
       });
-      return true;
-    };
     if (go()) return;
     let tries = 0;
     const timer = setInterval(() => {

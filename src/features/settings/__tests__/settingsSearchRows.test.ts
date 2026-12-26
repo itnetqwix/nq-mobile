@@ -1,3 +1,4 @@
+import { openShellSurface } from "../../../navigation/openShellSurface";
 import { buildSettingsSearchRows, type SettingsSearchRowDeps } from "../lib/settingsSearchRows";
 
 jest.mock("../../../navigation/openShellSurface", () => ({
@@ -38,6 +39,15 @@ describe("buildSettingsSearchRows", () => {
       (r) => r.key === "timezone"
     );
     expect(row?.subtitle).toBe("Asia/Kolkata");
+  });
+
+  it("opens the wallet's security screen from the wallet security result", () => {
+    const rows = buildSettingsSearchRows(deps());
+    rows.find((r) => r.key === "walletSecurity")?.onPress();
+    expect(openShellSurface).toHaveBeenCalledWith(
+      {},
+      { surfaceId: "wallet", walletScreen: "WalletSecurity" }
+    );
   });
 
   it("routes row taps to the injected actions", () => {

@@ -29,6 +29,12 @@ export type AuthStackParamList = {
   ForgotPassword: undefined;
   MagicLinkRequest: { prefillEmail?: string } | undefined;
   MagicLinkVerify: { email: string; expiresInMinutes?: number };
+  TwoFactorChallenge: {
+    challengeToken: string;
+    signInMethod: "password" | "google" | "apple" | "magic-link";
+    /** Password route only: the "Remember me" box. */
+    rememberMe?: boolean;
+  };
   /** Hibernation wake-up OTP flow (Phase 2 item 16). */
   WakeUp: { contact?: string } | undefined;
   LegalDocument: {

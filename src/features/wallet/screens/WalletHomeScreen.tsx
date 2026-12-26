@@ -144,6 +144,7 @@ function TraineeWalletHome({ navigation }: Props) {
 
       {!balance?.pinSet ? (
         <WalletPinSetupBanner
+          inCheckout={false}
           onSetupPin={() => navigation.navigate("WalletSecurity")}
         />
       ) : null}

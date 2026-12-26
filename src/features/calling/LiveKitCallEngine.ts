@@ -321,7 +321,7 @@ export class LiveKitCallEngine {
             ? TrackSource?.Camera ?? "camera"
             : TrackSource?.Microphone ?? "microphone";
         const pub = (await room.localParticipant.publishTrack(
-          track as MediaStreamTrack,
+          track as unknown as MediaStreamTrack,
           {
             source,
             name: track.kind === "video" ? "camera" : "mic",

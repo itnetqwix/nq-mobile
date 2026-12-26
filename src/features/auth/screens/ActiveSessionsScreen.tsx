@@ -25,11 +25,17 @@ import {
 } from "../api/authSessionsApi";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useAuth } from "../context/AuthContext";
+import { whileSigningOut } from "../../../lib/auth/authSessionGuard";
 import { Icon, type IconName } from "@/components/ui";
+import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
+import {
+  registerDevicePushToken,
+  unregisterDevicePushToken,
+} from "../../notifications/pushTokens";
 
-function formatWhen(iso: string): string {
+function formatWhen(iso: string): string | null {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "Unknown";
+  if (Number.isNaN(d.getTime())) return null;
   return d.toLocaleString(undefined, {
     month: "short",
     day: "numeric",
@@ -46,11 +52,12 @@ function clientIcon(session: AuthSessionRow): IconName {
   return "hardware-chip-outline";
 }
 
-function loginMethodLabel(method: string): string {
+function loginMethodLabel(method: string, t: (key: string) => string): string {
   if (method === "google") return "Google";
   if (method === "apple") return "Apple";
-  if (method === "password") return "Email & password";
-  return "Sign-in";
+  if (method === "password") return t("activeSessions.methodPassword");
+  if (method === "magic-link") return t("activeSessions.methodMagicLink");
+  return t("activeSessions.methodOther");
 }
 
 export function ActiveSessionsScreen() {
@@ -72,7 +79,7 @@ export function ActiveSessionsScreen() {
       const rows = await fetchAuthSessions();
       setSessions(rows);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : t("activeSessions.loadError"));
+      setError(getApiErrorMessage(e, t("activeSessions.loadError")));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -97,16 +104,22 @@ export function ActiveSessionsScreen() {
           onPress: async () => {
             setBusyId(session.id);
             try {
-              await revokeAuthSession(session.id);
               if (session.isCurrent) {
-                await signOut();
+                await whileSigningOut(async () => {
+                  // Ending this session also ends the right to remove its push token, so do that first.
+                  await unregisterDevicePushToken();
+                  await revokeAuthSession(session.id);
+                  await signOut();
+                });
                 return;
               }
+              await revokeAuthSession(session.id);
               await load(true);
             } catch (e: unknown) {
+              if (session.isCurrent) void registerDevicePushToken();
               Alert.alert(
                 t("auth.activeSessions"),
-                e instanceof Error ? e.message : t("activeSessions.sessionError")
+                getApiErrorMessage(e, t("activeSessions.sessionError"))
               );
             } finally {
               setBusyId(null);
@@ -138,8 +151,8 @@ export function ActiveSessionsScreen() {
               await load(true);
             } catch (e: unknown) {
               Alert.alert(
-                "Sessions",
-                e instanceof Error ? e.message : "Could not sign out other devices."
+                t("auth.activeSessions"),
+                getApiErrorMessage(e, t("activeSessions.signOutOthersError"))
               );
             } finally {
               setRevokingOthers(false);
@@ -199,7 +212,7 @@ export function ActiveSessionsScreen() {
             {revokingOthers ? (
               <ActivityIndicator color={c.error} />
             ) : (
-              <Text style={styles.footerBtnText}>Sign out all other devices</Text>
+              <Text style={styles.footerBtnText}>{t("activeSessions.revokeAllOthers")}</Text>
             )}
           </Pressable>
         ) : null
@@ -218,7 +231,7 @@ export function ActiveSessionsScreen() {
         scrollEventThrottle={scrollEventThrottle}
       >
         <Text style={styles.intro}>
-          See where your account is signed in, phone, tablet, or web. Remove any session you do not recognize.
+          {t("activeSessions.intro")}
         </Text>
 
         {loading && !refreshing ? (
@@ -231,12 +244,12 @@ export function ActiveSessionsScreen() {
           <View style={styles.center}>
             <Text style={styles.error}>{error}</Text>
             <Pressable onPress={() => void load()}>
-              <Text style={styles.retry}>Try again</Text>
+              <Text style={styles.retry}>{t("common.tryAgain")}</Text>
             </Pressable>
           </View>
         ) : (
           <>
-            <SectionHeader label={`Active sessions (${sessions.length})`} />
+            <SectionHeader label={t("activeSessions.listHeader", { total: sessions.length })} />
             {sessions.map((session) => (
               <Card key={session.id} variant="outlined" style={styles.card} padding={0}>
                 <View style={styles.row}>
@@ -245,16 +258,26 @@ export function ActiveSessionsScreen() {
                     <Text style={styles.title}>{session.deviceLabel}</Text>
                     {session.isCurrent ? (
                       <View style={styles.badge}>
-                        <Text style={styles.badgeText}>This device</Text>
+                        <Text style={styles.badgeText}>{t("activeSessions.thisDevice")}</Text>
                       </View>
                     ) : null}
                   </View>
                   <Text style={styles.meta}>
-                    {loginMethodLabel(session.loginMethod)} · {session.ipAddress}
+                    {loginMethodLabel(session.loginMethod, t)} · {session.ipAddress}
                   </Text>
-                  <Text style={styles.meta}>Signed in {formatWhen(session.createdAt)}</Text>
-                  <Text style={styles.meta}>Last active {formatWhen(session.lastUsedAt)}</Text>
-                  <Text style={styles.sessionId}>Session {session.publicId}</Text>
+                  <Text style={styles.meta}>
+                    {t("activeSessions.signedIn", {
+                      when: formatWhen(session.createdAt) ?? t("activeSessions.unknownTime"),
+                    })}
+                  </Text>
+                  <Text style={styles.meta}>
+                    {t("activeSessions.lastActive", {
+                      when: formatWhen(session.lastUsedAt) ?? t("activeSessions.unknownTime"),
+                    })}
+                  </Text>
+                  <Text style={styles.sessionId}>
+                    {t("activeSessions.sessionId", { id: session.publicId })}
+                  </Text>
                   <Pressable
                     style={styles.revoke}
                     onPress={() => handleRevoke(session)}
@@ -264,7 +287,9 @@ export function ActiveSessionsScreen() {
                       <ActivityIndicator size="small" color={c.error} />
                     ) : (
                       <Text style={styles.revokeText}>
-                        {session.isCurrent ? "Sign out on this device" : "Remove session"}
+                        {session.isCurrent
+                          ? t("activeSessions.signOutThisDevice")
+                          : t("activeSessions.removeSessionCta")}
                       </Text>
                     )}
                   </Pressable>

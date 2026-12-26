@@ -3,8 +3,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { haptics } from "../../../lib/haptics";
 import { Icon } from "@/components/ui";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"] as const;
+const KEY_WIDTH = 72;
 
 type Props = {
   value: string;
@@ -15,6 +17,7 @@ type Props = {
 
 export function PinPad({ value, onChange, maxLength = 6, disabled }: Props) {
   const c = useThemeColors();
+  const { t } = useAppTranslation();
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       dots: { flexDirection: "row", justifyContent: "center", gap: space.md, marginBottom: space.lg },
@@ -26,9 +29,16 @@ export function PinPad({ value, onChange, maxLength = 6, disabled }: Props) {
         borderColor: palette.border,
       },
       dotFilled: { backgroundColor: palette.brandNavy, borderColor: palette.brandNavy },
-      grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, justifyContent: "center" },
+      // Exactly three keys wide, so it wraps like a phone keypad on every screen.
+      grid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: space.sm,
+        width: KEY_WIDTH * 3 + space.sm * 2,
+        alignSelf: "center",
+      },
       key: {
-        width: 72,
+        width: KEY_WIDTH,
         height: 56,
         borderRadius: radii.md,
         backgroundColor: palette.surfaceElevated,
@@ -72,6 +82,9 @@ export function PinPad({ value, onChange, maxLength = 6, disabled }: Props) {
             ]}
             onPress={() => press(key)}
             disabled={disabled || !key}
+            accessible={!!key}
+            accessibilityRole="button"
+            accessibilityLabel={key === "del" ? t("common.delete") : key}
           >
             {key === "del" ? (
               <Icon name="backspace-outline" size={24} color={c.text} />

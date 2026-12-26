@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { whileSigningOut } from "../../../lib/auth/authSessionGuard";
 import { Alert } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { AccountType } from "../../../constants/accountType";
@@ -12,6 +13,7 @@ import { useInlineSaved } from "../../../lib/forms/useInlineSaved";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { notify } from "../../../lib/ui/notify";
 import { revokeAllAuthSessions } from "../../auth/api/authSessionsApi";
+import { unregisterDevicePushToken } from "../../notifications/pushTokens";
 import { useAuth } from "../../auth/context/AuthContext";
 import {
   biometricLabel,
@@ -308,15 +310,18 @@ export function useSettingsPreferences() {
       {
         text: t("auth.signOutAll"),
         style: "destructive",
-        onPress: async () => {
-          try {
-            await revokeAllAuthSessions();
-          } catch (e) {
-            Alert.alert(t("auth.signOutAll"), getApiErrorMessage(e, t("auth.signOutAll")));
-          } finally {
-            await signOut();
-          }
-        },
+        onPress: () =>
+          whileSigningOut(async () => {
+            try {
+              // Before the sessions end, while this device can still be identified to the server.
+              await unregisterDevicePushToken();
+              await revokeAllAuthSessions();
+            } catch (e) {
+              Alert.alert(t("auth.signOutAll"), getApiErrorMessage(e, t("auth.signOutAll")));
+            } finally {
+              await signOut();
+            }
+          }),
       },
     ]);
   };

@@ -92,18 +92,25 @@ export function PhoneCountryInput({
       ) : null}
 
       <Modal visible={pickerOpen} transparent animationType="slide" onRequestClose={() => setPickerOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setPickerOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: c.surface }]} onPress={(e) => e.stopPropagation()}>
+        <Pressable style={styles.backdrop} onPress={() => setPickerOpen(false)} accessible={false}>
+          <Pressable
+            style={[styles.sheet, { backgroundColor: c.surface }]}
+            onPress={(e) => e.stopPropagation()}
+            accessible={false}
+            onAccessibilityEscape={() => setPickerOpen(false)}
+          >
             <Text style={[styles.sheetTitle, { color: c.text }]}>
               {t("auth.selectCountry", { defaultValue: "Select country" })}
             </Text>
-            <ScrollView>
+            <ScrollView keyboardShouldPersistTaps="handled">
               {PHONE_COUNTRIES.map((row) => {
                 const selected = row.iso === country.iso;
                 return (
                   <Pressable
                     key={row.iso}
                     style={[styles.countryRow, selected && { backgroundColor: c.brandSubtle }]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
                     onPress={() => {
                       onChangeCountry(row);
                       setPickerOpen(false);

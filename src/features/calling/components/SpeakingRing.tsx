@@ -69,12 +69,13 @@ export function SpeakingRing({ level, shape = "rect", style }: Props) {
 }
 
 const styles = StyleSheet.create({
+  // These two used to spread `StyleSheet.absoluteFillObject`, which React Native 0.88 does not
+  // export, so it added nothing. Removed to keep rendering unchanged. Positioning the ring over the
+  // tile (`StyleSheet.absoluteFill`) changes what a live lesson shows: check on a device first.
   host: {
-    ...StyleSheet.absoluteFillObject,
     zIndex: 8,
   },
   ring: {
-    ...StyleSheet.absoluteFillObject,
     borderWidth: 3,
     borderColor: meetingTheme.success,
   },

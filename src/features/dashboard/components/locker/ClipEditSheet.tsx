@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Icon, Sheet } from "../../../../components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -143,7 +143,7 @@ export function ClipEditSheet({ visible, clip, isTrainer, profileCategory, onClo
         />
       }
     >
-      <View style={styles.body}>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={[styles.label, { color: c.textMuted }]}>
           {t("locker.editName", { defaultValue: "Name" })}
         </Text>
@@ -214,7 +214,7 @@ export function ClipEditSheet({ visible, clip, isTrainer, profileCategory, onClo
             </View>
           </>
         ) : null}
-      </View>
+      </ScrollView>
     </Sheet>
   );
 }

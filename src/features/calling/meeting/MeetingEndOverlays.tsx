@@ -31,7 +31,7 @@ type MeetingEndOverlaysProps = React.ComponentProps<typeof MeetingSessionModals>
   partnerStayedAfterDeparture: boolean;
   departure: {
     prompt: unknown;
-    waitingAfterDecline: boolean;
+    showWaitingBanner: boolean;
     rejoinSecondsLeft: number;
     showConcernButton?: boolean;
     raisingConcern?: boolean;
@@ -128,9 +128,9 @@ export function MeetingEndOverlays({
         />
       ) : null}
 
-      {departure.waitingAfterDecline ? (
+      {departure.showWaitingBanner ? (
         <MeetingWaitingAfterDeclineBanner
-          isTrainer={isTrainer}
+          partnerName={peerDisplayName}
           rejoinSecondsLeft={departure.rejoinSecondsLeft}
           showConcernButton={!!departure.showConcernButton}
           raisingConcern={!!departure.raisingConcern}

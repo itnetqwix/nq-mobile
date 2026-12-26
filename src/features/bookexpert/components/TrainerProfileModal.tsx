@@ -60,7 +60,7 @@ import {
 import { useAuth } from "../../auth/context/AuthContext";
 import { useGuestMode } from "../../auth/hooks/useGuestMode";
 import { resolveTraineeTimeZone } from "../../../lib/user/resolveTraineeTimeZone";
-import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
+import { pageSheetKeyboardOffset, pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import { useRequireAuth } from "../../auth/hooks/useRequireAuth";
 import { useFavoriteTrainers } from "../../dashboard/hooks/useFavoriteTrainers";
 import { FavoriteHeartButton } from "../../dashboard/components/trainee/FavoriteHeartButton";
@@ -83,6 +83,7 @@ import { track } from "../../../lib/analytics";
 import { TrainerPackagesSection } from "../../packages/TrainerPackagesSection";
 import { FLAGS, useFeatureFlag } from "../../../lib/featureFlags";
 import { WaitlistToggle } from "../../waitlist/WaitlistToggle";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 
 type Props = {
   visible: boolean;
@@ -391,503 +392,506 @@ export function TrainerProfileModal({
             </View>
           </View>
         ) : (
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={[
-              styles.scrollContent,
-              {
-                paddingBottom: showBooking
-                  ? (footerHeight || insets.bottom + 128) + space.md
-                  : insets.bottom + 24,
-              },
-            ]}
-            showsVerticalScrollIndicator={false}
-            onScroll={showInstantCard ? onProfileScroll : undefined}
-            scrollEventThrottle={32}
-          >
-            <View style={styles.heroCard}>
-              {showHeroActions ? (
-                <View style={styles.heroCorners}>
-                  <View style={styles.heroCornerStart}>
-                    <PublicSocialLinksRow user={data} size="sm" style={styles.heroActionsItem} />
+          <KeyboardLiftView style={styles.scroll} keyboardVerticalOffset={pageSheetKeyboardOffset(insets)}>
+            <ScrollView
+              style={styles.scroll}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={[
+                styles.scrollContent,
+                {
+                  paddingBottom: showBooking
+                    ? (footerHeight || insets.bottom + 128) + space.md
+                    : insets.bottom + 24,
+                },
+              ]}
+              showsVerticalScrollIndicator={false}
+              onScroll={showInstantCard ? onProfileScroll : undefined}
+              scrollEventThrottle={32}
+            >
+              <View style={styles.heroCard}>
+                {showHeroActions ? (
+                  <View style={styles.heroCorners}>
+                    <View style={styles.heroCornerStart}>
+                      <PublicSocialLinksRow user={data} size="sm" style={styles.heroActionsItem} />
+                    </View>
+                    <View style={styles.heroCornerEnd}>
+                      {showPeerConnect && trainerId ? (
+                        <PeerConnectActions
+                          peerId={trainerId}
+                          currentUserId={currentUserId}
+                          enabled={showPeerConnect}
+                        />
+                      ) : null}
+                      <FriendSocialStrip trainer={data} style={styles.heroActionsItem} />
+                    </View>
                   </View>
-                  <View style={styles.heroCornerEnd}>
-                    {showPeerConnect && trainerId ? (
-                      <PeerConnectActions
-                        peerId={trainerId}
-                        currentUserId={currentUserId}
-                        enabled={showPeerConnect}
-                      />
-                    ) : null}
-                    <FriendSocialStrip trainer={data} style={styles.heroActionsItem} />
+                ) : null}
+
+                <View style={styles.heroTop}>
+                  <OnlinePulseBorder active={online} borderRadius={radii.pill}>
+                    <View style={styles.heroInner}>
+                      <ProfileAvatar user={data} name={name} size={104} />
+                    </View>
+                  </OnlinePulseBorder>
+
+                  <View style={[styles.presencePill, online ? styles.presencePillLive : styles.presencePillOffline]}>
+                    {online ? <View style={styles.liveDot} /> : null}
+                    <Text style={[styles.presenceText, online ? styles.presenceTextLive : styles.presenceTextOffline]}>
+                      {online ? t("expertProfile.onlineNow") : t("expertProfile.offline")}
+                    </Text>
+                  </View>
+
+                  <View style={styles.nameRow}>
+                    <Text style={styles.name} numberOfLines={2}>
+                      {name}
+                    </Text>
+                    {verified ? <VerifiedBadge size={18} tint={themeColors.success} /> : null}
+                  </View>
+
+                  {categories.length > 0 ? (
+                    <Text style={styles.categoryLine} numberOfLines={2}>
+                      {categories.slice(0, 3).join(" · ")}
+                    </Text>
+                  ) : null}
+                </View>
+
+                <View style={styles.statsStrip}>
+                  <View style={styles.statCell}>
+                    <View style={styles.statValueRow}>
+                      {avgRating != null ? <Icon name="star" size={14} color={themeColors.warning} /> : null}
+                      <Text style={styles.statValue}>{avgRating != null ? avgRating.toFixed(1) : "—"}</Text>
+                    </View>
+                    <Text style={styles.statLabel}>
+                      {avgRating != null
+                        ? t("expertProfile.statReviews", {
+                            defaultValue: "{{count}} reviews",
+                            count: reviewCount || reviews.length,
+                          })
+                        : t("expertProfile.statNoReviews", { defaultValue: "No reviews yet" })}
+                    </Text>
+                  </View>
+                  <View style={styles.statDivider} />
+                  <View style={styles.statCell}>
+                    <Text style={styles.statValue}>{hourly != null ? `$${hourly.toFixed(0)}` : "—"}</Text>
+                    <Text style={styles.statLabel}>{t("expertProfile.statPerHour", { defaultValue: "per hour" })}</Text>
+                  </View>
+                  <View style={styles.statDivider} />
+                  <View style={styles.statCell}>
+                    <Text style={styles.statValue}>{completedCount > 0 ? String(completedCount) : "New"}</Text>
+                    <Text style={styles.statLabel}>
+                      {completedCount > 0
+                        ? t("expertProfile.statSessions", { defaultValue: "sessions" })
+                        : t("expertProfile.statNewCoach", { defaultValue: "coach" })}
+                    </Text>
                   </View>
                 </View>
-              ) : null}
 
-              <View style={styles.heroTop}>
-                <OnlinePulseBorder active={online} borderRadius={radii.pill}>
-                  <View style={styles.heroInner}>
-                    <ProfileAvatar user={data} name={name} size={104} />
-                  </View>
-                </OnlinePulseBorder>
+                {showBooking && hideForMissingPin ? (
+                  <Banner
+                    tone="warning"
+                    title="Not available right now"
+                    description="This expert isn’t available for booking at the moment."
+                  />
+                ) : showBooking && !canBookInstant ? (
+                  <Banner
+                    tone="warning"
+                    title="Not bookable yet"
+                    description={bookabilityItems.map((item) => `• ${item.label}`).join("\n")}
+                  />
+                ) : null}
 
-                <View style={[styles.presencePill, online ? styles.presencePillLive : styles.presencePillOffline]}>
-                  {online ? <View style={styles.liveDot} /> : null}
-                  <Text style={[styles.presenceText, online ? styles.presenceTextLive : styles.presenceTextOffline]}>
-                    {online ? t("expertProfile.onlineNow") : t("expertProfile.offline")}
-                  </Text>
-                </View>
-
-                <View style={styles.nameRow}>
-                  <Text style={styles.name} numberOfLines={2}>
-                    {name}
-                  </Text>
-                  {verified ? <VerifiedBadge size={18} tint={themeColors.success} /> : null}
-                </View>
-
-                {categories.length > 0 ? (
-                  <Text style={styles.categoryLine} numberOfLines={2}>
-                    {categories.slice(0, 3).join(" · ")}
+                {!showBooking ? (
+                  <Text
+                    style={[
+                      typography.caption,
+                      { color: themeColors.textMuted },
+                    ]}
+                  >
+                    Peer view: booking is for enthusiasts. Connect below.
                   </Text>
                 ) : null}
               </View>
 
-              <View style={styles.statsStrip}>
-                <View style={styles.statCell}>
-                  <View style={styles.statValueRow}>
-                    {avgRating != null ? <Icon name="star" size={14} color={themeColors.warning} /> : null}
-                    <Text style={styles.statValue}>{avgRating != null ? avgRating.toFixed(1) : "—"}</Text>
-                  </View>
-                  <Text style={styles.statLabel}>
-                    {avgRating != null
-                      ? t("expertProfile.statReviews", {
-                          defaultValue: "{{count}} reviews",
-                          count: reviewCount || reviews.length,
-                        })
-                      : t("expertProfile.statNoReviews", { defaultValue: "No reviews yet" })}
-                  </Text>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.statCell}>
-                  <Text style={styles.statValue}>{hourly != null ? `$${hourly.toFixed(0)}` : "—"}</Text>
-                  <Text style={styles.statLabel}>{t("expertProfile.statPerHour", { defaultValue: "per hour" })}</Text>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.statCell}>
-                  <Text style={styles.statValue}>{completedCount > 0 ? String(completedCount) : "New"}</Text>
-                  <Text style={styles.statLabel}>
-                    {completedCount > 0
-                      ? t("expertProfile.statSessions", { defaultValue: "sessions" })
-                      : t("expertProfile.statNewCoach", { defaultValue: "coach" })}
-                  </Text>
-                </View>
-              </View>
-
-              {showBooking && hideForMissingPin ? (
-                <Banner
-                  tone="warning"
-                  title="Not available right now"
-                  description="This expert isn’t available for booking at the moment."
-                />
-              ) : showBooking && !canBookInstant ? (
-                <Banner
-                  tone="warning"
-                  title="Not bookable yet"
-                  description={bookabilityItems.map((item) => `• ${item.label}`).join("\n")}
-                />
-              ) : null}
-
-              {!showBooking ? (
-                <Text
-                  style={[
-                    typography.caption,
-                    { color: themeColors.textMuted },
-                  ]}
-                >
-                  Peer view: booking is for enthusiasts. Connect below.
-                </Text>
-              ) : null}
-            </View>
-
-            {showInstantCard ? (
-              <View
-                style={styles.instantCard}
-                onLayout={(e: LayoutChangeEvent) => {
-                  instantCardY.current = e.nativeEvent.layout.y;
-                }}
-              >
-                <View style={styles.instantLivePill}>
-                  <View style={styles.liveDot} />
-                  <Text style={styles.instantLiveLabel}>
-                    {t("expertProfile.instantCardLive", { name: firstName })}
-                  </Text>
-                </View>
-                <View style={styles.instantCopy}>
-                  <Text style={styles.instantTitle}>
-                    {t("expertProfile.instantCardTitle", { name: firstName })}
-                  </Text>
-                  <Text style={styles.instantBody}>{t("expertProfile.instantCardBody")}</Text>
-                </View>
-
-                <View style={styles.instantSteps}>
-                  <View style={styles.instantStepsTrack} />
-                  {(
-                    [
-                      ["time-outline", t("expertProfile.instantStepPick")],
-                      ["checkmark-circle-outline", t("expertProfile.instantStepAccept", { name: firstName })],
-                      ["videocam-outline", t("expertProfile.instantStepLive")],
-                    ] as const
-                  ).map(([icon, label], i) => (
-                    <View key={icon} style={styles.instantStep}>
-                      <View style={styles.instantStepIcon}>
-                        <Icon name={icon} size={18} color={themeColors.brandNavy} />
-                        <View style={styles.instantStepBadge}>
-                          <Text style={styles.instantStepBadgeText}>{i + 1}</Text>
-                        </View>
-                      </View>
-                      <Text style={styles.instantStepText} numberOfLines={2}>
-                        {label}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-
+              {showInstantCard ? (
                 <View
+                  style={styles.instantCard}
                   onLayout={(e: LayoutChangeEvent) => {
-                    const { y, height } = e.nativeEvent.layout;
-                    instantCtaBottom.current = y + height;
+                    instantCardY.current = e.nativeEvent.layout.y;
                   }}
                 >
-                  <Button
-                    label={t("expertProfile.instantCardCta")}
-                    leftIcon="flash"
-                    size="lg"
-                    onPress={openInstant}
-                  />
-                </View>
-                <View style={styles.instantRefundRow}>
-                  <Icon name="shield-checkmark-outline" size={14} color={themeColors.success} />
-                  <Text style={styles.instantRefund}>
-                    {t("expertProfile.instantCardRefund", { name: firstName })}
-                  </Text>
-                </View>
-              </View>
-            ) : null}
+                  <View style={styles.instantLivePill}>
+                    <View style={styles.liveDot} />
+                    <Text style={styles.instantLiveLabel}>
+                      {t("expertProfile.instantCardLive", { name: firstName })}
+                    </Text>
+                  </View>
+                  <View style={styles.instantCopy}>
+                    <Text style={styles.instantTitle}>
+                      {t("expertProfile.instantCardTitle", { name: firstName })}
+                    </Text>
+                    <Text style={styles.instantBody}>{t("expertProfile.instantCardBody")}</Text>
+                  </View>
 
-            {showScheduleCta ? (
-            <ProfileSection title={t("expertProfile.todayAvailability")} styles={styles}>
-              {todayOpenCount != null && todayOpenCount > 0 ? (
-                <>
-                  <Text style={styles.bodyText}>
-                    {t("expertProfile.slotsLeftToday", { count: todayOpenCount })}
-                  </Text>
-                  <View style={styles.todaySlotsRow}>
-                    {todayPreviewChips.map((slot) => {
-                      const statusKey =
-                        slot.status === "yours"
-                          ? "slotYours"
-                          : slot.status === "held"
-                            ? "slotHeld"
-                            : slot.status === "buffer"
-                              ? "slotUnavailable"
-                              : slot.status === "booked"
-                                ? "slotBooked"
-                                : null;
-                      const statusLabel = statusKey
-                        ? t(`scheduledBooking.datetime.${statusKey}`)
-                        : null;
-                      const bookable = !slot.status || slot.status === "available";
-                      return (
-                        <PressableScale
-                          pressedScale={0.94}
-                          key={slot.iso ?? `${slot.time}-${slot.status ?? "open"}`}
-                          style={[
-                            styles.todaySlotChip,
-                            !bookable && styles.todaySlotChipDisabled,
-                          ]}
-                          onPress={bookable ? openSchedule : undefined}
-                          disabled={!bookable}
-                          accessibilityRole="button"
-                          accessibilityLabel={t("bookExpert.bookSlotA11y", {
-                            day: slot.label,
-                            time: slot.time,
-                          })}
-                        >
-                          <Text style={styles.todaySlotDay}>{slot.label}</Text>
-                          <Text style={styles.todaySlotTime}>{slot.time}</Text>
-                          {statusLabel ? (
+                  <View style={styles.instantSteps}>
+                    <View style={styles.instantStepsTrack} />
+                    {(
+                      [
+                        ["time-outline", t("expertProfile.instantStepPick")],
+                        ["checkmark-circle-outline", t("expertProfile.instantStepAccept", { name: firstName })],
+                        ["videocam-outline", t("expertProfile.instantStepLive")],
+                      ] as const
+                    ).map(([icon, label], i) => (
+                      <View key={icon} style={styles.instantStep}>
+                        <View style={styles.instantStepIcon}>
+                          <Icon name={icon} size={18} color={themeColors.brandNavy} />
+                          <View style={styles.instantStepBadge}>
+                            <Text style={styles.instantStepBadgeText}>{i + 1}</Text>
+                          </View>
+                        </View>
+                        <Text style={styles.instantStepText} numberOfLines={2}>
+                          {label}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+
+                  <View
+                    onLayout={(e: LayoutChangeEvent) => {
+                      const { y, height } = e.nativeEvent.layout;
+                      instantCtaBottom.current = y + height;
+                    }}
+                  >
+                    <Button
+                      label={t("expertProfile.instantCardCta")}
+                      leftIcon="flash"
+                      size="lg"
+                      onPress={openInstant}
+                    />
+                  </View>
+                  <View style={styles.instantRefundRow}>
+                    <Icon name="shield-checkmark-outline" size={14} color={themeColors.success} />
+                    <Text style={styles.instantRefund}>
+                      {t("expertProfile.instantCardRefund", { name: firstName })}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
+
+              {showScheduleCta ? (
+              <ProfileSection title={t("expertProfile.todayAvailability")} styles={styles}>
+                {todayOpenCount != null && todayOpenCount > 0 ? (
+                  <>
+                    <Text style={styles.bodyText}>
+                      {t("expertProfile.slotsLeftToday", { count: todayOpenCount })}
+                    </Text>
+                    <View style={styles.todaySlotsRow}>
+                      {todayPreviewChips.map((slot) => {
+                        const statusKey =
+                          slot.status === "yours"
+                            ? "slotYours"
+                            : slot.status === "held"
+                              ? "slotHeld"
+                              : slot.status === "buffer"
+                                ? "slotUnavailable"
+                                : slot.status === "booked"
+                                  ? "slotBooked"
+                                  : null;
+                        const statusLabel = statusKey
+                          ? t(`scheduledBooking.datetime.${statusKey}`)
+                          : null;
+                        const bookable = !slot.status || slot.status === "available";
+                        return (
+                          <PressableScale
+                            pressedScale={0.94}
+                            key={slot.iso ?? `${slot.time}-${slot.status ?? "open"}`}
+                            style={[
+                              styles.todaySlotChip,
+                              !bookable && styles.todaySlotChipDisabled,
+                            ]}
+                            onPress={bookable ? openSchedule : undefined}
+                            disabled={!bookable}
+                            accessibilityRole="button"
+                            accessibilityLabel={t("bookExpert.bookSlotA11y", {
+                              day: slot.label,
+                              time: slot.time,
+                            })}
+                          >
+                            <Text style={styles.todaySlotDay}>{slot.label}</Text>
+                            <Text style={styles.todaySlotTime}>{slot.time}</Text>
+                            {statusLabel ? (
+                              <Text
+                                style={[
+                                  styles.todaySlotStatus,
+                                  slot.status === "yours" && styles.todaySlotStatusYours,
+                                ]}
+                              >
+                                {statusLabel}
+                              </Text>
+                            ) : null}
+                          </PressableScale>
+                        );
+                      })}
+                    </View>
+                    <Pressable accessibilityRole="button" onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
+                      <Text style={styles.calendarLinkText}>{t("expertProfile.openFullCalendar")}</Text>
+                      <Icon name="chevron-forward" size={14} color={themeColors.brandNavy} />
+                    </Pressable>
+                  </>
+                ) : todayPreviewChips.length > 0 ? (
+                  <>
+                    <Text style={styles.bodyText}>{t("expertProfile.noSlotsToday")}</Text>
+                    <View style={styles.todaySlotsRow}>
+                      {todayPreviewChips.map((slot) => {
+                        const statusKey =
+                          slot.status === "yours"
+                            ? "slotYours"
+                            : slot.status === "held"
+                              ? "slotHeld"
+                              : slot.status === "buffer"
+                                ? "slotUnavailable"
+                                : "slotBooked";
+                        return (
+                          <View
+                            key={slot.iso ?? `${slot.time}-${slot.status}`}
+                            style={[styles.todaySlotChip, styles.todaySlotChipDisabled]}
+                          >
+                            <Text style={styles.todaySlotDay}>{slot.label}</Text>
+                            <Text style={styles.todaySlotTime}>{slot.time}</Text>
                             <Text
                               style={[
                                 styles.todaySlotStatus,
                                 slot.status === "yours" && styles.todaySlotStatusYours,
                               ]}
                             >
-                              {statusLabel}
+                              {t(`scheduledBooking.datetime.${statusKey}`)}
                             </Text>
-                          ) : null}
-                        </PressableScale>
-                      );
-                    })}
-                  </View>
-                  <Pressable accessibilityRole="button" onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
-                    <Text style={styles.calendarLinkText}>{t("expertProfile.openFullCalendar")}</Text>
-                    <Icon name="chevron-forward" size={14} color={themeColors.brandNavy} />
-                  </Pressable>
-                </>
-              ) : todayPreviewChips.length > 0 ? (
-                <>
-                  <Text style={styles.bodyText}>{t("expertProfile.noSlotsToday")}</Text>
-                  <View style={styles.todaySlotsRow}>
-                    {todayPreviewChips.map((slot) => {
-                      const statusKey =
-                        slot.status === "yours"
-                          ? "slotYours"
-                          : slot.status === "held"
-                            ? "slotHeld"
-                            : slot.status === "buffer"
-                              ? "slotUnavailable"
-                              : "slotBooked";
-                      return (
-                        <View
-                          key={slot.iso ?? `${slot.time}-${slot.status}`}
-                          style={[styles.todaySlotChip, styles.todaySlotChipDisabled]}
-                        >
-                          <Text style={styles.todaySlotDay}>{slot.label}</Text>
-                          <Text style={styles.todaySlotTime}>{slot.time}</Text>
-                          <Text
-                            style={[
-                              styles.todaySlotStatus,
-                              slot.status === "yours" && styles.todaySlotStatusYours,
-                            ]}
-                          >
-                            {t(`scheduledBooking.datetime.${statusKey}`)}
-                          </Text>
-                        </View>
-                      );
-                    })}
-                  </View>
-                  <Pressable accessibilityRole="button" onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
-                    <Text style={styles.calendarLinkText}>{t("expertProfile.openFullCalendar")}</Text>
-                    <Icon name="chevron-forward" size={14} color={themeColors.brandNavy} />
-                  </Pressable>
-                </>
-              ) : (
-                <>
-                  <Text style={styles.bodyText}>{t("expertProfile.noSlotsToday")}</Text>
-                  <Pressable accessibilityRole="button" onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
-                    <Text style={styles.calendarLinkText}>{t("expertProfile.schedule")}</Text>
-                    <Icon name="calendar-outline" size={14} color={themeColors.brandNavy} />
-                  </Pressable>
-                </>
-              )}
-            </ProfileSection>
-            ) : null}
-
-            {showBooking && !isGuest && trainerId ? (
-              <>
-                <WaitlistToggle trainerId={trainerId} />
-                {showScheduleCta && packagesOn ? (
-                  <TrainerPackagesSection trainerId={trainerId} />
-                ) : null}
-              </>
-            ) : null}
-
-            {categories.length > 0 && (
-              <ProfileSection title={t("expertProfile.specialties")} styles={styles}>
-                <View style={styles.catWrap}>
-                  {categories.map((cat) => (
-                    <View key={cat} style={styles.catChip}>
-                      <Text style={styles.catChipText}>{cat}</Text>
+                          </View>
+                        );
+                      })}
                     </View>
-                  ))}
-                </View>
+                    <Pressable accessibilityRole="button" onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
+                      <Text style={styles.calendarLinkText}>{t("expertProfile.openFullCalendar")}</Text>
+                      <Icon name="chevron-forward" size={14} color={themeColors.brandNavy} />
+                    </Pressable>
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.bodyText}>{t("expertProfile.noSlotsToday")}</Text>
+                    <Pressable accessibilityRole="button" onPress={openSchedule} style={styles.calendarLink} hitSlop={8}>
+                      <Text style={styles.calendarLinkText}>{t("expertProfile.schedule")}</Text>
+                      <Icon name="calendar-outline" size={14} color={themeColors.brandNavy} />
+                    </Pressable>
+                  </>
+                )}
               </ProfileSection>
-            )}
+              ) : null}
 
-            {!!bio && (
-              <ProfileSection title={t("expertProfile.about")} styles={styles}>
-                <Text style={styles.bodyText}>{bio}</Text>
-              </ProfileSection>
-            )}
-
-            {!!teachingStyle && (
-              <ProfileSection title={t("expertProfile.teachingStyle")} styles={styles}>
-                <Text style={styles.bodyText}>{teachingStyle}</Text>
-              </ProfileSection>
-            )}
-
-            {certificateRows.length > 0 && (
-              <ProfileSection title={t("trainerProfile.certificatesTitle")} styles={styles}>
-                {certificateRows.map((cert) => (
-                  <View key={cert.id} style={styles.credentialCard}>
-                    <Text style={styles.credentialTitle}>{cert.title}</Text>
-                    <Text style={styles.bodyText}>{cert.issuer}</Text>
-                    {cert.issued_at ? (
-                      <Text style={styles.credentialMeta}>
-                        {t("trainerProfile.issued")}: {cert.issued_at}
-                        {cert.expires_at ? ` · ${t("trainerProfile.expires")}: ${cert.expires_at}` : ""}
-                      </Text>
-                    ) : null}
-                  </View>
-                ))}
-              </ProfileSection>
-            )}
-
-            {workRows.length > 0 && (
-              <ProfileSection title={t("trainerProfile.workTitle")} styles={styles}>
-                {workRows.map((job) => (
-                  <View key={job.id} style={styles.credentialCard}>
-                    <Text style={styles.credentialTitle}>{job.title}</Text>
-                    {job.company ? <Text style={styles.bodyText}>{job.company}</Text> : null}
-                    <Text style={styles.credentialMeta}>
-                      {job.location} · {job.start_date}
-                      {job.is_current
-                        ? ` – ${t("trainerProfile.present")}`
-                        : job.end_date
-                          ? ` – ${job.end_date}`
-                          : ""}
-                    </Text>
-                    {job.description ? <Text style={styles.bodyText}>{job.description}</Text> : null}
-                  </View>
-                ))}
-              </ProfileSection>
-            )}
-
-            {degreeRows.length > 0 && (
-              <ProfileSection title={t("trainerProfile.degreesTitle")} styles={styles}>
-                {degreeRows.map((deg) => (
-                  <View key={deg.id} style={styles.credentialCard}>
-                    <Text style={styles.credentialTitle}>{deg.degree}</Text>
-                    <Text style={styles.bodyText}>{deg.institution}</Text>
-                    {deg.field_of_study ? (
-                      <Text style={styles.credentialMeta}>{deg.field_of_study}</Text>
-                    ) : null}
-                    {(deg.location || deg.graduation_year) && (
-                      <Text style={styles.credentialMeta}>
-                        {[deg.location, deg.graduation_year].filter(Boolean).join(" · ")}
-                      </Text>
-                    )}
-                  </View>
-                ))}
-              </ProfileSection>
-            )}
-
-            {!!credentials && (
-              <ProfileSection title={t("expertProfile.credentials")} styles={styles}>
-                <Text style={styles.bodyText}>{credentials}</Text>
-              </ProfileSection>
-            )}
-
-            {!!curriculum && (
-              <ProfileSection title={t("expertProfile.curriculum")} styles={styles}>
-                <Text style={styles.bodyText}>{curriculum}</Text>
-              </ProfileSection>
-            )}
-
-            <ProfileSection title={t("expertProfile.reviews")} styles={styles}>
-              {reviews.length === 0 ? (
-                <View style={styles.emptyReviewBox}>
-                  <Icon name="chatbubble-ellipses-outline" size={18} color={themeColors.textMuted} />
-                  <Text style={styles.emptyReviews}>{t("expertProfile.noReviews")}</Text>
-                </View>
-              ) : (
+              {showBooking && !isGuest && trainerId ? (
                 <>
-                  <Text style={styles.reviewMetaText}>
-                    {t("expertProfile.showingReviews", {
-                      shown: Math.min(visibleReviews.length, reviews.length),
-                      count: reviews.length,
-                    })}
-                  </Text>
-                  {visibleReviews.map((r) => (
-                    <View key={r.id} style={styles.reviewCard}>
-                      <View style={styles.reviewTop}>
-                        <Text style={styles.reviewName}>{r.traineeName}</Text>
-                        <View style={styles.reviewStars}>
-                          <Icon name="star" size={14} color={themeColors.warning} />
-                          <Text style={styles.reviewScore}>{r.sessionRating.toFixed(1)}</Text>
-                        </View>
+                  <WaitlistToggle trainerId={trainerId} />
+                  {showScheduleCta && packagesOn ? (
+                    <TrainerPackagesSection trainerId={trainerId} />
+                  ) : null}
+                </>
+              ) : null}
+
+              {categories.length > 0 && (
+                <ProfileSection title={t("expertProfile.specialties")} styles={styles}>
+                  <View style={styles.catWrap}>
+                    {categories.map((cat) => (
+                      <View key={cat} style={styles.catChip}>
+                        <Text style={styles.catChipText}>{cat}</Text>
                       </View>
-                      {!!r.title && <Text style={styles.reviewTitle}>{r.title}</Text>}
-                      {!!r.remarks && <Text style={styles.reviewBody}>{r.remarks}</Text>}
-                      {r.replies.map((m) => (
-                        <Text key={m._id} style={[styles.reviewBody, { fontStyle: "italic" }]}>
-                          {m.authorRole === "trainer"
-                            ? t("expertProfile.coachReply", { defaultValue: "Coach reply: {{reply}}", reply: m.text })
-                            : t("expertProfile.traineeReply", { defaultValue: "Enthusiast: {{reply}}", reply: m.text })}
+                    ))}
+                  </View>
+                </ProfileSection>
+              )}
+
+              {!!bio && (
+                <ProfileSection title={t("expertProfile.about")} styles={styles}>
+                  <Text style={styles.bodyText}>{bio}</Text>
+                </ProfileSection>
+              )}
+
+              {!!teachingStyle && (
+                <ProfileSection title={t("expertProfile.teachingStyle")} styles={styles}>
+                  <Text style={styles.bodyText}>{teachingStyle}</Text>
+                </ProfileSection>
+              )}
+
+              {certificateRows.length > 0 && (
+                <ProfileSection title={t("trainerProfile.certificatesTitle")} styles={styles}>
+                  {certificateRows.map((cert) => (
+                    <View key={cert.id} style={styles.credentialCard}>
+                      <Text style={styles.credentialTitle}>{cert.title}</Text>
+                      <Text style={styles.bodyText}>{cert.issuer}</Text>
+                      {cert.issued_at ? (
+                        <Text style={styles.credentialMeta}>
+                          {t("trainerProfile.issued")}: {cert.issued_at}
+                          {cert.expires_at ? ` · ${t("trainerProfile.expires")}: ${cert.expires_at}` : ""}
                         </Text>
-                      ))}
-                      {!isSelf && !isGuest && r.traineeId && r.traineeId !== currentUserId ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={t("safety.reportReview", { defaultValue: "Report this review" })}
-                          onPress={() =>
-                            promptReport(
-                              t,
-                              {
-                                userId: r.traineeId!,
-                                userName: r.traineeName,
-                                content: { type: "review", id: r.id },
-                              },
-                              { onBlocked: () => refreshBlockState(queryClient) }
-                            )
-                          }
-                          hitSlop={8}
-                          style={{ alignSelf: "flex-end", marginTop: space.xs }}
-                        >
-                          <Text style={styles.viewMoreText}>
-                            {t("safety.reportReview", { defaultValue: "Report this review" })}
-                          </Text>
-                        </Pressable>
                       ) : null}
                     </View>
                   ))}
-                  {hiddenReviewCount > 0 ? (
-                    <Pressable accessibilityRole="button" style={styles.viewMoreBtn} onPress={() => setShowAllReviews(true)}>
-                      <Text style={styles.viewMoreText}>
-                        {t("expertProfile.viewMoreReviews", { count: hiddenReviewCount })}
-                      </Text>
-                    </Pressable>
-                  ) : reviews.length > 5 ? (
-                    <Pressable accessibilityRole="button" style={styles.viewMoreBtn} onPress={() => setShowAllReviews(false)}>
-                      <Text style={styles.viewMoreText}>{t("expertProfile.showLess")}</Text>
-                    </Pressable>
-                  ) : null}
-                </>
+                </ProfileSection>
               )}
-            </ProfileSection>
-            {!isSelf && !isGuest && trainerId ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("safety.reportProfile", { defaultValue: "Report this profile" })}
-                onPress={() =>
-                  promptReport(t, {
-                    userId: trainerId,
-                    userName: name,
-                    content: { type: "profile", id: trainerId },
-                  })
-                }
-                hitSlop={8}
-                style={{ alignSelf: "center", paddingVertical: 16 }}
-              >
-                <Text style={styles.viewMoreText}>
-                  {t("safety.reportProfile", { defaultValue: "Report this profile" })}
-                </Text>
-              </Pressable>
-            ) : null}
-            {!isSelf && !isGuest && trainerId && !trainerBlocked ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("safety.blockExpert", { defaultValue: "Block this expert" })}
-                onPress={() => confirmBlock(t, queryClient, { userId: trainerId, name })}
-                hitSlop={8}
-                style={{ alignSelf: "center", paddingBottom: 16 }}
-              >
-                <Text style={styles.viewMoreText}>
-                  {t("safety.blockExpert", { defaultValue: "Block this expert" })}
-                </Text>
-              </Pressable>
-            ) : null}
-          </ScrollView>
+
+              {workRows.length > 0 && (
+                <ProfileSection title={t("trainerProfile.workTitle")} styles={styles}>
+                  {workRows.map((job) => (
+                    <View key={job.id} style={styles.credentialCard}>
+                      <Text style={styles.credentialTitle}>{job.title}</Text>
+                      {job.company ? <Text style={styles.bodyText}>{job.company}</Text> : null}
+                      <Text style={styles.credentialMeta}>
+                        {job.location} · {job.start_date}
+                        {job.is_current
+                          ? ` – ${t("trainerProfile.present")}`
+                          : job.end_date
+                            ? ` – ${job.end_date}`
+                            : ""}
+                      </Text>
+                      {job.description ? <Text style={styles.bodyText}>{job.description}</Text> : null}
+                    </View>
+                  ))}
+                </ProfileSection>
+              )}
+
+              {degreeRows.length > 0 && (
+                <ProfileSection title={t("trainerProfile.degreesTitle")} styles={styles}>
+                  {degreeRows.map((deg) => (
+                    <View key={deg.id} style={styles.credentialCard}>
+                      <Text style={styles.credentialTitle}>{deg.degree}</Text>
+                      <Text style={styles.bodyText}>{deg.institution}</Text>
+                      {deg.field_of_study ? (
+                        <Text style={styles.credentialMeta}>{deg.field_of_study}</Text>
+                      ) : null}
+                      {(deg.location || deg.graduation_year) && (
+                        <Text style={styles.credentialMeta}>
+                          {[deg.location, deg.graduation_year].filter(Boolean).join(" · ")}
+                        </Text>
+                      )}
+                    </View>
+                  ))}
+                </ProfileSection>
+              )}
+
+              {!!credentials && (
+                <ProfileSection title={t("expertProfile.credentials")} styles={styles}>
+                  <Text style={styles.bodyText}>{credentials}</Text>
+                </ProfileSection>
+              )}
+
+              {!!curriculum && (
+                <ProfileSection title={t("expertProfile.curriculum")} styles={styles}>
+                  <Text style={styles.bodyText}>{curriculum}</Text>
+                </ProfileSection>
+              )}
+
+              <ProfileSection title={t("expertProfile.reviews")} styles={styles}>
+                {reviews.length === 0 ? (
+                  <View style={styles.emptyReviewBox}>
+                    <Icon name="chatbubble-ellipses-outline" size={18} color={themeColors.textMuted} />
+                    <Text style={styles.emptyReviews}>{t("expertProfile.noReviews")}</Text>
+                  </View>
+                ) : (
+                  <>
+                    <Text style={styles.reviewMetaText}>
+                      {t("expertProfile.showingReviews", {
+                        shown: Math.min(visibleReviews.length, reviews.length),
+                        count: reviews.length,
+                      })}
+                    </Text>
+                    {visibleReviews.map((r) => (
+                      <View key={r.id} style={styles.reviewCard}>
+                        <View style={styles.reviewTop}>
+                          <Text style={styles.reviewName}>{r.traineeName}</Text>
+                          <View style={styles.reviewStars}>
+                            <Icon name="star" size={14} color={themeColors.warning} />
+                            <Text style={styles.reviewScore}>{r.sessionRating.toFixed(1)}</Text>
+                          </View>
+                        </View>
+                        {!!r.title && <Text style={styles.reviewTitle}>{r.title}</Text>}
+                        {!!r.remarks && <Text style={styles.reviewBody}>{r.remarks}</Text>}
+                        {r.replies.map((m) => (
+                          <Text key={m._id} style={[styles.reviewBody, { fontStyle: "italic" }]}>
+                            {m.authorRole === "trainer"
+                              ? t("expertProfile.coachReply", { defaultValue: "Coach reply: {{reply}}", reply: m.text })
+                              : t("expertProfile.traineeReply", { defaultValue: "Enthusiast: {{reply}}", reply: m.text })}
+                          </Text>
+                        ))}
+                        {!isSelf && !isGuest && r.traineeId && r.traineeId !== currentUserId ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t("safety.reportReview", { defaultValue: "Report this review" })}
+                            onPress={() =>
+                              promptReport(
+                                t,
+                                {
+                                  userId: r.traineeId!,
+                                  userName: r.traineeName,
+                                  content: { type: "review", id: r.id },
+                                },
+                                { onBlocked: () => refreshBlockState(queryClient) }
+                              )
+                            }
+                            hitSlop={8}
+                            style={{ alignSelf: "flex-end", marginTop: space.xs }}
+                          >
+                            <Text style={styles.viewMoreText}>
+                              {t("safety.reportReview", { defaultValue: "Report this review" })}
+                            </Text>
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    ))}
+                    {hiddenReviewCount > 0 ? (
+                      <Pressable accessibilityRole="button" style={styles.viewMoreBtn} onPress={() => setShowAllReviews(true)}>
+                        <Text style={styles.viewMoreText}>
+                          {t("expertProfile.viewMoreReviews", { count: hiddenReviewCount })}
+                        </Text>
+                      </Pressable>
+                    ) : reviews.length > 5 ? (
+                      <Pressable accessibilityRole="button" style={styles.viewMoreBtn} onPress={() => setShowAllReviews(false)}>
+                        <Text style={styles.viewMoreText}>{t("expertProfile.showLess")}</Text>
+                      </Pressable>
+                    ) : null}
+                  </>
+                )}
+              </ProfileSection>
+              {!isSelf && !isGuest && trainerId ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("safety.reportProfile", { defaultValue: "Report this profile" })}
+                  onPress={() =>
+                    promptReport(t, {
+                      userId: trainerId,
+                      userName: name,
+                      content: { type: "profile", id: trainerId },
+                    })
+                  }
+                  hitSlop={8}
+                  style={{ alignSelf: "center", paddingVertical: 16 }}
+                >
+                  <Text style={styles.viewMoreText}>
+                    {t("safety.reportProfile", { defaultValue: "Report this profile" })}
+                  </Text>
+                </Pressable>
+              ) : null}
+              {!isSelf && !isGuest && trainerId && !trainerBlocked ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("safety.blockExpert", { defaultValue: "Block this expert" })}
+                  onPress={() => confirmBlock(t, queryClient, { userId: trainerId, name })}
+                  hitSlop={8}
+                  style={{ alignSelf: "center", paddingBottom: 16 }}
+                >
+                  <Text style={styles.viewMoreText}>
+                    {t("safety.blockExpert", { defaultValue: "Block this expert" })}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </ScrollView>
+          </KeyboardLiftView>
         )}
 
         {showBooking && (showFooterInstant || showScheduleCta) ? (

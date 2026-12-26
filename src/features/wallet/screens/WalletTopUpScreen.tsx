@@ -2,7 +2,9 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useCallback, useMemo, useState } from "react";
 import { PlatformPayButton, PlatformPay } from "@stripe/stripe-react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { useZizzyStore } from "../../ai/zizzyStore";
 import {
   Platform,
   Pressable,
@@ -51,6 +53,13 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
   const reduceMotion = useReduceMotion();
   const { t  } = useAppTranslation();
   useShellHeaderTitle(t("wallet.addFunds"));
+  // The floating assistant would sit on top of the pay buttons.
+  useFocusEffect(
+    useCallback(() => {
+      useZizzyStore.getState().setCovered("topup", true);
+      return () => useZizzyStore.getState().setCovered("topup", false);
+    }, [])
+  );
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -172,7 +181,8 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
     if (result.code === "canceled") return;
     if (result.code === "timeout") {
       await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
-      notify.info(result.message, { action: { label: t("systemActions.ok"), onPress: () => navigation.goBack() } });
+      notify.info(result.message);
+      navigation.goBack();
       return;
     }
     notify.error(result.message);
@@ -216,7 +226,8 @@ export function WalletTopUpScreen({ navigation, route }: Props) {
 
       if (result.code === "timeout") {
         await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.all });
-        notify.info(result.message, { action: { label: t("systemActions.ok"), onPress: () => navigation.goBack() } });
+        notify.info(result.message);
+        navigation.goBack();
         return;
       }
 

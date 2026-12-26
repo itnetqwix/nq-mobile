@@ -36,6 +36,7 @@ import { projectStrokeToCanvas, strokeForSyncEmit } from "../annotationRenderUti
 import type { PanPoint } from "../clipZoomPanUtils";
 import type { AnnotationShapeKind, RemoteStroke, StrokePoint } from "../useDrawingSync";
 import type { AnnotationTool } from "./MeetingAnnotationToolbar";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 
 type Stroke = { path: SkPath; color: string; width: number };
 
@@ -659,33 +660,35 @@ export function DrawingOverlay({
       </GestureDetector>
 
       <Modal visible={textModalOpen} transparent animationType="fade">
-        <View style={textModalStyles.textModalBackdrop}>
-          <View style={textModalStyles.textModalCard}>
-            <Text style={textModalStyles.textModalTitle}>Add label</Text>
-            <TextInput
-              style={textModalStyles.textInput}
-              value={textDraft}
-              onChangeText={setTextDraft}
-              placeholder="Type annotation text"
-              placeholderTextColor={meetingTheme.textMuted}
-              autoFocus
-            />
-            <View style={textModalStyles.textModalActions}>
-              <Pressable
-                style={textModalStyles.textModalBtnSecondary}
-                onPress={() => {
-                  setTextModalOpen(false);
-                  setTextAnchor(null);
-                }}
-              >
-                <Text style={textModalStyles.textModalBtnSecondaryText}>Cancel</Text>
-              </Pressable>
-              <Pressable style={textModalStyles.textModalBtnPrimary} onPress={confirmText}>
-                <Text style={textModalStyles.textModalBtnPrimaryText}>Add</Text>
-              </Pressable>
+        <KeyboardLiftView style={{ flex: 1 }}>
+          <View style={textModalStyles.textModalBackdrop}>
+            <View style={textModalStyles.textModalCard}>
+              <Text style={textModalStyles.textModalTitle}>Add label</Text>
+              <TextInput
+                style={textModalStyles.textInput}
+                value={textDraft}
+                onChangeText={setTextDraft}
+                placeholder="Type annotation text"
+                placeholderTextColor={meetingTheme.textMuted}
+                autoFocus
+              />
+              <View style={textModalStyles.textModalActions}>
+                <Pressable
+                  style={textModalStyles.textModalBtnSecondary}
+                  onPress={() => {
+                    setTextModalOpen(false);
+                    setTextAnchor(null);
+                  }}
+                >
+                  <Text style={textModalStyles.textModalBtnSecondaryText}>Cancel</Text>
+                </Pressable>
+                <Pressable style={textModalStyles.textModalBtnPrimary} onPress={confirmText}>
+                  <Text style={textModalStyles.textModalBtnPrimaryText}>Add</Text>
+                </Pressable>
+              </View>
             </View>
           </View>
-        </View>
+        </KeyboardLiftView>
       </Modal>
     </>
   );

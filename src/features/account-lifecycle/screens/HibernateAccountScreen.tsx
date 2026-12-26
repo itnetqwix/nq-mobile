@@ -11,6 +11,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
+import { Keyboard } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Banner, Button, FormField, ScreenContainer, ScreenLoadingState } from "../../../components/ui";
 import { haptics } from "../../../lib/haptics";
@@ -23,6 +24,7 @@ import {
 } from "../../auth/api/accountDeletionApi";
 import { requestWakeUpCode, submitWakeUpCode } from "../../auth/api/wakeUpApi";
 import { useAuth } from "../../auth/context/AuthContext";
+import { useExpectedSessionEnd } from "../hooks/useExpectedSessionEnd";
 import {
   ChannelPicker,
   CodeActions,
@@ -37,7 +39,8 @@ const CONTENT = { gap: space.lg } as const;
 
 export function HibernateAccountScreen() {
   const { t } = useAppTranslation();
-  const { signOut, user } = useAuth();
+  const { user } = useAuth();
+  const sessionEnd = useExpectedSessionEnd();
   const email = (user?.email as string) || "";
   const phone = (user?.mobile_no as string) || "";
 
@@ -82,7 +85,7 @@ export function HibernateAccountScreen() {
     mutationFn: () =>
       sent?.accountId
         ? submitWakeUpCode(sent.accountId, code)
-        : confirmHibernateOtp({ code, reason: reason.trim() || undefined }),
+        : sessionEnd.run(() => confirmHibernateOtp({ code, reason: reason.trim() || undefined })),
     onSuccess: async () => {
       haptics.success();
       if (!sent?.accountId) {
@@ -109,7 +112,7 @@ export function HibernateAccountScreen() {
     return (
       <ScreenContainer
         contentStyle={{ justifyContent: "center" }}
-        footer={<Button size="lg" label={t("accountLifecycle.signOut")} onPress={() => void signOut()} />}
+        footer={<Button size="lg" label={t("accountLifecycle.signOut")} onPress={sessionEnd.finish} />}
       >
         <LifecycleHero icon="moon-outline" title={t("hibernate.doneTitle")} body={t("hibernate.doneBody")} />
       </ScreenContainer>
@@ -165,7 +168,10 @@ export function HibernateAccountScreen() {
           size="lg"
           label={t("accountLifecycle.sendCode")}
           loading={send.isPending}
-          onPress={() => send.mutate()}
+          onPress={() => {
+            Keyboard.dismiss();
+            send.mutate();
+          }}
         />
       }
     >

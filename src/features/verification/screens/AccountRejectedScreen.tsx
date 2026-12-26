@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AccountType } from "../../../constants/accountType";
+import { AuthEscapeLink } from "../../auth/components/AuthEscapeLink";
+import { PendingDeletionNotice } from "../../account-lifecycle/components/PendingDeletionNotice";
 import { useAuth } from "../../auth/context/AuthContext";
 import { reapplyAccount } from "../../clips/api/clipsApi";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
@@ -45,6 +47,8 @@ export function AccountRejectedScreen({ onReapplied }: Props) {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.body}>
+        <AuthEscapeLink variant="signout" />
+        <PendingDeletionNotice />
         <Text style={styles.title}>{t("verification.accountRejectedTitle")}</Text>
         <Text style={styles.lead}>{t("verification.accountRejectedLead")}</Text>
         {reason ? (
@@ -66,6 +70,17 @@ export function AccountRejectedScreen({ onReapplied }: Props) {
           ) : (
             <Text style={styles.btnText}>{t("verification.reapplyCta")}</Text>
           )}
+        </Pressable>
+        <Pressable
+          style={styles.support}
+          accessibilityRole="button"
+          onPress={() =>
+            void Linking.openURL("mailto:support@netqwix.com?subject=Account not approved").catch(() =>
+              setError("support@netqwix.com")
+            )
+          }
+        >
+          <Text style={styles.supportText}>{t("verification.contactSupport")}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -98,6 +113,8 @@ function useStyles() {
         alignItems: "center",
       },
       btnDisabled: { opacity: 0.6 },
+      support: { alignItems: "center", paddingVertical: space.md },
+      supportText: { color: c.brandAccent, ...typography.bodyMdStrong },
       btnText: { color: c.brandTextOn, ...typography.bodyLgStrong },
     })
   );

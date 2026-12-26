@@ -15,7 +15,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -52,6 +51,7 @@ import { Icon } from "@/components/ui";
 import {
   validatePromoCode,
 } from "../../promo/validatePromoApi";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 
 const FALLBACK_EXTENSION_DURATIONS = [5, 10, 15, 30] as const;
 const EXTENSION_MANUAL_PAY_ONLY = false;
@@ -1033,9 +1033,8 @@ export function SessionExtensionModal({
       animationType="slide"
       onRequestClose={handleClose}
     >
-      <KeyboardAvoidingView
+      <KeyboardLiftView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={[styles.backdrop, { paddingBottom: insets.bottom + space.md }]}>
           <LightThemeScope>
@@ -1050,7 +1049,7 @@ export function SessionExtensionModal({
             </ScrollView>
           </LightThemeScope>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardLiftView>
     </Modal>
   );
 }

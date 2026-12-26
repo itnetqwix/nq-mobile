@@ -128,6 +128,9 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
   const onDepartureInitiated = useCallback(() => {
     awaitingDepartureRef.current = true;
   }, []);
+  const onDepartureRefused = useCallback(() => {
+    awaitingDepartureRef.current = false;
+  }, []);
 
   const handleCallEnded = useCallback(() => {
     if (awaitingDepartureRef.current) {
@@ -342,6 +345,7 @@ export function NativeMeetingScreen({ navigation, route }: Props) {
           }}
           onPostCallFlowStart={beginPostCallFlow}
           onDepartureInitiated={onDepartureInitiated}
+          onDepartureRefused={onDepartureRefused}
           peerEndedCall={peerEndedCall}
           myId={me._id}
           peerId={peer._id}

@@ -19,6 +19,7 @@ import { peekLastAuthMethod, setLastAuthMethod } from "../lib/lastAuthMethod";
 import { getRememberMe } from "../session/rememberMe";
 import { Icon } from "@/components/ui";
 import { formatLockWait, useLoginLockout } from "../hooks/useLoginLockout";
+import { getTwoFactorChallenge } from "../lib/twoFactorChallenge";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -81,6 +82,11 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
 
         return;
       }
+      const challenge = getTwoFactorChallenge(err);
+      if (challenge) {
+        navigation.navigate("TwoFactorChallenge", { ...challenge, signInMethod: "password" });
+        return;
+      }
       shake();
       // Lockout state is shown inline (banner + disabled button), not in an alert.
       if (lockout.handleError(err)) return;
@@ -126,6 +132,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
                 {t("auth.dontHaveAccount", { defaultValue: "Don't have an account?" })}
               </Text>
               <Pressable
+                testID="login-create-account"
                 onPress={() => navigation.navigate("SignUp")}
                 accessibilityRole="button"
                 hitSlop={12}
@@ -170,6 +177,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
         <Animated.View style={shakeStyle}>
           <View style={styles.fields}>
             <FormField
+              testID="login-email"
               label={t("auth.email")}
               autoCapitalize="none"
               autoCorrect={false}
@@ -190,6 +198,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
             />
             <FormField
               ref={passwordRef}
+              testID="login-password"
               label={t("auth.password")}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
@@ -230,6 +239,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
               <Text style={styles.rememberLabel}>{t("auth.rememberMe")}</Text>
             </Pressable>
             <Pressable
+              testID="login-forgot"
               onPress={() => navigation.navigate("ForgotPassword")}
               accessibilityRole="link"
               hitSlop={12}
@@ -254,6 +264,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
 
           {/* Stays enabled with empty fields: pressing it says what is missing, inline. */}
           <Button
+            testID="login-submit"
             label={
               lockout.locked
                 ? t("auth.lockedCta", { wait: formatLockWait(lockout.remaining) })
@@ -269,6 +280,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
         <SocialAuthButtons navigation={navigation} onTokens={onSocialTokens}>
           <View>
             <Pressable
+              testID="login-magic-link"
               onPress={() =>
                 navigation.navigate("MagicLinkRequest", {
                   prefillEmail: email.trim() || undefined,

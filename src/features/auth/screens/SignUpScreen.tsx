@@ -1,6 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View, type TextInputInstance } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  Switch,
+  Text,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+  type TextInputInstance,
+} from "react-native";
 import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import {
   Avatar,
@@ -56,10 +66,7 @@ import { SocialAuthButtons } from "../components/SocialAuthButtons";
 import { useAuth } from "../context/AuthContext";
 import { useLoader } from "../../../components/brand/LoaderProvider";
 import { promptEnableAppUnlock } from "../security/appUnlock";
-import {
-  isSignupPasswordValid,
-  signupPasswordError,
-} from "../utils/passwordValidation";
+import { signupPasswordError } from "../utils/passwordValidation";
 import type { AuthScreenProps } from "../../../navigation/types";
 import { useReferralSignupParams } from "../../referral/hooks/useReferralSignupParams";
 import { fetchReferralResolve } from "../../referral/api/referralApi";
@@ -72,6 +79,7 @@ import {
 } from "../../referral/lib/referralTouchStore";
 import {
   clearSignupDraft,
+  isEmailVerificationFresh,
   loadSignupDraft,
   saveSignupDraft,
 } from "../lib/signupDraftStorage";
@@ -80,6 +88,7 @@ import {
   minAgeForAccountType,
   validateSignupDateOfBirth,
 } from "../lib/agePolicy";
+import { isValidFullName } from "../lib/fullName";
 import { useSignUpStyles } from "./signUpStyles";
 
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -140,6 +149,10 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   const [emailAvailable, setEmailAvailable] = useState<boolean | null>(
     isSsoSignup ? true : null
   );
+  const emailVerifiedAtRef = useRef<string | undefined>(undefined);
+  /** The availability check itself failed (offline, rate limit): not the same as "taken". */
+  const [emailCheckError, setEmailCheckError] = useState<string | null>(null);
+  const [emailCheckAttempt, setEmailCheckAttempt] = useState(0);
   const [expertProfile, setExpertProfile] = useState<ExpertProfileDraft>(
     emptyExpertProfileDraft
   );
@@ -203,6 +216,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     }
     let cancelled = false;
     setEmailAvailable(null);
+    setEmailCheckError(null);
     const timer = setTimeout(() => {
       void (async () => {
         try {
@@ -218,8 +232,8 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
           } else if (!suggestedInviteTypeRef.current) {
             setInviteNotice(null);
           }
-        } catch {
-          if (!cancelled) setEmailAvailable(false);
+        } catch (e) {
+          if (!cancelled) setEmailCheckError(getApiErrorMessage(e));
         }
       })();
     }, 450);
@@ -227,7 +241,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [email, t, isSsoSignup]);
+  }, [email, t, isSsoSignup, emailCheckAttempt]);
 
   const referralResolveQuery = useQuery({
     queryKey: queryKeys.referral.resolve(debouncedCode, referrerIdParam),
@@ -269,7 +283,12 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
         void clearSignupDraft();
         return;
       }
-      if (draft.step) setStep(draft.step as SignUpStep);
+      const stillVerified =
+        Boolean(draft.emailVerified) && isEmailVerificationFresh(draft.emailVerifiedAt);
+      if (draft.step) {
+        const lapsed = draft.step === "password" && !stillVerified;
+        setStep(lapsed ? "verify" : (draft.step as SignUpStep));
+      }
       if (draft.fullname) setFullname(draft.fullname);
       if (draft.email) setEmail(draft.email);
       if (draft.mobile) {
@@ -283,7 +302,10 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       }
       if (draft.category !== undefined) setCategory(draft.category);
       if (draft.dateOfBirth) setDateOfBirth(draft.dateOfBirth);
-      if (draft.emailVerified) setEmailVerified(true);
+      if (stillVerified) {
+        emailVerifiedAtRef.current = draft.emailVerifiedAt;
+        setEmailVerified(true);
+      }
       if (draft.phoneVerified) setPhoneVerified(true);
     });
   }, [isSsoSignup]);
@@ -299,6 +321,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
       category,
       dateOfBirth,
       emailVerified,
+      emailVerifiedAt: emailVerified ? emailVerifiedAtRef.current : undefined,
       phoneVerified,
     });
   }, [
@@ -325,6 +348,12 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
 
   const categories = categoriesQuery.data ?? [];
   const [submitting, setSubmitting] = useState(false);
+  // Every step shares one ScrollView, so a new step must start at the top.
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [step]);
+
   const emailRef = useRef<TextInputInstance>(null);
   const newPasswordRef = useRef<TextInputInstance>(null);
   const confirmPasswordRef = useRef<TextInputInstance>(null);
@@ -437,7 +466,13 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
         );
       }
     } catch (err) {
-      Alert.alert(t("auth.signUpFailed"), getApiErrorMessage(err));
+      const message = getApiErrorMessage(err);
+      // The server only honours an email code for a while; send them back for a new one.
+      if (mode === "password" && /verify your email/i.test(message)) {
+        setEmailVerified(false);
+        setStep("verify");
+      }
+      Alert.alert(t("auth.signUpFailed"), message);
       return;
     } finally {
       // Always dismiss the loader before yielding so the dashboard is
@@ -450,12 +485,13 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   };
 
   const profileError = (): string | null => {
-    if (!fullname.trim() || !/^[A-Za-z\s]+$/.test(fullname.trim())) {
+    if (!isValidFullName(fullname)) {
       return t("auth.fullNameInvalid");
     }
     if (!EMAIL_RE.test(email.trim())) return t("auth.emailInvalidShort");
-    if (!isSsoSignup && emailAvailable === false) {
-      return t("auth.emailAlreadyRegistered");
+    if (!isSsoSignup && emailAvailable !== true) {
+      if (emailAvailable === false) return t("auth.emailAlreadyRegistered");
+      return emailCheckError ?? t("auth.checkingEmail");
     }
     // Phone is optional (App Store 5.1.1(v)); validate only when entered.
     if (phoneNational.trim() && !isValidNationalPhone(phoneCountry, phoneNational)) {
@@ -554,6 +590,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
   };
 
   const onContinueFromProfile = () => {
+    if (emailCheckError) setEmailCheckAttempt((n) => n + 1);
     const err = profileError();
     if (err) {
       Alert.alert(t("auth.checkFormTitle"), err);
@@ -660,6 +697,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
     <AuthModalChrome>
       <ScreenContainer
         scroll
+        scrollRef={scrollRef}
         dismissKeyboardOnTap
         applyTopInset={false}
         applyBottomInset={false}
@@ -762,6 +800,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               />
             </View>
             <Button
+              testID="signup-continue"
               label={t("auth.continue")}
               size="lg"
               onPress={onContinueFromAccountType}
@@ -788,10 +827,10 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               />
             </ScrollView>
             <Button
+              testID="signup-continue"
               label={t("auth.continue")}
               size="lg"
               onPress={onContinueFromCategory}
-              disabled={!category}
             />
           </Stack>
         ) : null}
@@ -817,6 +856,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               </View>
             ) : null}
             <FormField
+              testID="signup-fullname"
               label={t("auth.fullName")}
               value={fullname}
               onChangeText={setFullname}
@@ -830,6 +870,7 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
             />
             <FormField
               ref={emailRef}
+              testID="signup-email"
               label={t("auth.email")}
               textContentType="emailAddress"
               autoComplete="email"
@@ -858,6 +899,9 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
                 {t("auth.emailAlreadyRegistered")}
               </Text>
             ) : null}
+            {emailCheckError ? (
+              <Text style={[styles.categoryHint, { color: c.danger }]}>{emailCheckError}</Text>
+            ) : null}
             <PhoneCountryInput
               label={t("auth.phoneOptional", { defaultValue: "Phone number (optional)" })}
               country={phoneCountry}
@@ -884,10 +928,10 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               })}
             </Text>
             <Button
+              testID="signup-continue"
               label={t("auth.continue")}
               size="lg"
               onPress={onContinueFromProfile}
-              disabled={Boolean(profileError()) || (!isSsoSignup && emailAvailable !== true)}
             />
           </Stack>
         ) : null}
@@ -902,10 +946,10 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               ssoPicture={ssoPicture}
             />
             <Button
+              testID="signup-continue"
               label={t("auth.continue")}
               size="lg"
               onPress={onContinueFromExpertProfile}
-              disabled={Boolean(expertProfileError())}
             />
           </Stack>
         ) : null}
@@ -919,10 +963,10 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               }
             />
             <Button
+              testID="signup-continue"
               label={t("auth.continue")}
               size="lg"
               onPress={onContinueFromAvailability}
-              disabled={Boolean(expertAvailabilityError())}
             />
           </Stack>
         ) : null}
@@ -945,7 +989,10 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
                 channel="email"
                 email={email}
                 verified={emailVerified}
-                onVerified={() => setEmailVerified(true)}
+                onVerified={() => {
+                  emailVerifiedAtRef.current = new Date().toISOString();
+                  setEmailVerified(true);
+                }}
                 onPendingInvite={(invite) => {
                   if (invite?.hasInvite) {
                     setInviteNotice(
@@ -998,7 +1045,6 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               size="lg"
               loading={submitting && isSsoSignup}
               onPress={onContinueFromVerify}
-              disabled={Boolean(verifyError())}
             />
           </Stack>
         ) : null}
@@ -1078,12 +1124,6 @@ export function SignUpScreen({ navigation, route }: AuthScreenProps<"SignUp">) {
               loading={submitting}
               onPress={onSubmit}
               size="lg"
-              disabled={
-                !isSignupPasswordValid(password) ||
-                password !== confirmPassword ||
-                !acceptedTermsAndPrivacy ||
-                !tcpa
-              }
             />
           </Stack>
         ) : null}

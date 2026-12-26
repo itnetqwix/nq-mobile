@@ -33,6 +33,8 @@ import {
   resolveWithdrawFeeRegion,
 } from "../lib/estimateBankWithdrawFee";
 import { useCurrencyFormatter } from "../../../lib/intl";
+import { MoneyBlockedNotice } from "../../verification/components/MoneyBlockedNotice";
+import { useTrainerSoftGate } from "../../verification/softGate/TrainerSoftGateContext";
 
 type Props = {
   showPreference?: boolean;
@@ -41,10 +43,12 @@ type Props = {
 
 type Pref = "wallet_fast" | "bank_standard";
 
-export function TrainerWithdrawSection({
-  showPreference = true,
-  onNavigateConnect,
-}: Props) {
+export function TrainerWithdrawSection(props: Props) {
+  const { moneyBlocked } = useTrainerSoftGate();
+  return moneyBlocked ? <MoneyBlockedNotice /> : <WithdrawControls {...props} />;
+}
+
+function WithdrawControls({ showPreference = true, onNavigateConnect }: Props) {
   const { t } = useAppTranslation();
   const fmt = useCurrencyFormatter();
   const navigation = useNavigation<NativeStackNavigationProp<WalletStackParamList>>();

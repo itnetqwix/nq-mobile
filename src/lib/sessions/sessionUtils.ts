@@ -183,6 +183,25 @@ export function hasViewerAckedEarlyEnd(session: any, isTrainer: boolean): boolea
   return !!raw;
 }
 
+export type LessonEndBlock = "not_started" | "not_both_joined";
+
+/**
+ * Why this lesson cannot be marked as ended yet, or null when it can. Mirrors the
+ * API's `lessonEndRefusal`: it has started (instant lessons have no start check)
+ * and both sides have joined it.
+ */
+export function lessonEndBlock(
+  session: any,
+  bothJoined: boolean,
+  now = new Date()
+): LessonEndBlock | null {
+  if (!isInstantLesson(session)) {
+    const start = getSessionStart(session);
+    if (start && now.getTime() < start.getTime()) return "not_started";
+  }
+  return bothJoined ? null : "not_both_joined";
+}
+
 /** Show "session ended?" actions in the Confirmed tab during an active booked window. */
 export function canPromptEarlySessionEnd(
   session: any,
@@ -201,16 +220,17 @@ export function canPromptEarlySessionEnd(
 
   const start = getSessionStart(session);
   if (!start) return false;
-  const sessionStarted =
-    !!session?.both_joined_at ||
-    !!session?.first_joined_at ||
-    nowMs >= start.getTime() - EARLY_JOIN_MS;
-  if (!sessionStarted) return false;
 
+  // A lesson that already ended can still be acknowledged.
   if (session?.actual_end_at) {
-    return !hasViewerAckedEarlyEnd(session, isTrainer);
+    const sessionStarted =
+      !!session?.both_joined_at ||
+      !!session?.first_joined_at ||
+      nowMs >= start.getTime() - EARLY_JOIN_MS;
+    return sessionStarted && !hasViewerAckedEarlyEnd(session, isTrainer);
   }
 
+  if (lessonEndBlock(session, !!session?.both_joined_at, now)) return false;
   return nowMs < bookedEnd.getTime();
 }
 
@@ -283,6 +303,27 @@ export function formatSessionWhen(session: any): { dateLabel: string; timeLabel:
     ? `${formatClock12(start)} – ${formatClock12(end)}`
     : formatClock12(start);
   return { dateLabel, timeLabel };
+}
+
+/** The other person on a booking: the populated profile first, the raw id field as a fallback. */
+export function sessionPeer(session: any, viewerIsTrainer: boolean): any {
+  return viewerIsTrainer
+    ? session?.trainee_info ?? session?.trainee_id
+    : session?.trainer_info ?? session?.trainer_id;
+}
+
+/** One line for a lesson in a list: date with year, clock times, instant marker. */
+export function formatSessionLabel(session: any): string {
+  if (!session) return "Session";
+  const d = session.booked_date ? new Date(session.booked_date) : null;
+  const datePart = d
+    ? d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+    : "—";
+  // Without both times the formatter would fall back to midnight of the booked date.
+  const time =
+    session.start_time && session.end_time ? ` · ${formatSessionWhen(session).timeLabel}` : "";
+  const instant = session.is_instant ? " · Instant lesson" : "";
+  return `${datePart}${time}${instant}`;
 }
 
 export function getInstantAcceptDeadlineMs(session: any): number | null {
@@ -770,7 +811,9 @@ export function filterSessionsForStatusTab(
     if (isCancelledRow) return false;
 
     if (tab === "completed") {
-      if (isEarlyEndedWithinBookedWindow(session, now)) return false;
+      // Rejoinable rows wait on the active tabs. A row the server already marked completed
+      // is in no other list, so it shows here at once.
+      if (status !== "completed" && isEarlyEndedWithinBookedWindow(session, now)) return false;
       return (
         status === "completed" ||
         phase === "completed" ||

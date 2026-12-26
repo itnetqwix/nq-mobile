@@ -83,11 +83,11 @@ export function useBookingPromo({ visible, bookingType, trainerId, expectedPrice
       const code = (override ?? (typeof couponCode === "string" ? couponCode : "")).trim();
       if (!code) {
         setCouponError("Please enter a promo code.");
-        return;
+        return false;
       }
       if (code.length > MAX_COUPON_LENGTH) {
         setCouponError(`Promo code cannot exceed ${MAX_COUPON_LENGTH} characters.`);
-        return;
+        return false;
       }
       if (override) setCouponCode(override);
       setPromoValidating(true);
@@ -105,14 +105,17 @@ export function useBookingPromo({ visible, bookingType, trainerId, expectedPrice
           void queryClient.invalidateQueries({
             queryKey: queryKeys.referral.checkoutPreview(bookingType, expectedPrice, code, trainerId),
           });
+          return true;
         } else {
           setPromoResult(null);
           setCouponError(data?.reason || "Invalid promo code.");
+          return false;
         }
       } catch (err) {
         setPromoResult(null);
         // A generic message would hide the real cause (401 / network / 500).
         setCouponError(getApiErrorMessage(err, "Failed to validate promo code."));
+        return false;
       } finally {
         setPromoValidating(false);
       }
@@ -125,6 +128,23 @@ export function useBookingPromo({ visible, bookingType, trainerId, expectedPrice
     setPromoResult(null);
     setCouponError("");
   }, []);
+
+  // The review step and the payment calls read `couponCode`, so past the promo step it must
+  // hold either a code the server accepted or nothing.
+  const dropUnappliedPromo = useCallback(() => {
+    if (!promoResult) handleRemovePromo();
+  }, [promoResult, handleRemovePromo]);
+
+  /** "Continue" on the promo step. False = stay and show why the typed code was refused. */
+  const settlePromo = useCallback(async () => {
+    if (promoResult || !couponCode.trim()) return true;
+    // Refusal already on screen and the text unchanged: go on without the code.
+    if (couponError) {
+      handleRemovePromo();
+      return true;
+    }
+    return handleApplyPromo();
+  }, [promoResult, couponCode, couponError, handleRemovePromo, handleApplyPromo]);
 
   const checkoutPreviewQuery = useQuery({
     queryKey: queryKeys.referral.checkoutPreview(bookingType, expectedPrice, couponCode.trim(), trainerId),
@@ -179,6 +199,8 @@ export function useBookingPromo({ visible, bookingType, trainerId, expectedPrice
     validateCoupon,
     handleApplyPromo,
     handleRemovePromo,
+    dropUnappliedPromo,
+    settlePromo,
     clearPromoResult,
     resetPromo,
     promoDiscountAmount,

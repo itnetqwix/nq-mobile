@@ -43,6 +43,7 @@ import {
   parseChatAssistantPayload,
 } from "./parseChatAssistantResponse";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
+import { StatusBar } from "expo-status-bar";
 import { Icon } from "@/components/ui";
 import { sendAssistantMessages, transcribeAudio } from "./aiApi";
 import { ensureAiConsent, grantAiConsent, hasAiConsent } from "./aiConsent";
@@ -204,6 +205,7 @@ function useAiAssistantStyles() {
         gap: 8,
         paddingHorizontal: space.sm,
         paddingTop: 8,
+        paddingBottom: 8,
         borderTopWidth: 1,
         backgroundColor: palette.surface,
         borderTopColor: palette.border,
@@ -653,6 +655,7 @@ export default function AIAssistantScreen({
 
   return (
     <View style={styles.container}>
+      {variant === "stack" ? <StatusBar style="light" /> : null}
       <View
         style={[
           styles.header,
@@ -709,6 +712,7 @@ export default function AIAssistantScreen({
 
       <KeyboardStickyComposerLayout
         style={styles.flex}
+        avoidKeyboard={variant !== "call"}
         composer={
           <View style={styles.inputBar}>
             {recordingUi ? (

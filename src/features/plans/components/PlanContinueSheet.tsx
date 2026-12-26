@@ -65,6 +65,11 @@ export function PlanContinueSheet() {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
 
+  /** This sheet closes first: iOS drops a modal presented while another is still on screen. */
+  const openPlansNext: typeof openPlans = (reason, planId) => {
+    setTimeout(() => openPlans(reason, planId), 600);
+  };
+
   const openBilling = () =>
     run("update_payment", async () => {
       if (info.actions?.canManageBilling && canPurchaseLockerPlans()) {
@@ -77,7 +82,7 @@ export function PlanContinueSheet() {
 
   const renew = () =>
     run("renew", () => {
-      openPlans("endingSoon", info.planId === "free" ? null : info.planId);
+      openPlansNext("endingSoon", info.planId === "free" ? null : info.planId);
     });
 
   const resume = () =>
@@ -115,7 +120,7 @@ export function PlanContinueSheet() {
         primary = {
           label: t("plans.continue.choosePlan"),
           onPress: () => {
-            openPlans("winBack", info.lapsedPlan && info.lapsedPlan !== "free" ? info.lapsedPlan : "plus_5gb");
+            openPlansNext("winBack", info.lapsedPlan && info.lapsedPlan !== "free" ? info.lapsedPlan : "plus_5gb");
             finish("choose_plan");
           },
         };
