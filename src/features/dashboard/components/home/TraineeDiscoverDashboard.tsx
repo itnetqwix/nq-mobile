@@ -82,6 +82,8 @@ import {
   useMarketplaceHorizontalPad,
   useMarketplaceScrollPadding,
 } from "../../../home/layout/marketplaceLayout";
+import { KeyboardLiftView } from "../../../../components/ui/KeyboardLiftView";
+
 type Props = {
   /** Browse without account — trainer directory only; booking requires sign-in. */
   isGuest?: boolean;
@@ -621,66 +623,69 @@ export function TraineeDiscoverDashboard({
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView
-        ref={homeScrollRef}
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: marketplaceScrollBottom }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        onScroll={onScrollProp ?? homeScroll.onScroll}
-        scrollEventThrottle={scrollEventThrottleProp ?? homeScroll.scrollEventThrottle}
-        refreshControl={refreshControl}
-      >
-        <View ref={scrollContentRef} collapsable={false}>
-        <DiscoverHomeChrome
-          compactTop
-          role={isGuest ? "guest" : AccountType.TRAINEE}
-          subline={marketplaceSubline}
-          profilePicture={profilePicture}
-          profileName={name}
-          user={user}
-          onPressProfile={
-            isGuest ? onSettings : (onPressProfilePhoto ?? onSettings)
-          }
-          walletBalanceLabel={
-            !isGuest && walletCredits
-              ? t("discoverHome.walletBalance", { amount: walletCredits, defaultValue: "{{amount}} credits" })
-              : undefined
-          }
-          onOpenWallet={!isGuest ? onOpenWallet : undefined}
-          pointsLabel={
-            !isGuest && showPointsChip && pointsBalance != null
-              ? t("points.chip", { points: pointsBalance, defaultValue: "{{points}} pts" })
-              : undefined
-          }
-          onOpenPoints={!isGuest ? onOpenPoints : undefined}
-          searchValue={search}
-          onSearchChange={setSearch}
-          onOpenFilters={isGuest ? undefined : () => setFiltersOpen(true)}
-          activeFilterCount={isGuest ? 0 : activeFilterCount}
-          categoryChips={!isGuest && !searchActive ? categoryStripItems : undefined}
-          selectedCategoryId={selectedCategory ?? "__all__"}
-          onSelectCategory={isGuest ? undefined : handleSelectCategory}
-          voiceState={isGuest ? undefined : voice.state}
-          onVoicePress={isGuest ? undefined : toggleVoice}
-          showSearch
-        />
-        {search.trim().length > 0 && search.trim().length < 2 ? (
-          <Text
-            style={[
-              styles.searchHint,
-              {
-                paddingLeft: marketplacePad.paddingLeft,
-                paddingRight: marketplacePad.paddingRight,
-              },
-            ]}
-          >
-            {t("bookExpert.searchMinHint")}
-          </Text>
-        ) : null}
-        {marketplaceScrollContent}
-        </View>
-      </ScrollView>
+      <KeyboardLiftView style={{ flex: 1 }}>
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          ref={homeScrollRef}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: marketplaceScrollBottom }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          onScroll={onScrollProp ?? homeScroll.onScroll}
+          scrollEventThrottle={scrollEventThrottleProp ?? homeScroll.scrollEventThrottle}
+          refreshControl={refreshControl}
+        >
+          <View ref={scrollContentRef} collapsable={false}>
+          <DiscoverHomeChrome
+            compactTop
+            role={isGuest ? "guest" : AccountType.TRAINEE}
+            subline={marketplaceSubline}
+            profilePicture={profilePicture}
+            profileName={name}
+            user={user}
+            onPressProfile={
+              isGuest ? onSettings : (onPressProfilePhoto ?? onSettings)
+            }
+            walletBalanceLabel={
+              !isGuest && walletCredits
+                ? t("discoverHome.walletBalance", { amount: walletCredits, defaultValue: "{{amount}} credits" })
+                : undefined
+            }
+            onOpenWallet={!isGuest ? onOpenWallet : undefined}
+            pointsLabel={
+              !isGuest && showPointsChip && pointsBalance != null
+                ? t("points.chip", { points: pointsBalance, defaultValue: "{{points}} pts" })
+                : undefined
+            }
+            onOpenPoints={!isGuest ? onOpenPoints : undefined}
+            searchValue={search}
+            onSearchChange={setSearch}
+            onOpenFilters={isGuest ? undefined : () => setFiltersOpen(true)}
+            activeFilterCount={isGuest ? 0 : activeFilterCount}
+            categoryChips={!isGuest && !searchActive ? categoryStripItems : undefined}
+            selectedCategoryId={selectedCategory ?? "__all__"}
+            onSelectCategory={isGuest ? undefined : handleSelectCategory}
+            voiceState={isGuest ? undefined : voice.state}
+            onVoicePress={isGuest ? undefined : toggleVoice}
+            showSearch
+          />
+          {search.trim().length > 0 && search.trim().length < 2 ? (
+            <Text
+              style={[
+                styles.searchHint,
+                {
+                  paddingLeft: marketplacePad.paddingLeft,
+                  paddingRight: marketplacePad.paddingRight,
+                },
+              ]}
+            >
+              {t("bookExpert.searchMinHint")}
+            </Text>
+          ) : null}
+          {marketplaceScrollContent}
+          </View>
+        </ScrollView>
+      </KeyboardLiftView>
       {!isGuest ? <StickyBottomPromoBar guest={isGuest} onDeepLink={onDeepLink} /> : null}
     </View>
   );

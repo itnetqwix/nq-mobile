@@ -59,12 +59,13 @@ export function SettingsProfileHero({
           <Text style={styles.heroEmail} numberOfLines={1}>
             {email}
           </Text>
-        </View>
-        <View style={styles.heroEdit}>
-          <Text style={styles.heroEditLabel}>
-            {t("settings.editProfile", { defaultValue: "Edit profile" })}
-          </Text>
-          <Icon name="chevron-forward" size={14} color={c.brandTextOn} />
+          {/* Under the text, so it does not squeeze the name and email. */}
+          <View style={styles.heroEdit}>
+            <Text style={styles.heroEditLabel}>
+              {t("settings.editProfile", { defaultValue: "Edit profile" })}
+            </Text>
+            <Icon name="chevron-forward" size={14} color={c.brandTextOn} />
+          </View>
         </View>
       </PressableScale>
 

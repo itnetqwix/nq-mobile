@@ -14,7 +14,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   Banner,
@@ -41,6 +41,7 @@ import {
   type DeletionOtpStartResult,
 } from "../../auth/api/accountDeletionApi";
 import { useAuth } from "../../auth/context/AuthContext";
+import { useExpectedSessionEnd } from "../hooks/useExpectedSessionEnd";
 import {
   ChannelPicker,
   CodeActions,
@@ -65,7 +66,8 @@ const CONTENT = { gap: space.lg } as const;
 
 export function DeleteAccountScreen() {
   const { t } = useAppTranslation();
-  const { signOut, user } = useAuth();
+  const { user } = useAuth();
+  const sessionEnd = useExpectedSessionEnd();
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const email = (user?.email as string) || "";
   const phone = (user?.mobile_no as string) || "";
@@ -120,7 +122,7 @@ export function DeleteAccountScreen() {
   });
 
   const confirm = useMutation({
-    mutationFn: () => confirmAccountDeletionOtp({ code, reason: reasonText() }),
+    mutationFn: () => sessionEnd.run(() => confirmAccountDeletionOtp({ code, reason: reasonText() })),
     onSuccess: (info) => {
       haptics.success();
       setConfirmOpen(false);
@@ -151,7 +153,7 @@ export function DeleteAccountScreen() {
     return (
       <ScreenContainer
         contentStyle={{ justifyContent: "center" }}
-        footer={<Button size="lg" label={t("accountLifecycle.signOut")} onPress={() => void signOut()} />}
+        footer={<Button size="lg" label={t("accountLifecycle.signOut")} onPress={sessionEnd.finish} />}
       >
         <LifecycleHero
           icon="time-outline"
@@ -264,7 +266,11 @@ export function DeleteAccountScreen() {
           label={t("accountLifecycle.sendCode")}
           disabled={needsPassword && !password}
           loading={send.isPending}
-          onPress={() => send.mutate()}
+          onPress={() => {
+            // The code field autofocuses; with the password keyboard still up it opened none.
+            Keyboard.dismiss();
+            send.mutate();
+          }}
         />
       }
     >

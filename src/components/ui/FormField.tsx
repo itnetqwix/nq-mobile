@@ -219,7 +219,7 @@ export function FormField({
               flex: 1,
               paddingVertical: space.sm,
             },
-            Platform.OS === "android" && !rest.multiline && { textAlignVertical: "center" },
+            Platform.OS === "android" && { textAlignVertical: rest.multiline ? "top" : "center" },
             inputStyle,
           ]}
         />

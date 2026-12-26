@@ -16,6 +16,7 @@ import {
   selectAuthUser,
 } from "../../../store/selectors";
 import { migrateGuestCapturedClips } from "../../capture/capturedClipsStorage";
+import type { TwoFactorChallenge } from "../lib/twoFactorChallenge";
 
 export type AuthUser = Record<string, unknown> | null;
 export type AuthStatus = "loading" | "signedOut" | "signedIn";
@@ -30,6 +31,7 @@ type AuthContextValue = {
     account_type: string;
     refresh_token?: string;
     session_id?: string;
+    rememberMe?: boolean;
   }) => Promise<void>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -77,6 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               pendingDeletion?: boolean;
               retryAfterSeconds?: number;
               attemptsLeft?: number;
+              twoFactor?: TwoFactorChallenge;
             }
           | string
           | undefined;
@@ -90,6 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           pendingDeletion?: boolean;
           retryAfterSeconds?: number;
           attemptsLeft?: number;
+          twoFactor?: TwoFactorChallenge;
         } = new Error(message);
         if (payload && typeof payload !== "string") {
           err.accountState = payload.accountState ?? null;
@@ -97,6 +101,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           err.pendingDeletion = !!payload.pendingDeletion;
           err.retryAfterSeconds = payload.retryAfterSeconds;
           err.attemptsLeft = payload.attemptsLeft;
+          err.twoFactor = payload.twoFactor;
         }
         throw err;
       }
@@ -114,6 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       account_type: string;
       refresh_token?: string;
       session_id?: string;
+      rememberMe?: boolean;
     }) => {
       const result = await dispatch(completeSessionFromTokensThunk(tokens));
       if (completeSessionFromTokensThunk.rejected.match(result)) {

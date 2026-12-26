@@ -13,6 +13,7 @@ import { TrainerWithdrawSection } from "../components/TrainerWithdrawSection";
 import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import type { WalletStackParamList } from "../navigation/WalletNavigator";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 
 type Props = NativeStackScreenProps<WalletStackParamList, "TrainerEarnings">;
 
@@ -39,28 +40,30 @@ export function TrainerEarningsScreen(_props: Props) {
   }
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <View style={styles.card}>
-        <Text style={styles.label}>
-          {t("wallet.withdraw.availableLabel", { defaultValue: "Available balance" })}
-        </Text>
-        <Text style={styles.amount}>
-          {fmt(earnings?.balances?.available ?? 0, { currency: earnings?.currency })}
-        </Text>
-        <Text style={styles.sub}>
-          {t("wallet.withdraw.pendingRelease", { defaultValue: "Pending release" })}:{" "}
-          {fmt(earnings?.balances?.pending_release ?? 0, { currency: earnings?.currency })}
-        </Text>
-        <Text style={styles.sub}>
-          {t("wallet.withdraw.pendingPayout", { defaultValue: "Pending payout" })}:{" "}
-          {fmt(earnings?.balances?.pending_payout ?? 0, { currency: earnings?.currency })}
-        </Text>
-      </View>
+    <KeyboardLiftView style={styles.root}>
+      <ScrollView style={styles.root} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <View style={styles.card}>
+          <Text style={styles.label}>
+            {t("wallet.withdraw.availableLabel", { defaultValue: "Available balance" })}
+          </Text>
+          <Text style={styles.amount}>
+            {fmt(earnings?.balances?.available ?? 0, { currency: earnings?.currency })}
+          </Text>
+          <Text style={styles.sub}>
+            {t("wallet.withdraw.pendingRelease", { defaultValue: "Pending release" })}:{" "}
+            {fmt(earnings?.balances?.pending_release ?? 0, { currency: earnings?.currency })}
+          </Text>
+          <Text style={styles.sub}>
+            {t("wallet.withdraw.pendingPayout", { defaultValue: "Pending payout" })}:{" "}
+            {fmt(earnings?.balances?.pending_payout ?? 0, { currency: earnings?.currency })}
+          </Text>
+        </View>
 
-      <EarningsTrendsCard />
+        <EarningsTrendsCard />
 
-      <TrainerWithdrawSection />
-    </ScrollView>
+        <TrainerWithdrawSection />
+      </ScrollView>
+    </KeyboardLiftView>
   );
 }
 

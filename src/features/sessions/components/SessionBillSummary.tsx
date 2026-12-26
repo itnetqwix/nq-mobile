@@ -21,6 +21,8 @@ type Props = {
   sessionAmount: number;
   durationMinutes?: number | null;
   platformFee?: number | null;
+  serviceFee?: number | null;
+  surge?: number | null;
   processingFee?: number | null;
   tax?: number | null;
   promoDiscount?: number | null;
@@ -39,6 +41,8 @@ export function SessionBillSummary({
   sessionAmount,
   durationMinutes,
   platformFee,
+  serviceFee,
+  surge,
   processingFee,
   tax,
   promoDiscount,
@@ -65,14 +69,16 @@ export function SessionBillSummary({
 
   const grandTotal =
     sessionAmount +
+    (surge ?? 0) +
     (platformFee ?? 0) +
+    (serviceFee ?? 0) +
     (processingFee ?? 0) +
     (tax ?? 0) +
     appliedExtensions.reduce((s, e) => s + e.amount, 0);
 
   const totalDiscounts = (promoDiscount ?? 0) + (referralDiscount ?? 0);
   const toPay = chargeTotal != null ? chargeTotal : Math.max(0, grandTotal - totalDiscounts);
-  const hasFees = !!(platformFee || processingFee || tax);
+  const hasFees = !!(platformFee || serviceFee || processingFee || tax);
   const hasDiscounts = totalDiscounts > 0;
 
   return (
@@ -95,10 +101,28 @@ export function SessionBillSummary({
         />
       ))}
 
+      {surge ? (
+        <BillRow
+          label={t("sessions.bill.peakPricing")}
+          value={fmt(surge, currency)}
+          muted
+          styles={styles}
+        />
+      ) : null}
+
       {platformFee ? (
         <BillRow
           label={t("sessions.bill.platformFee")}
           value={fmt(platformFee, currency)}
+          muted
+          styles={styles}
+        />
+      ) : null}
+
+      {serviceFee ? (
+        <BillRow
+          label={t("sessions.bill.serviceFee")}
+          value={fmt(serviceFee, currency)}
           muted
           styles={styles}
         />

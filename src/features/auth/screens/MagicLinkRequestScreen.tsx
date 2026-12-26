@@ -60,6 +60,7 @@ export function MagicLinkRequestScreen({
         subtitle={t("auth.magicLink.subtitle")}
         footer={
           <Pressable
+            testID="magic-back"
             onPress={() => navigation.navigate("Login")}
             style={styles.linkWrap}
             accessibilityRole="link"
@@ -78,6 +79,7 @@ export function MagicLinkRequestScreen({
 
         <Stack gap="md">
           <FormField
+            testID="magic-email"
             label={t("auth.email")}
             autoCapitalize="none"
             autoCorrect={false}
@@ -95,6 +97,7 @@ export function MagicLinkRequestScreen({
             required
           />
           <Button
+            testID="magic-submit"
             label={t("auth.magicLink.requestCta")}
             leftIcon="mail-outline"
             loading={mutation.isPending}

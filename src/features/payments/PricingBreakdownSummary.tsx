@@ -109,7 +109,7 @@ export function PricingBreakdownSummary({
             hourlyFromTicket != null && hourlyFromTicket > 0
               ? t("pricing.breakdown.lessonDurationValue", {
                   minutes: durationMinutes,
-                  hourly: Math.round(hourlyFromTicket),
+                  hourly: fmt(hourlyFromTicket, { currency: activeCurrency, maximumFractionDigits: 0 }),
                 })
               : `${durationMinutes} min`
           }

@@ -1,81 +1,50 @@
-# Auth: Enthusiast signup wizard through profile (verify OTP is out-of-band).
-# Optional env SIGNUP_EMAIL — defaults to unique address each run.
-# Full account create needs real email OTP; this flow asserts the multi-step UI.
+# Auth: Enthusiast sign-up through to the email verification step. Sends nothing and creates nothing.
+# SIGNUP_EMAIL must not already have an account.
 appId: ${APP_ID}
 env:
   TRAINEE_EMAIL: ${TRAINEE_EMAIL}
   TRAINEE_PASSWORD: ${TRAINEE_PASSWORD}
   SIGNUP_EMAIL: ${SIGNUP_EMAIL}
   SIGNUP_FULL_NAME: ${SIGNUP_FULL_NAME}
-  SIGNUP_PHONE: ${SIGNUP_PHONE}
-  SIGNUP_DOB: ${SIGNUP_DOB}
 ---
 - launchApp:
     clearState: true
-- extendedWaitUntil:
-    visible:
-      - "Sign in"
-      - "Welcome back"
-      - "Book Expert"
-      - "Create account"
-    timeout: 60000
-- runFlow:
-    when:
-      notVisible: "Create account"
-    commands:
-      - tapOn:
-          text: "Sign in"
-          optional: true
-      - tapOn:
-          text: "Profile"
-          optional: true
-      - tapOn:
-          text: "Sign in"
-          optional: true
-- extendedWaitUntil:
-    visible:
-      - "Create account"
-      - "Don't have an account?"
-    timeout: 30000
+    # iOS keeps the session in the keychain across clearState.
+    clearKeychain: true
+- runFlow: flows/open-auth.yaml
 - tapOn:
-    text: "Create account"
-    optional: true
-- tapOn:
-    text: "Create an account"
-    optional: true
+    id: "login-create-account"
 - extendedWaitUntil:
     visible: "Account type"
     timeout: 20000
-- assertVisible: "Enthusiast"
 - assertVisible: "Expert"
 # Stay Enthusiast for this path
 - tapOn: "Enthusiast"
-- tapOn: "Continue"
-# Trainee skips sport category → profile
-- extendedWaitUntil:
-    visible: "Full name"
-    timeout: 20000
-- tapOn: "Full name"
-- inputText: ${SIGNUP_FULL_NAME}
-- tapOn: "Email"
-- inputText: ${SIGNUP_EMAIL}
-- tapOn: "Phone"
-- inputText: ${SIGNUP_PHONE}
-- scrollUntilVisible:
-    element: "Date of birth"
-    direction: DOWN
-    timeout: 10000
-- tapOn: "Date of birth"
-- inputText: ${SIGNUP_DOB}
-- tapOn: "Continue"
+- tapOn:
+    id: "signup-continue"
 - extendedWaitUntil:
     visible:
-      - "Verify"
-      - "Send email OTP"
-      - "Verification code"
-      - "Terms"
-    timeout: 30000
-# Full create needs inbox OTP — not automated. Optional fields for manual complete runs.
+      id: "signup-fullname"
+    timeout: 20000
 - tapOn:
-    text: "Send email OTP"
-    optional: true
+    id: "signup-fullname"
+- inputText: ${SIGNUP_FULL_NAME}
+- tapOn:
+    id: "signup-email"
+- inputText: ${SIGNUP_EMAIL}
+- hideKeyboard
+# Date of birth is two pickers; the year is preselected.
+- scrollUntilVisible:
+    element: "Birth month"
+    direction: DOWN
+- tapOn: "Birth month"
+- tapOn: "January"
+- scrollUntilVisible:
+    element:
+      id: "signup-continue"
+    direction: DOWN
+- tapOn:
+    id: "signup-continue"
+- extendedWaitUntil:
+    visible: "Send email OTP"
+    timeout: 30000

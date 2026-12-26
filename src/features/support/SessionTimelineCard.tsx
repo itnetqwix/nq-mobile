@@ -62,8 +62,8 @@ export function SessionTimelineCard({ bookingId, title = "Session timeline" }: P
           <Row label="Accepted" value={fmt(q.data.acceptedAt)} />
           <Row label="Join deadline" value={fmt(q.data.joinDeadlineAt)} />
           <Row label="Both joined" value={fmt(q.data.bothJoinedAt)} />
-          <Row label="Start (UTC)" value={fmt(q.data.startTimeUtc)} />
-          <Row label="End (UTC)" value={fmt(q.data.endTimeUtc)} />
+          <Row label="Start" value={fmt(q.data.startTimeUtc)} />
+          <Row label="End" value={fmt(q.data.endTimeUtc)} />
 
           {q.data.extensionRequests?.length ? (
             <>

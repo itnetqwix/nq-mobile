@@ -1,28 +1,32 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { useRoleLabels } from "../../../lib/intl/useRoleLabels";
 import { Icon } from "@/components/ui";
+import { useTrainerSoftGate } from "../softGate/TrainerSoftGateContext";
+import { requestVerificationStart } from "../verificationStartEvents";
 
-type Props = {
-  daysRemaining: number;
-  onCompleteVerification?: () => void;
-};
-
-export function GracePeriodBanner({ daysRemaining, onCompleteVerification }: Props) {
+/**
+ * Verification reminder for the expert Home. It sits in the page (it used to float over the
+ * header of every screen, with no way to close it).
+ */
+export function GracePeriodBanner() {
   const c = useThemeColors();
   const styles = useStyles();
   const { t } = useAppTranslation();
   const { expert } = useRoleLabels();
-  const daysLabel = daysRemaining === 1 ? "1 day" : `${daysRemaining} days`;
+  const { softGate, status } = useTrainerSoftGate();
+  const days = status?.grace_days_remaining ?? 0;
+
+  if (!status?.in_grace_period || days <= 0 || status.status === "rejected") return null;
+  // Held back and already submitted: there is nothing left to do but wait.
+  if (softGate && status.submitted_for_review_at) return null;
+
+  const daysLabel = t("verification.days", { count: days });
 
   return (
-    <Pressable
-      style={[styles.overlay, styles.wrap] as ViewStyle[]}
-      onPress={onCompleteVerification}
-      disabled={!onCompleteVerification}
-    >
+    <Pressable style={styles.wrap} onPress={requestVerificationStart} accessibilityRole="button">
       <Icon name="time-outline" size={20} color={c.brand} style={styles.icon} />
       <View style={styles.body}>
         <Text style={styles.title}>
@@ -32,16 +36,11 @@ export function GracePeriodBanner({ daysRemaining, onCompleteVerification }: Pro
           })}
         </Text>
         <Text style={styles.text}>
-          {t("verification.gracePeriodBody", {
-            days: daysLabel,
-            defaultValue: `You have ${daysLabel} left to complete verification. You can keep using the app until then.`,
-          })}
+          {softGate
+            ? t("verification.gracePeriodBlockedBody", { days: daysLabel })
+            : t("verification.gracePeriodBody", { days: daysLabel })}
         </Text>
-        {onCompleteVerification ? (
-          <Text style={styles.link}>
-            {t("verification.gracePeriodCta", { defaultValue: "Start verification →" })}
-          </Text>
-        ) : null}
+        <Text style={styles.link}>{t("verification.gracePeriodCta")}</Text>
       </View>
     </Pressable>
   );
@@ -50,27 +49,16 @@ export function GracePeriodBanner({ daysRemaining, onCompleteVerification }: Pro
 function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
-      overlay: {
-        position: "absolute",
-        top: 52,
-        left: 0,
-        right: 0,
-        zIndex: 50,
-        elevation: 8,
-      },
       wrap: {
         flexDirection: "row",
         alignItems: "flex-start",
         backgroundColor: palette.brandSubtle,
         borderRadius: radii.md,
         padding: space.md,
-        marginHorizontal: space.md,
+        marginTop: space.sm,
+        marginBottom: space.sm,
         borderWidth: 1,
         borderColor: palette.border,
-        shadowColor: palette.neutral900,
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 2 },
       },
       icon: { marginRight: space.sm, marginTop: 2 },
       body: { flex: 1 },

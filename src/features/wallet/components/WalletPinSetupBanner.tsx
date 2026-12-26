@@ -6,10 +6,12 @@ import { radii, space, useThemeColors } from "../../../theme";
 
 type Props = {
   onSetupPin?: () => void;
+  /** False where no payment is waiting (wallet home, auto top-up settings). */
+  inCheckout?: boolean;
 };
 
-/** Shown when a wallet payment needs step-up auth but the trainee has no PIN yet. */
-export function WalletPinSetupBanner({ onSetupPin }: Props) {
+/** Shown to a trainee with no wallet PIN, in checkout or as a standing reminder. */
+export function WalletPinSetupBanner({ onSetupPin, inCheckout = true }: Props) {
   const c = useThemeColors();
   return (
     <StaggerIn index={1}>
@@ -18,11 +20,12 @@ export function WalletPinSetupBanner({ onSetupPin }: Props) {
           <IconTile name="lock-closed-outline" size="md" tone="orange" />
           <View style={styles.text}>
             <AppText variant="subtitle" style={{ color: c.textHeading }}>
-              Wallet PIN required
+              {inCheckout ? "Wallet PIN required" : "Set up your wallet PIN"}
             </AppText>
             <AppText variant="bodySm" tone="muted">
-              Payments this size need a 6-digit wallet PIN. Create one first, then return to
-              complete payment.
+              {inCheckout
+                ? "Payments this size need a 6-digit wallet PIN. Create one first, then return to complete payment."
+                : "Larger wallet payments and withdrawals need a 6-digit PIN."}
             </AppText>
           </View>
         </View>

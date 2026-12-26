@@ -11,9 +11,19 @@ export type SignupDraft = {
   category?: string | null;
   dateOfBirth?: string;
   emailVerified?: boolean;
+  /** When the email code was accepted; the server honours it for a limited time. */
+  emailVerifiedAt?: string;
   phoneVerified?: boolean;
   updatedAt?: string;
 };
+
+/** Just under the server's 30 minutes (`signupOtpService.VERIFIED_MAX_AGE_MS`). */
+const EMAIL_VERIFICATION_MAX_AGE_MS = 28 * 60 * 1000;
+
+export function isEmailVerificationFresh(verifiedAt: string | undefined, now = Date.now()): boolean {
+  if (!verifiedAt) return false;
+  return now - new Date(verifiedAt).getTime() < EMAIL_VERIFICATION_MAX_AGE_MS;
+}
 
 export async function loadSignupDraft(): Promise<SignupDraft | null> {
   try {

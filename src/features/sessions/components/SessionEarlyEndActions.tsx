@@ -3,6 +3,7 @@ import React, { useCallback, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { Button } from "../../../components/ui";
 import { endSessionEarly } from "../../home/api/homeApi";
+import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { EarlyEndReasonModal } from "../../calling/components/EarlyEndReasonModal";
 import type { EarlyEndReasonPayload } from "../../calling/earlyEndReasons";
 import { setLastInterruptedSession } from "../../calling/callRejoinStore";
@@ -74,10 +75,10 @@ export function SessionEarlyEndActions({
           )
         );
       } catch (e: unknown) {
-        const msg =
-          e instanceof Error
-            ? e.message
-            : t("sessions.earlyEndFailed", { defaultValue: "Could not end session." });
+        const msg = getApiErrorMessage(
+          e,
+          t("sessions.earlyEndFailed", { defaultValue: "Could not end session." })
+        );
         Alert.alert(
           t("sessions.earlyEndFailedTitle", { defaultValue: "Could not end session" }),
           msg

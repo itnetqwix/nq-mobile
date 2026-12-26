@@ -23,3 +23,42 @@ export function markAuthSessionEstablished(): void {
 export function isInAuthGracePeriod(): boolean {
   return Date.now() < authGraceUntilMs;
 }
+
+let signOutsRunning = 0;
+
+/**
+ * Wraps a sign-out the person asked for. The server revokes the session before the app has
+ * dropped its token, so requests still in flight come back 401; those are not an expiry.
+ */
+export async function whileSigningOut<T>(work: () => Promise<T>): Promise<T> {
+  signOutsRunning += 1;
+  try {
+    return await work();
+  } finally {
+    signOutsRunning -= 1;
+  }
+}
+
+export function isSigningOut(): boolean {
+  return signOutsRunning > 0;
+}
+
+let expectedEnds = 0;
+
+/**
+ * Held around an action after which the server ends the session itself (account deletion,
+ * pause). A 401 meanwhile is not an expiry. Returns the release, safe to call twice.
+ */
+export function expectSessionEnd(): () => void {
+  expectedEnds += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    expectedEnds -= 1;
+  };
+}
+
+export function isSessionEndExpected(): boolean {
+  return expectedEnds > 0;
+}

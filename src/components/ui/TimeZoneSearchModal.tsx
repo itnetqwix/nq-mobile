@@ -10,11 +10,12 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { IANA_TIME_ZONES } from "../../lib/timeZones";
+import { searchTimeZones } from "../../lib/timeZones";
 import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../lib/timing";
 import { radii, space, typography } from "../../theme";
 import { useThemeColors } from "../../theme";
 import { Icon } from "./Icon";
+import { KeyboardLiftView } from "./KeyboardLiftView";
 
 type Props = {
   visible: boolean;
@@ -37,104 +38,107 @@ export function TimeZoneSearchModal({ visible, selectedId, onClose, onConfirm }:
     }
   }, [visible, selectedId]);
 
-  const filtered = useMemo(() => {
-    const q = debouncedQuery.trim().toLowerCase();
-    if (!q) return IANA_TIME_ZONES as string[];
-    return (IANA_TIME_ZONES as string[]).filter((z) => z.toLowerCase().includes(q));
-  }, [debouncedQuery]);
+  const filtered = useMemo(() => searchTimeZones(debouncedQuery), [debouncedQuery]);
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={[styles.backdrop, { backgroundColor: c.overlay }]}>
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: c.surfaceElevated,
-              ...(Platform.OS === "android" ? { elevation: 8 } : null),
-            },
-          ]}
-        >
-          <View style={styles.headerRow}>
-            <Text style={[typography.titleSm, { color: c.text, flex: 1 }]}>
-              {t("common.timezonePickerTitle")}
-            </Text>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close">
-              <Icon name="close" size={24} color={c.textMuted} />
-            </Pressable>
-          </View>
-
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search (e.g. Tokyo, New_York)"
-            placeholderTextColor={c.textMuted}
-            autoCorrect={false}
-            autoCapitalize="none"
+      <KeyboardLiftView style={{ flex: 1 }}>
+        <View style={[styles.backdrop, { backgroundColor: c.overlay }]}>
+          <View
             style={[
-              styles.search,
+              styles.card,
               {
-                borderColor: c.border,
-                backgroundColor: c.surface,
-                color: c.text,
+                backgroundColor: c.surfaceElevated,
+                ...(Platform.OS === "android" ? { elevation: 8 } : null),
               },
             ]}
-          />
+          >
+            <View style={styles.headerRow}>
+              <Text style={[typography.titleSm, { color: c.text, flex: 1 }]}>
+                {t("common.timezonePickerTitle")}
+              </Text>
+              <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close">
+                <Icon name="close" size={24} color={c.textMuted} />
+              </Pressable>
+            </View>
 
-          <FlatList
-            data={filtered}
-            keyExtractor={(item) => item}
-            initialNumToRender={24}
-            keyboardShouldPersistTaps="handled"
-            style={styles.list}
-            renderItem={({ item }) => {
-              const on = item === draft;
-              return (
-                <Pressable
-                  onPress={() => setDraft(item)}
-                  style={[
-                    styles.row,
-                    on && { backgroundColor: c.brandAccentSubtle },
-                  ]}
-                >
-                  <Text
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search (e.g. Tokyo, New_York)"
+              placeholderTextColor={c.textMuted}
+              autoCorrect={false}
+              autoCapitalize="none"
+              style={[
+                styles.search,
+                {
+                  borderColor: c.border,
+                  backgroundColor: c.surface,
+                  color: c.text,
+                },
+              ]}
+            />
+
+            <FlatList
+              data={filtered}
+              keyExtractor={(item) => item}
+              initialNumToRender={24}
+              keyboardShouldPersistTaps="handled"
+              style={styles.list}
+              ListEmptyComponent={
+                <Text style={[typography.bodySm, styles.empty, { color: c.textMuted }]}>
+                  {t("common.timezoneNoResults")}
+                </Text>
+              }
+              renderItem={({ item }) => {
+                const on = item === draft;
+                return (
+                  <Pressable
+                    onPress={() => setDraft(item)}
                     style={[
-                      on ? typography.labelStrong : typography.bodySm,
-                      { color: on ? c.brandNavy : c.text },
+                      styles.row,
+                      on && { backgroundColor: c.brandAccentSubtle },
                     ]}
-                    numberOfLines={1}
                   >
-                    {item}
-                  </Text>
-                  {on ? <Icon name="checkmark-circle" size={20} color={c.brandAccent} /> : null}
-                </Pressable>
-              );
-            }}
-          />
-
-          <View style={styles.btnRow}>
-            <Pressable
-              onPress={onClose}
-              style={[styles.btnGhost, { backgroundColor: c.surfaceMuted }]}
-            >
-              <Text style={[typography.bodyMdStrong, { color: c.textSecondary }]}>
-                {t("common.cancel")}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                onConfirm(draft);
-                onClose();
+                    <Text
+                      style={[
+                        on ? typography.labelStrong : typography.bodySm,
+                        { color: on ? c.brandNavy : c.text },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {item}
+                    </Text>
+                    {on ? <Icon name="checkmark-circle" size={20} color={c.brandAccent} /> : null}
+                  </Pressable>
+                );
               }}
-              style={[styles.btnPrimary, { backgroundColor: c.brandNavy }]}
-            >
-              <Text style={[typography.bodyMdStrong, { color: c.brandTextOn }]}>
-                {t("common.done")}
-              </Text>
-            </Pressable>
+            />
+
+            <View style={styles.btnRow}>
+              <Pressable
+                onPress={onClose}
+                style={[styles.btnGhost, { backgroundColor: c.surfaceMuted }]}
+              >
+                <Text style={[typography.bodyMdStrong, { color: c.textSecondary }]}>
+                  {t("common.cancel")}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  onConfirm(draft);
+                  onClose();
+                }}
+                style={[styles.btnPrimary, { backgroundColor: c.brandNavy }]}
+              >
+                <Text style={[typography.bodyMdStrong, { color: c.brandTextOn }]}>
+                  {t("common.done")}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
-      </View>
+      </KeyboardLiftView>
     </Modal>
   );
 }
@@ -159,6 +163,7 @@ const styles = StyleSheet.create({
     paddingVertical: Platform.OS === "ios" ? 12 : 8,
     ...typography.bodySm,
   },
+  empty: { paddingVertical: space.md, textAlign: "center" },
   list: { maxHeight: 420 },
   row: {
     flexDirection: "row",

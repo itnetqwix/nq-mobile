@@ -7,7 +7,7 @@
  *   • `registerDevicePushToken()` — fetch the device/expo push token and POST
  *     it to the backend so it can fan out lifecycle pushes (instant lesson
  *     accept, peer joined, time warnings, etc.).
- *   • `unregisterDevicePushToken()` — DELETE the token on sign-out.
+ *   • `unregisterDevicePushToken()` — DELETE the token; `signOutThunk` calls it while still signed in.
  *
  * The backend endpoints land in Phase 4b backend work; until they exist the
  * client logs and gracefully no-ops so dev builds don't crash.
@@ -27,6 +27,7 @@ import * as SecureStore from "expo-secure-store";
 
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
+import { getAccessToken } from "../auth/session/tokenStorage";
 
 const DEVICE_ID_KEY = "nq.push.deviceId.v1";
 
@@ -317,12 +318,14 @@ export async function registerDevicePushToken(): Promise<RegisterTokenPayload | 
 }
 
 export async function unregisterDevicePushToken(): Promise<void> {
-  const deviceId = await getDeviceId();
   try {
-    const SecureStoreAuth = require("expo-secure-store");
-    const token = await SecureStoreAuth.getItemAsync("nq.auth-token").catch(() => null);
-    if (!token) return;
-    await apiClient.delete(API_ROUTES.notifications.unregisterPushToken(deviceId));
+    if (!(await getAccessToken())) return;
+    const deviceId = await getDeviceId();
+    await apiClient.delete(API_ROUTES.notifications.unregisterPushToken(deviceId), {
+      // Sign-out is waiting on this: fail fast, and a 401 here must not count as session expiry.
+      timeout: 5_000,
+      _skipAuthSignOut: true,
+    });
   } catch (err: any) {
     if (__DEV__ && err?.response?.status !== 404 && err?.response?.status !== 401) {
       console.warn("[pushTokens] unregister failed", err?.message);

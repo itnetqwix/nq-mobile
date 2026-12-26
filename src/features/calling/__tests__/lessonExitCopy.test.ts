@@ -5,6 +5,7 @@ import {
   departureReasonLine,
   departureStayHint,
   departureStayLabel,
+  initiatorWaitingBody,
   leaveLessonConfirmBody,
   leaveLessonConfirmPrimary,
   leaveLessonConfirmTitle,
@@ -22,17 +23,23 @@ describe("lessonExitCopy", () => {
     expect(leaveLessonConfirmPrimary()).toBe("Leave");
   });
 
-  it("explains timer policy in confirm + stay hints", () => {
-    expect(leaveLessonConfirmBody(true)).toMatch(/timer pauses/i);
-    expect(leaveLessonConfirmBody(false)).toMatch(/keeps counting/i);
-    expect(departureStayHint("trainer")).toMatch(/paused/i);
-    expect(departureStayHint("trainee")).toMatch(/keeps counting/i);
-    expect(partnerStayedBody(true)).toMatch(/paused/i);
-    expect(partnerStayedBody(false)).toMatch(/keeps counting/i);
-    expect(stayedActiveToastBody(true)).toMatch(/keeps counting/i);
-    expect(stayedActiveToastBody(false)).toMatch(/paused/i);
-    expect(partnerChoseStayToastBody(true)).toMatch(/paused/i);
-    expect(partnerChoseStayToastBody(false)).toMatch(/keeps counting/i);
+  // The API holds the clock for a deliberate leave by either role, and Stay does not restart it.
+  it.each([
+    ["confirm, Expert", leaveLessonConfirmBody(true)],
+    ["confirm, Enthusiast", leaveLessonConfirmBody(false)],
+    ["stay hint, Expert left", departureStayHint("trainer")],
+    ["stay hint, Enthusiast left", departureStayHint("trainee")],
+    ["waiting, Expert left", initiatorWaitingBody(true)],
+    ["waiting, Enthusiast left", initiatorWaitingBody(false)],
+    ["partner stayed, Expert left", partnerStayedBody(true)],
+    ["partner stayed, Enthusiast left", partnerStayedBody(false)],
+    ["stayed toast, Expert stayed", stayedActiveToastBody(true)],
+    ["stayed toast, Enthusiast stayed", stayedActiveToastBody(false)],
+    ["leaver toast, Expert", partnerChoseStayToastBody(true)],
+    ["leaver toast, Enthusiast", partnerChoseStayToastBody(false)],
+  ])("says the timer is paused: %s", (_, copy) => {
+    expect(copy).toMatch(/timer (is |stays )?pause[sd]/i);
+    expect(copy).not.toMatch(/keeps? counting/i);
   });
 
   it("names who left and shows only reasons safe for the partner", () => {

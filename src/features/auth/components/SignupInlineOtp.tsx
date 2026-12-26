@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Button, FormField } from "../../../components/ui";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
@@ -44,6 +44,11 @@ export function SignupInlineOtp({
   const [contactMessage, setContactMessage] = useState<string | null>(null);
   const [inviteNotice, setInviteNotice] = useState<string | null>(null);
 
+  // Held in a ref: the parent passes a new function each render, and depending on it would
+  // wipe the code that was just sent and re-check the address.
+  const onPendingInviteRef = useRef(onPendingInvite);
+  onPendingInviteRef.current = onPendingInvite;
+
   const destination = channel === "email" ? email?.trim() : mobile?.trim();
   const formatValid =
     channel === "email"
@@ -64,8 +69,8 @@ export function SignupInlineOtp({
     setContactGate("idle");
     setContactMessage(null);
     setInviteNotice(null);
-    if (channel === "email") onPendingInvite?.(null);
-  }, [destination, channel, onPendingInvite]);
+    if (channel === "email") onPendingInviteRef.current?.(null);
+  }, [destination, channel]);
 
   useEffect(() => {
     if (disabled || verified || !destination) {
@@ -103,12 +108,12 @@ export function SignupInlineOtp({
                 pending?.message?.trim() ||
                 (pending ? t("auth.signupPendingInviteNotice") : null);
               setInviteNotice(notice);
-              onPendingInvite?.(pending);
+              onPendingInviteRef.current?.(pending);
             }
           } else {
             setContactGate("unavailable");
             setInviteNotice(null);
-            if (channel === "email") onPendingInvite?.(null);
+            if (channel === "email") onPendingInviteRef.current?.(null);
             setContactMessage(
               result.message ||
                 (channel === "email"
@@ -120,7 +125,7 @@ export function SignupInlineOtp({
           if (cancelled) return;
           setContactGate("unavailable");
           setInviteNotice(null);
-          if (channel === "email") onPendingInvite?.(null);
+          if (channel === "email") onPendingInviteRef.current?.(null);
           setContactMessage(getApiErrorMessage(e));
         }
       })();
@@ -137,7 +142,6 @@ export function SignupInlineOtp({
     formatValid,
     verified,
     t,
-    onPendingInvite,
   ]);
 
   useEffect(() => {

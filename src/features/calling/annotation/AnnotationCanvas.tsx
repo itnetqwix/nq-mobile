@@ -38,6 +38,7 @@ import type {
   LayerPoint,
 } from "./types";
 import type { PanPoint } from "../clipZoomPanUtils";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 
 type LocalStroke = { path: SkPath; color: string; width: number };
 
@@ -604,33 +605,35 @@ export function AnnotationCanvas({
       </GestureDetector>
 
       <Modal visible={textModalOpen} transparent animationType="fade">
-        <View style={textModalStyles.textModalBackdrop}>
-          <View style={textModalStyles.textModalCard}>
-            <Text style={textModalStyles.textModalTitle}>Add text</Text>
-            <TextInput
-              value={textDraft}
-              onChangeText={setTextDraft}
-              autoFocus
-              style={textModalStyles.textInput}
-              placeholder="Label"
-              placeholderTextColor={meetingTheme.hint}
-            />
-            <View style={textModalStyles.textModalActions}>
-              <Pressable
-                style={textModalStyles.textModalBtnSecondary}
-                onPress={() => {
-                  setTextModalOpen(false);
-                  setTextAnchor(null);
-                }}
-              >
-                <Text style={textModalStyles.textModalBtnSecondaryText}>Cancel</Text>
-              </Pressable>
-              <Pressable style={textModalStyles.textModalBtnPrimary} onPress={confirmText}>
-                <Text style={textModalStyles.textModalBtnPrimaryText}>Add</Text>
-              </Pressable>
+        <KeyboardLiftView style={{ flex: 1 }}>
+          <View style={textModalStyles.textModalBackdrop}>
+            <View style={textModalStyles.textModalCard}>
+              <Text style={textModalStyles.textModalTitle}>Add text</Text>
+              <TextInput
+                value={textDraft}
+                onChangeText={setTextDraft}
+                autoFocus
+                style={textModalStyles.textInput}
+                placeholder="Label"
+                placeholderTextColor={meetingTheme.hint}
+              />
+              <View style={textModalStyles.textModalActions}>
+                <Pressable
+                  style={textModalStyles.textModalBtnSecondary}
+                  onPress={() => {
+                    setTextModalOpen(false);
+                    setTextAnchor(null);
+                  }}
+                >
+                  <Text style={textModalStyles.textModalBtnSecondaryText}>Cancel</Text>
+                </Pressable>
+                <Pressable style={textModalStyles.textModalBtnPrimary} onPress={confirmText}>
+                  <Text style={textModalStyles.textModalBtnPrimaryText}>Add</Text>
+                </Pressable>
+              </View>
             </View>
           </View>
-        </View>
+        </KeyboardLiftView>
       </Modal>
     </View>
   );

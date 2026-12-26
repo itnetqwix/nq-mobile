@@ -3,7 +3,7 @@
  */
 
 import * as SecureStore from "expo-secure-store";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Keyboard,
@@ -22,7 +22,9 @@ import { postWriteUs } from "../home/api/homeApi";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../theme";
 import { haptics } from "../../lib/haptics";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
-import { useNavigation } from "@react-navigation/native";
+import { HeaderHeightContext } from "@react-navigation/elements";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useZizzyStore } from "../ai/zizzyStore";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { HomeStackParamList } from "../../navigation/types";
 import { Icon } from "@/components/ui";
@@ -173,8 +175,17 @@ export function SupportChatScreen() {
   const { t  } = useAppTranslation();
   const c = useThemeColors();
   const styles = useSupportChatStyles();
+  // iOS needs to know how far below the window top the screen starts.
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { user } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
+  // The floating assistant would sit on top of the Send button.
+  useFocusEffect(
+    useCallback(() => {
+      useZizzyStore.getState().setCovered("support-chat", true);
+      return () => useZizzyStore.getState().setCovered("support-chat", false);
+    }, [])
+  );
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -296,6 +307,7 @@ export function SupportChatScreen() {
   return (
     <View style={styles.root}>
       <KeyboardStickyComposerLayout
+        keyboardVerticalOffset={headerHeight}
         composer={
           <View style={styles.composer}>
             <Pressable

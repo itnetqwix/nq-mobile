@@ -272,11 +272,6 @@ export function useStyles() {
         color: palette.textMuted,
       },
       batchInput: { flex: 1 },
-      emailInput: {
-        paddingVertical: 12,
-        minHeight: 88,
-        lineHeight: 22,
-      },
       emailChips: {
         flexDirection: "row",
         flexWrap: "wrap",

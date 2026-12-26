@@ -1,4 +1,5 @@
-# Auth: bad password fails and stays on sign-in
+# Auth: bad password fails and stays on sign-in.
+# Uses an address with no account so no real account moves towards a lockout.
 appId: ${APP_ID}
 env:
   TRAINEE_EMAIL: ${TRAINEE_EMAIL}
@@ -6,41 +7,19 @@ env:
 ---
 - launchApp:
     clearState: true
-- extendedWaitUntil:
-    visible:
-      - "Sign in"
-      - "Welcome back"
-      - "Book Expert"
-    timeout: 60000
-- runFlow:
-    when:
-      notVisible: "Welcome back"
-    commands:
-      - tapOn:
-          text: "Sign in"
-          optional: true
-      - tapOn:
-          text: "Profile"
-          optional: true
-      - tapOn:
-          text: "Sign in"
-          optional: true
-- extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 30000
-- tapOn: "Email"
-- inputText: ${TRAINEE_EMAIL}
-- tapOn: "Password"
-- inputText: "WrongPassword!1"
-- tapOn: "Sign in"
-- extendedWaitUntil:
-    visible:
-      - "Sign in failed"
-      - "Check your email and password"
-      - "Sign in"
-    timeout: 30000
-# Still on auth after dismiss
+    # iOS keeps the session in the keychain across clearState.
+    clearKeychain: true
+- runFlow: flows/open-auth.yaml
 - tapOn:
-    text: "OK"
-    optional: true
-- assertVisible: "Sign in"
+    id: "login-email"
+- inputText: "e2e-nobody@example.com"
+- tapOn:
+    id: "login-password"
+- inputText: "WrongPassword!1"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Sign in failed"
+    timeout: 30000
+- tapOn: "OK"
+- assertVisible:
+    id: "login-submit"

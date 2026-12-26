@@ -32,6 +32,8 @@ type Job = {
 
 type HostApi = {
   enqueue: (job: Job) => void;
+  /** Drop a job nobody waits for anymore, so it cannot block the queue. */
+  cancel: (id: string) => void;
 };
 
 let hostApi: HostApi | null = null;
@@ -134,6 +136,7 @@ export async function iosWebViewFetch(
   return new Promise<IosWebViewFetchResult>((resolve, reject) => {
     const timeoutMs = request.timeoutMs ?? 25_000;
     const timer = setTimeout(() => {
+      api.cancel(id);
       reject(new Error(`WebView fetch timed out after ${timeoutMs}ms`));
     }, timeoutMs);
     api.enqueue({
@@ -220,12 +223,27 @@ export function IosWebViewFetchHost() {
     setJob(next);
   }, []);
 
+  const finish = useCallback(
+    (id: string) => {
+      if (activeIdRef.current === id) activeIdRef.current = null;
+      if (jobRef.current?.id === id) jobRef.current = null;
+      setJob((cur) => (cur?.id === id ? null : cur));
+      setTimeout(pump, 0);
+    },
+    [pump]
+  );
+
   useEffect(() => {
     if (Platform.OS !== "ios") return;
     const api: HostApi = {
       enqueue: (j) => {
         queueRef.current.push(j);
         pump();
+      },
+      cancel: (id) => {
+        const queued = queueRef.current.findIndex((j) => j.id === id);
+        if (queued >= 0) queueRef.current.splice(queued, 1);
+        else finish(id);
       },
     };
     setHost(api);
@@ -236,17 +254,7 @@ export function IosWebViewFetchHost() {
         j.reject(new Error("WebView fetch host unmounted"));
       }
     };
-  }, [pump]);
-
-  const finish = useCallback(
-    (id: string) => {
-      if (activeIdRef.current === id) activeIdRef.current = null;
-      if (jobRef.current?.id === id) jobRef.current = null;
-      setJob((cur) => (cur?.id === id ? null : cur));
-      setTimeout(pump, 0);
-    },
-    [pump]
-  );
+  }, [pump, finish]);
 
   const onMessage = useCallback(
     (ev: WebViewMessageEvent) => {

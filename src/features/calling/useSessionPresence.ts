@@ -59,15 +59,20 @@ function leaveMessage(
   role: PartnerRole,
   peerDisplayName: string,
   leaveKind: string | undefined,
-  graceSeconds: number
+  graceSeconds: number,
+  timerPaused: boolean
 ): string {
   const who = partnerLabel(peerDisplayName, role);
   if (role === "trainer") {
     return `${who} left — lesson timer paused. Waiting for them to rejoin…`;
   }
   const how = leaveKind === "voluntary" ? "left the session" : "lost connection";
-  return graceSeconds > 0
-    ? `${who} ${how} — lesson timer paused for ${graceSeconds}s while they rejoin.`
+  if (graceSeconds > 0) {
+    return `${who} ${how} — lesson timer paused for ${graceSeconds}s while they rejoin.`;
+  }
+  // A deliberate leave holds the clock with no restart time.
+  return timerPaused
+    ? `${who} ${how} — lesson timer paused. Waiting for them to rejoin…`
     : `${who} ${how} — lesson timer is still running.`;
 }
 
@@ -204,14 +209,15 @@ export function useSessionPresence({
     const showLeaveCopy = (
       role: PartnerRole,
       leaveKind: string | undefined,
-      graceEndsAt: string | null
+      graceEndsAt: string | null,
+      timerPaused: boolean
     ) => {
       clearGraceTimer();
       const remaining = graceEndsAt
         ? new Date(graceEndsAt).getTime() - Date.now()
         : -1;
       setPresenceMessage(
-        leaveMessage(role, peerDisplayName, leaveKind, Math.round(remaining / 1000))
+        leaveMessage(role, peerDisplayName, leaveKind, Math.round(remaining / 1000), timerPaused)
       );
       setPresenceVariant("warning");
 
@@ -234,14 +240,15 @@ export function useSessionPresence({
     const applyPartnerLeft = (
       role: PartnerRole,
       leaveKind: string | undefined,
-      graceEndsAt: string | null
+      graceEndsAt: string | null,
+      timerPaused: boolean
     ) => {
       clearStaleDebounce();
       setPartnerLeftKind(role);
       setPartnerReconnecting(false);
       if (role === "trainer") setTrainerConnected(false);
       else setTraineeConnected(false);
-      showLeaveCopy(role, leaveKind, graceEndsAt);
+      showLeaveCopy(role, leaveKind, graceEndsAt, timerPaused);
     };
 
     const handleStatusChanged = (payload: {
@@ -268,7 +275,7 @@ export function useSessionPresence({
         // "waiting" to what the timer actually did, so nobody has to guess
         // whether this silence is costing them.
         if (payload.timerPaused) {
-          showLeaveCopy(role, payload.leaveKind, payload.rejoinGraceEndsAt ?? null);
+          showLeaveCopy(role, payload.leaveKind, payload.rejoinGraceEndsAt ?? null, true);
           return;
         }
         setPresenceMessage(
@@ -304,7 +311,8 @@ export function useSessionPresence({
         applyPartnerLeft(
           role,
           payload.leaveKind,
-          payload.rejoinGraceEndsAt ?? null
+          payload.rejoinGraceEndsAt ?? null,
+          !!payload.timerPaused
         );
       }
     };
@@ -314,6 +322,7 @@ export function useSessionPresence({
       role?: string;
       userId?: string;
       leaveKind?: string;
+      timerPaused?: boolean;
       rejoinGraceEndsAt?: string | null;
     }) => {
       if (!matchesSession(payload)) return;
@@ -321,7 +330,12 @@ export function useSessionPresence({
       if (!role || role !== partnerRole) return;
       if (payload.userId && !isPeer(payload.userId)) return;
 
-      applyPartnerLeft(role, payload.leaveKind, payload.rejoinGraceEndsAt ?? null);
+      applyPartnerLeft(
+        role,
+        payload.leaveKind,
+        payload.rejoinGraceEndsAt ?? null,
+        !!payload.timerPaused
+      );
     };
 
     const applyStaleBanner = () => {

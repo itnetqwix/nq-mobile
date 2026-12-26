@@ -36,6 +36,7 @@ export function bearerFromAuthHeader(
 
 const AUTH_NO_SIGNOUT_PATHS = [
   "/auth/login",
+  "/auth/2fa/challenge",
   "/auth/refresh",
   "/auth/signup",
   "/auth/forgot-password",

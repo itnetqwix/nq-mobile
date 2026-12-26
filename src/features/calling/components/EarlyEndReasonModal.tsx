@@ -5,7 +5,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -30,6 +29,7 @@ import {
   type EarlyEndReasonPayload,
   type EarlyEndRole,
 } from "../earlyEndReasons";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 
 type Props = {
   visible: boolean;
@@ -111,9 +111,8 @@ export function EarlyEndReasonModal({
 
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onCancel}>
-      <KeyboardAvoidingView
+      <KeyboardLiftView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <Pressable style={styles.dimmer} onPress={busy ? undefined : onCancel} accessibilityLabel="Dismiss" />
 
@@ -257,7 +256,7 @@ export function EarlyEndReasonModal({
             ) : null}
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardLiftView>
     </Modal>
   );
 }

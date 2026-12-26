@@ -19,6 +19,8 @@ export type OnboardingStatus = {
   phone_masked?: string | null;
   contact_substep?: "email" | "phone" | "complete";
   in_grace_period?: boolean;
+  /** Payment paths answer 403. Can be true while `soft_gate` is false; absent on older servers. */
+  money_blocked?: boolean;
   grace_days_remaining?: number;
   grace_deadline?: string;
   rejection_reason?: string;
@@ -103,4 +105,13 @@ export function isTrainerSoftGateFromStatus(s: OnboardingStatus | null | undefin
   if (s.review_status === "under_review" || s.review_status === "feedback") return true;
   if (s.status === "rejected") return true;
   return false;
+}
+
+/**
+ * Sessions, Chats and Capture only. An applied Expert in the grace period is still soft-gated
+ * (no booking, no going online), but the server already lets them use these three.
+ */
+export function locksTrainerTabs(s: OnboardingStatus | null | undefined): boolean {
+  if (!isTrainerSoftGateFromStatus(s)) return false;
+  return s?.soft_gate === true || s?.status === "rejected" || !s?.in_grace_period;
 }

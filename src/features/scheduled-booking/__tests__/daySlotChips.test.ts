@@ -6,7 +6,7 @@ const tz = "America/New_York";
 const date = "2026-12-15";
 
 describe("daySlotChips", () => {
-  it("buildOccupiedSlotChips maps all non-open statuses", () => {
+  it("buildOccupiedSlotChips maps the taken statuses and leaves out past times", () => {
     const rows: DaySlotChip[] = [
       { start: "2:00 PM", end: "2:15 PM", status: "booked" },
       { start: "3:00 PM", end: "3:15 PM", status: "yours" },
@@ -20,7 +20,7 @@ describe("daySlotChips", () => {
     ];
     const chips = buildOccupiedSlotChips(rows, date, tz, open);
     expect(chips.map((c) => c.kind).sort()).toEqual(
-      ["booked", "buffer", "held", "past", "yours"].sort()
+      ["booked", "buffer", "held", "yours"].sort()
     );
   });
 

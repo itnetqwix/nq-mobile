@@ -128,8 +128,8 @@ export function WalletBalanceCard({
               <Icon name={action.icon} size={20} color={action.primary ? c.brandNavy : c.brandTextOn} />
               <AppText
                 variant="captionStrong"
-                numberOfLines={1}
-                style={{ color: action.primary ? c.brandNavy : c.brandTextOn }}
+                numberOfLines={2}
+                style={{ color: action.primary ? c.brandNavy : c.brandTextOn, textAlign: "center" }}
               >
                 {action.label}
               </AppText>

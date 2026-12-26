@@ -984,6 +984,34 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
     addCancel("coachCancel", t("sessions.coachCancelCta", { defaultValue: "Cancel session" }), handleCoachCancel);
   }
 
+  const ratingsPopup = (
+    <RatingsModal
+      visible={ratingsOpen}
+      bookingId={sessionId}
+      accountType={accountType}
+      isFromCall={false}
+      onSubmitted={() => {
+        void markSessionRatingShown(sessionId);
+        const patch = optimisticViewerRatingsPatch(viewSession ?? session, isTrainer);
+        patchSessionInQueryCaches(queryClient, sessionId, patch);
+        setLocalSession((prev: any) => ({ ...(prev ?? session), ...patch }));
+        invalidateSessionsNow(queryClient);
+      }}
+      onClose={() => {
+        setRatingsOpen(false);
+        void fetchSessionDetail(sessionId).then((data) => {
+          if (data?.session) {
+            setLocalSession((prev: any) => ({
+              ...(prev ?? session),
+              ...data.session,
+              _refund: data.refund,
+            }));
+          }
+        });
+      }}
+    />
+  );
+
   return (
     <Modal
       visible={visible}
@@ -1321,32 +1349,10 @@ export function SessionActionModal({ visible, session, onClose, onSessionUpdated
         onClose={() => setDetailsOpen(false)}
         onReportIssue={openReportIssue}
         onRateSession={() => setRatingsOpen(true)}
-      />
-      <RatingsModal
-        visible={ratingsOpen}
-        bookingId={sessionId}
-        accountType={accountType}
-        isFromCall={false}
-        onSubmitted={() => {
-          void markSessionRatingShown(sessionId);
-          const patch = optimisticViewerRatingsPatch(viewSession ?? session, isTrainer);
-          patchSessionInQueryCaches(queryClient, sessionId, patch);
-          setLocalSession((prev: any) => ({ ...(prev ?? session), ...patch }));
-          invalidateSessionsNow(queryClient);
-        }}
-        onClose={() => {
-          setRatingsOpen(false);
-          void fetchSessionDetail(sessionId).then((data) => {
-            if (data?.session) {
-              setLocalSession((prev: any) => ({
-                ...(prev ?? session),
-                ...data.session,
-                _refund: data.refund,
-              }));
-            }
-          });
-        }}
-      />
+      >
+        {detailsOpen ? ratingsPopup : null}
+      </BookingDetailsModal>
+      {detailsOpen ? null : ratingsPopup}
       {gamePlanEditOpen && planTrainerId && planTraineeId ? (
         <SessionGamePlanModal
           visible

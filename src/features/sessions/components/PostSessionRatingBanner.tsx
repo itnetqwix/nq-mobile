@@ -11,6 +11,7 @@ import {
   markSessionRatingShown,
 } from "../../calling/postSessionRatingStore";
 import { shouldOfferSessionRating } from "../../../lib/sessions/shouldOfferSessionRating";
+import { getSessionStart } from "../../../lib/sessions/sessionUtils";
 import {
   hasViewerRated,
   optimisticViewerRatingsPatch,
@@ -161,11 +162,10 @@ export function PostSessionRatingBanner({
     (isTrainer
       ? t("postSessionRating.enthusiastFallback", { defaultValue: "your Enthusiast" })
       : t("postSessionRating.coachFallback", { defaultValue: "your Expert" }));
-  const when = String(
-    session.booked_date ?? session.session_date ?? session.start_time ?? ""
-  );
+  // `booked_date` is a date stored at midnight UTC, not the lesson's time.
+  const when = getSessionStart(session);
   const whenLabel = when
-    ? new Date(when).toLocaleString(undefined, {
+    ? when.toLocaleString(undefined, {
         weekday: "short",
         month: "short",
         day: "numeric",

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Alert, Image, Pressable, StyleSheet, Text } from "react-native";
 import { useLoader } from "../../../components/brand/LoaderProvider";
 import { brandImages } from "../../../constants/images";
@@ -9,6 +9,7 @@ import { ssoBrandColors, typography } from "../../../theme";
 import type { AuthScreenProps } from "../../../navigation/types";
 import { isGoogleConfiguredForPlatform, postGoogleVerify, useGoogleAuthRequest } from "../api/socialAuth";
 import { setLastAuthMethod } from "../lib/lastAuthMethod";
+import { getTwoFactorChallenge } from "../lib/twoFactorChallenge";
 import { socialButtonStyle } from "./socialButtonStyle";
 
 type Props = {
@@ -82,10 +83,26 @@ function GoogleSignInButtonInner({
   const { t } = useAppTranslation();
   const [request, response, promptGoogle] = useGoogleAuthRequest();
 
+  // A new `onTokens` from the parent must not replay a response that was already handled.
+  const handled = useRef<unknown>(null);
+
   useEffect(() => {
-    if (!response?.type || response.type !== "success") return;
-    const idToken = response.authentication?.idToken;
-    if (!idToken) return;
+    if (!response || handled.current === response) return;
+    if (response.type !== "success" && response.type !== "error") return;
+    handled.current = response;
+    const idToken =
+      response.type === "success"
+        ? response.authentication?.idToken || response.params?.id_token
+        : undefined;
+    if (!idToken) {
+      Alert.alert(
+        "Google Sign In failed",
+        t("auth.googleSignInIncomplete", {
+          defaultValue: "Google did not complete the sign-in. Please try again.",
+        })
+      );
+      return;
+    }
     void (async () => {
       setBusy(true);
       showLoader("Signing in with Google…");
@@ -117,13 +134,18 @@ function GoogleSignInButtonInner({
         await setLastAuthMethod("google");
         await onTokens(result);
       } catch (e) {
+        const challenge = getTwoFactorChallenge(e);
+        if (challenge) {
+          navigation.navigate("TwoFactorChallenge", { ...challenge, signInMethod: "google" });
+          return;
+        }
         Alert.alert("Google Sign In failed", getApiErrorMessage(e));
       } finally {
         hideLoader();
         setBusy(false);
       }
     })();
-  }, [response, navigation, onTokens, showLoader, hideLoader, setBusy]);
+  }, [response, navigation, onTokens, showLoader, hideLoader, setBusy, t]);
 
   const handleGoogle = async () => {
     if (!request) {

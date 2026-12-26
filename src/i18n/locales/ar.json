@@ -7,6 +7,7 @@
     "loading": "جارٍ التحميل…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
+    "timezoneNoResults": "لا توجد منطقة زمنية مطابقة. جرّب اسم المدينة.",
     "error": "Error",
     "ok": "OK",
     "openMenu": "فتح القائمة",
@@ -112,7 +113,16 @@
     "sendResetLink": "Send reset link",
     "checkEmailTitle": "Check your email",
     "resetEmailSentBody": "If an account exists, reset instructions were sent.",
-    "requestFailed": "Request failed"
+    "requestFailed": "Request failed",
+    "twoFactorChallenge": {
+      "title": "المصادقة الثنائية",
+      "subtitle": "أدخل الرمز من تطبيق المصادقة، أو أحد رموز الاسترداد.",
+      "codeLabel": "الرمز",
+      "verify": "تحقق",
+      "failedTitle": "تعذر التحقق",
+      "failedBody": "لم ينجح هذا الرمز. تحقق منه وحاول مرة أخرى."
+    },
+    "unlockToContinue": "افتح القفل للمتابعة"
   },
   "menu": {
     "dashboard": "Dashboard",
@@ -153,7 +163,7 @@
     "themeDark": "Dark mode",
     "themeAccessibility": "Theme: {{label}}{{selected}}",
     "themeSelectedSuffix": " (selected)",
-    "appUnlockTitle": "{{label}} app unlock",
+    "appUnlockTitle": "App lock with {{label}}",
     "appUnlockSubtitle": "Require biometrics when opening NetQwix",
     "activeSessions": "Active sessions",
     "activeSessionsSubtitle": "Devices and browsers signed in to your account",
@@ -379,7 +389,11 @@
     "verifyWalletPinPrompt": "Verify wallet PIN",
     "enableBiometricPrompt": "Enable {{label}}",
     "biometricsDefault": "Biometrics",
-    "errorTitle": "Error"
+    "errorTitle": "Error",
+    "moneyBlocked": {
+      "title": "المدفوعات متوقفة مؤقتًا",
+      "body": "يُفتح رمز PIN للمحفظة والسحب وإعدادات التحويل بعد الموافقة على ملفك الشخصي كخبير. يبقى رصيدك في محفظتك."
+    }
   },
   "trainerAvailability": {
     "timezoneTitle": "Availability timezone",
@@ -422,7 +436,17 @@
     "revokeAllOthers": "Sign out all other devices",
     "thisDevice": "This device",
     "lastActive": "Last active {{when}}",
-    "unknownTime": "Unknown"
+    "unknownTime": "Unknown",
+    "intro": "اطّلع على الأماكن التي سُجّل دخول حسابك فيها: الهاتف أو الجهاز اللوحي أو الويب. أزل أي جلسة لا تعرفها.",
+    "listHeader": "الجلسات النشطة ({{total}})",
+    "signedIn": "تم تسجيل الدخول {{when}}",
+    "sessionId": "الجلسة {{id}}",
+    "signOutThisDevice": "تسجيل الخروج من هذا الجهاز",
+    "removeSessionCta": "إزالة الجلسة",
+    "methodPassword": "البريد الإلكتروني وكلمة المرور",
+    "methodMagicLink": "رابط البريد الإلكتروني",
+    "methodOther": "تسجيل الدخول",
+    "signOutOthersError": "تعذر تسجيل الخروج من الأجهزة الأخرى."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -754,7 +778,11 @@
     "profilePhoto": "Profile photo",
     "viewCoachA11y": "View expert {{name}}",
     "acceptRequestA11y": "Accept friend request from {{name}}",
-    "rejectRequestA11y": "Reject friend request from {{name}}"
+    "rejectRequestA11y": "Reject friend request from {{name}}",
+    "pendingSessionRequestsBanner_one": "طلب جلسة قيد الانتظار ({{count}})",
+    "pendingSessionRequestsBanner_other": "طلبات جلسات قيد الانتظار: {{count}}",
+    "pendingRequestA11y_one": "طلب جلسة بانتظار تأكيد الخبير ({{count}})",
+    "pendingRequestA11y_other": "طلبات جلسات بانتظار تأكيد الخبير: {{count}}"
   },
   "notifications": {
     "justNow": "just now",
@@ -785,7 +813,7 @@
   },
   "support": {
     "tipsTitle": "Before you write",
-    "tipsBody": "• Instant lessons: both sides must tap Join within 2 minutes.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
+    "tipsBody": "• Instant lessons: both sides must tap Join within 30 seconds.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
     "altTitle": "Report a Technical issue / Request a refund",
     "altSub": "Pick a session and tell us what went wrong.",
     "formTitle": "Write us",
@@ -1148,9 +1176,7 @@
     "earningsAvailable": "Available",
     "earningsPending": "Pending",
     "earningsA11y": "Open earnings",
-    "pendingRequests": "{{count}} session requests",
     "pendingRequestsSub": "Tap to review and respond",
-    "pendingA11y": "Review {{count}} pending session requests",
     "todaySchedule": "Today's schedule",
     "seeAllSessions": "See all sessions",
     "nextSlot": "Next open: {{when}}",
@@ -1165,7 +1191,11 @@
     "performanceTips": "Tips for you",
     "tipPendingRequests": "You have {{count}} booking requests waiting — respond soon.",
     "tipAddSlots": "Add more open slots this week to get more bookings.",
-    "tipGoLive": "Turn on Go live when you're ready for instant lessons."
+    "tipGoLive": "Turn on Go live when you're ready for instant lessons.",
+    "pendingRequests_one": "طلب جلسة ({{count}})",
+    "pendingRequests_other": "طلبات الجلسات: {{count}}",
+    "pendingA11y_one": "مراجعة طلب الجلسة المعلق ({{count}})",
+    "pendingA11y_other": "مراجعة طلبات الجلسات المعلقة: {{count}}"
   },
   "continueBooking": {
     "title": "Finish your booking",
@@ -1201,7 +1231,6 @@
     "alertStarsBody": "Choose stars for session and audio/video.",
     "alertRecommend": "Tell us whether you'd recommend your expert.",
     "alertDetailsTitle": "Add details",
-    "alertDetailsBody": "Please include a title and short remark.",
     "submitFailedTitle": "Could not submit",
     "submitFailedBody": "Please try again."
   },
@@ -1335,7 +1364,17 @@
     "sessionsTitle": "الجلسات",
     "chatsTitle": "المحادثات",
     "captureTitle": "التصوير",
-    "subtitle": "يُفتح بعد تأكيد ملفك الشخصي."
+    "subtitle": "يُفتح بعد تأكيد ملفك الشخصي.",
+    "applicationRejected": "لم تتم الموافقة",
+    "applicationRejectedHint": "لم تتم الموافقة على طلبك كخبير. راجع السبب أدناه أو تواصل مع الدعم. يظل الحجز والظهور متصلاً مقفلين.",
+    "lockedAfterRejection": "يظل الحجز والظهور متصلاً مقفلين ما دام طلبك غير موافق عليه.",
+    "lockedUntilConfirmed": "تُفتح الفيديوهات والأصدقاء والظهور متصلاً بعد أن تؤكد NetQwix ملفك الشخصي.",
+    "verificationNeeded": "التحقق غير مكتمل",
+    "verificationNeededHint": "أكمل التحقق ليتمكن فريقنا من مراجعة ملفك. يظل الحجز والظهور متصلاً مقفلين حتى تتم الموافقة.",
+    "updatesRequested": "مطلوب تحديثات",
+    "updatesRequestedHint": "طلب فريقنا إجراء تغييرات. حدّث ملفك ثم أخبرنا أدناه. يظل الحجز مقفلاً حتى التأكيد.",
+    "submitAgain": "إرسال للمراجعة مرة أخرى",
+    "rejectedCardHint": "حدّث ملفك الشخصي ثم أرسله مرة أخرى. لديك أسئلة؟ راسل support@netqwix.com."
   },
   "reviews": {
     "needsReply": "بحاجة إلى رد",
@@ -1413,7 +1452,8 @@
       "points_expired": "انتهت صلاحية النقاط",
       "admin_adjustment": "تعديل من الدعم"
     },
-    "unavailable": "النقاط غير متاحة حاليًا."
+    "unavailable": "النقاط غير متاحة حاليًا.",
+    "title": "النقاط"
   },
   "plans": {
     "upsell": {
@@ -1822,5 +1862,18 @@
       "percentMax": "لا يمكن أن تتجاوز النسبة 100",
       "dateFormat": "أدخل تاريخًا صحيحًا YYYY-MM-DD"
     }
+  },
+  "verification": {
+    "gracePeriodBlockedBody": "تبقى الحجوزات والظهور متصلاً متوقفين حتى تتم الموافقة عليك. أمامك {{days}} لإكمال التحقق.",
+    "gracePeriodTitle": "توثيق {{expert}}",
+    "gracePeriodBody": "أمامك {{days}} لإكمال التحقق. يمكنك الاستمرار في استخدام التطبيق حتى ذلك الحين.",
+    "gracePeriodCta": "بدء التحقق ←",
+    "days_one": "{{count}} يوم",
+    "days_other": "{{count}} يومًا",
+    "contactSupport": "تواصل مع الدعم"
+  },
+  "pendingReview": {
+    "stepApprovedHint": "يمكنك بدء التدريب",
+    "stepApprovedHintLearner": "يمكنك بدء حجز الدروس"
   }
 }

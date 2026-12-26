@@ -11,11 +11,6 @@ export const FAQ_SECTIONS: FaqSection[] = [
         a: "NetQwix connects trainees with expert coaches for live video lessons, clip review, scheduling, and progress tracking, all in one app.",
       },
       {
-        id: "gs2",
-        q: "Do I need Expo Go for video lessons?",
-        a: "No. Live lessons require the NetQwix dev or store build with native WebRTC. Expo Go cannot run in-app video calls.",
-      },
-      {
         id: "gs3",
         q: "How do I book a coach?",
         a: "Use Book a lesson to pick an Expert, choose instant or scheduled time, attach clips if needed, and confirm payment.",
@@ -28,12 +23,12 @@ export const FAQ_SECTIONS: FaqSection[] = [
       {
         id: "il1",
         q: "How does an instant lesson work?",
-        a: "The trainee requests a lesson; the coach Accepts; both tap Join now within 2 minutes to enter the native meeting room.",
+        a: "The trainee requests a lesson; the coach has 2 minutes to accept; then both tap Join within 30 seconds to enter the lesson.",
       },
       {
         id: "il2",
         q: "Why is Join disabled?",
-        a: "Join opens only after the coach accepts and while you are inside the 2-minute join window. Refresh Upcoming sessions if the booking just confirmed.",
+        a: "Join opens only after the coach accepts, and you both need to join within 30 seconds. Refresh Upcoming sessions if the booking just confirmed.",
       },
       {
         id: "il3",
@@ -63,7 +58,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
     ],
   },
   {
-    title: "Video & clips",
+    title: "Video lessons",
     items: [
       {
         id: "v1",

@@ -7,6 +7,7 @@ import { API_BASE_URL } from "../../../config/env";
 import { API_ROUTES } from "../../../constants/routes";
 import { getClientSessionHeaders } from "../session/clientSessionHeaders";
 import { iosWebViewFetch, iosWebViewFetchAvailable } from "../../../api/iosWebViewFetch";
+import { withTypedEmail } from "../lib/withTypedEmail";
 import type { LoginResponse, SignUpPayload } from "./types";
 
 function sleep(ms: number) {
@@ -21,7 +22,9 @@ function isAbortError(e: unknown): boolean {
     name === "AbortError" ||
     msg.includes("aborted") ||
     msg.includes("canceled") ||
-    msg.includes("timeout")
+    msg.includes("timeout") ||
+    // The WKWebView transport's own wording: fall back to native fetch and retry.
+    msg.includes("webview fetch timed out")
   );
 }
 
@@ -151,6 +154,8 @@ async function postLoginOnce(
     }
     return parseLoginJson(text, res.status);
   } catch (e) {
+    // A refusal the server explained is the answer. An unreadable error page carries no `data`.
+    if (isHttpResponseError(e) && "data" in (e as object)) throw e;
     throw Object.assign(
       new Error(
         Platform.OS === "ios" && __DEV__
@@ -172,12 +177,21 @@ export async function postLogin(body: {
   password: string;
   rememberMe?: boolean;
 }): Promise<LoginResponse> {
-  const payload = {
-    email: body.email.trim().toLowerCase(),
-    password: body.password,
-    // Match web: only treat an explicit true as remember-on.
-    rememberMe: body.rememberMe === true,
-  };
+  return withTypedEmail(body.email, (email) =>
+    sendLogin({
+      email,
+      password: body.password,
+      // Match web: only treat an explicit true as remember-on.
+      rememberMe: body.rememberMe === true,
+    })
+  );
+}
+
+async function sendLogin(payload: {
+  email: string;
+  password: string;
+  rememberMe?: boolean;
+}): Promise<LoginResponse> {
   const maxAttempts = Platform.OS === "ios" ? 2 : 3;
   let lastError: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -228,11 +242,11 @@ export async function postSignUp(payload: SignUpPayload): Promise<unknown> {
   return data;
 }
 
-export async function postForgotPassword(email: string): Promise<unknown> {
-  const { data } = await apiClient.post(API_ROUTES.auth.forgotPassword, {
-    email: email.toLowerCase(),
+export async function postForgotPassword(typed: string): Promise<unknown> {
+  return withTypedEmail(typed, async (email) => {
+    const { data } = await apiClient.post(API_ROUTES.auth.forgotPassword, { email });
+    return data;
   });
-  return data;
 }
 
 /** Normalise GET /user/me bodies (`userInfo` at top level or under `data` / `result`). */

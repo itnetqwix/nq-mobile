@@ -181,9 +181,14 @@ export function AffiliateApplyFlow({ onDone }: { onDone: () => void }) {
         <>
           <Text style={styles.title}>{policy.title}</Text>
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             style={styles.policyBox}
+            contentContainerStyle={styles.policyContent}
             nestedScrollEnabled
             onScroll={onScroll}
+            // Android can drop the last throttled event; these re-read the final position.
+            onScrollEndDrag={onScroll}
+            onMomentumScrollEnd={onScroll}
             scrollEventThrottle={64}
             onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
             onContentSizeChange={(_w, h) => {
@@ -241,8 +246,8 @@ export function AffiliateApplyFlow({ onDone }: { onDone: () => void }) {
             ))}
           </View>
           <View style={styles.row}>
-            <Button label="Back" variant="secondary" onPress={() => setStep("policy")} />
-            <Button
+            <Button style={styles.rowButton} label="Back" variant="secondary" onPress={() => setStep("policy")} />
+            <Button style={styles.rowButton}
               label="Review"
               onPress={() => {
                 if (checkAll()) setStep("review");
@@ -268,8 +273,8 @@ export function AffiliateApplyFlow({ onDone }: { onDone: () => void }) {
           <Text style={styles.muted}>You agreed to the Affiliate Member Terms{policy.version > 0 ? ` (version ${policy.version})` : ""}. Your application goes to the NetQwix team, who will approve or decline it.</Text>
           {err ? <Banner tone="danger" title="Error" description={err} /> : null}
           <View style={styles.row}>
-            <Button label="Edit answers" variant="secondary" onPress={() => setStep("questions")} disabled={busy} />
-            <Button label={busy ? "Sending\u2026" : "Send application"} onPress={submit} disabled={busy} />
+            <Button style={styles.rowButton} label="Edit answers" variant="secondary" onPress={() => setStep("questions")} disabled={busy} />
+            <Button style={styles.rowButton} label={busy ? "Sending\u2026" : "Send application"} onPress={submit} disabled={busy} />
           </View>
         </>
       ) : null}
@@ -288,8 +293,10 @@ function useStyles() {
       error: { ...typography.caption, color: p.danger },
       input: { ...typography.body, color: p.text, borderWidth: 1, borderColor: p.borderSubtle, borderRadius: radii.sm, padding: space.sm },
       row: { flexDirection: "row", gap: space.sm, flexWrap: "wrap", alignItems: "center" },
+      rowButton: { flex: 1 },
       choice: { paddingVertical: 6 },
-      policyBox: { maxHeight: 320, borderWidth: 1, borderColor: p.borderSubtle, borderRadius: radii.sm, padding: space.sm },
+      policyBox: { maxHeight: 320, borderWidth: 1, borderColor: p.borderSubtle, borderRadius: radii.sm },
+      policyContent: { padding: space.sm },
       policyHeading: { ...typography.label, color: p.text, marginTop: space.sm, marginBottom: 4 },
       policyText: { ...typography.caption, color: p.textMuted, marginBottom: 6, lineHeight: 18 },
       track: { height: 4, borderRadius: 2, backgroundColor: p.borderSubtle, overflow: "hidden" },

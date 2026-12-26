@@ -254,6 +254,7 @@ export function TrainerPromoCodesScreen() {
         {({ refreshControl, onScroll, scrollEventThrottle }) =>
           listQuery.isLoading ? (
             <ScrollView
+              keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ padding: space.md, paddingBottom: space.xl * 2 }}
               refreshControl={refreshControl}
               onScroll={onScroll}
@@ -264,6 +265,7 @@ export function TrainerPromoCodesScreen() {
             </ScrollView>
           ) : (
             <FlashList
+              keyboardShouldPersistTaps="handled"
               data={rows}
               keyExtractor={(row) => row._id}
               renderItem={renderPromoRow}

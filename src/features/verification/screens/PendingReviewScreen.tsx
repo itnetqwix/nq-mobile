@@ -10,7 +10,10 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AccountType } from "../../../constants/accountType";
 import { AuthEscapeLink } from "../../auth/components/AuthEscapeLink";
+import { PendingDeletionNotice } from "../../account-lifecycle/components/PendingDeletionNotice";
+import { useAuth } from "../../auth/context/AuthContext";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import {
   radii,
@@ -44,6 +47,8 @@ export function PendingReviewScreen({ onApproved }: Props) {
   const c = useThemeColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const { accountType } = useAuth();
+  const isLearner = accountType === AccountType.TRAINEE;
   const [status, setStatus] = useState<OnboardingStatus | null>(null);
   const [checking, setChecking] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
@@ -142,6 +147,7 @@ export function PendingReviewScreen({ onApproved }: Props) {
         ]}
         showsVerticalScrollIndicator={false}
       >
+        <PendingDeletionNotice />
         {/* Hero */}
         <View style={styles.heroCircle}>
           <Icon
@@ -191,9 +197,9 @@ export function PendingReviewScreen({ onApproved }: Props) {
           />
           <TimelineStep
             label={t("pendingReview.stepApproved", { defaultValue: "Approved" })}
-            description={t("pendingReview.stepApprovedHint", {
-              defaultValue: "You can start coaching",
-            })}
+            description={t(
+              isLearner ? "pendingReview.stepApprovedHintLearner" : "pendingReview.stepApprovedHint"
+            )}
             state={currentStep === "approved" ? "done" : "pending"}
             isLast
           />

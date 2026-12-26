@@ -8,7 +8,7 @@
  */
 import React from "react";
 import { HugeiconsIcon } from "@hugeicons/react-native";
-import type { StyleProp, TextStyle, ViewStyle } from "react-native";
+import { View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { FALLBACK_ICON, ICON_MAP, type IconName } from "./iconMap";
 
 export type { IconName };
@@ -30,13 +30,14 @@ export function Icon({ name, size = 20, color = "#000000", strokeWidth = 1.8, st
       console.warn(`[Icon] no Hugeicons mapping for "${name}", using fallback glyph.`);
     }
   }
-  return (
+  const icon = (
     <HugeiconsIcon
       icon={glyph ?? FALLBACK_ICON}
       size={size}
       color={color}
       strokeWidth={strokeWidth}
-      style={style}
     />
   );
+  // HugeiconsIcon drops `style`, so margins, flips and overlays go on a wrapper.
+  return style ? <View style={style}>{icon}</View> : icon;
 }

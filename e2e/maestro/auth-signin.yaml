@@ -7,26 +7,7 @@ env:
 ---
 - launchApp:
     clearState: true
-- extendedWaitUntil:
-    visible:
-      - "Sign in"
-      - "Welcome back"
-      - "Book Expert"
-    timeout: 60000
-# Guest home may show before auth — open login if needed
-- runFlow:
-    when:
-      visible: "Book Expert"
-      notVisible: "Sign in"
-    commands:
-      - tapOn:
-          text: "Sign in"
-          optional: true
-      - tapOn:
-          text: "Profile"
-          optional: true
-      - tapOn:
-          text: "Sign in"
-          optional: true
+    # iOS keeps the session in the keychain across clearState.
+    clearKeychain: true
 - runFlow: flows/login-trainee.yaml
 - assertVisible: "Book Expert"

@@ -12,7 +12,7 @@
  * fiddly to hit on a phone). Props and the `postRating` payload are unchanged.
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryKeys";
 import { fetchPointsEarnedForBooking } from "../../points/api/pointsApi";
@@ -20,11 +20,11 @@ import { usePointsFeatures } from "../../points/hooks/usePointsFeatures";
 import {
   ActivityIndicator,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
@@ -55,6 +55,7 @@ import {
   requestStoreReview,
   snoozeStorePrompt,
 } from "../../reviews/storeReviewPrompt";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 
 const REMARKS_MAX = 500;
 
@@ -63,8 +64,7 @@ type Props = {
   onClose: () => void;
   bookingId: string;
   accountType: string | null;
-  /** When true, the modal hides the "title + remarks" requirement (web sets
-   *  this when ratings open immediately after a call). */
+  /** When true, the popup cannot be closed or skipped. The written review is always optional. */
   isFromCall?: boolean;
   /** Fired after a successful submit (home banner + in-call flow). */
   onSubmitted?: () => void;
@@ -249,6 +249,17 @@ export function RatingsModal({
   const { submitting, guard: guardSubmit } = useSubmitGuard();
   const [formError, setFormError] = useState<string | null>(null);
   const reduceMotion = useReduceMotion();
+  // The review box sits low in the card: keep it in view while the keyboard or the text resizes it.
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const typingRef = useRef(false);
+  const revealRemarks = useCallback(() => {
+    if (typingRef.current) scrollRef.current?.scrollToEnd({ animated: true });
+  }, []);
+  // The layout callback can run while the keyboard is still animating, so reveal again after it.
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidShow", revealRemarks);
+    return () => sub.remove();
+  }, [revealRemarks]);
   const fail = (message: string) => {
     haptics.error();
     setFormError(message);
@@ -280,14 +291,6 @@ export function RatingsModal({
         fail(
           t("postSessionRating.alertRecommend", {
             defaultValue: "Tell us whether you'd recommend your Expert.",
-          })
-        );
-        return;
-      }
-      if (!isFromCall && !remarks.trim()) {
-        fail(
-          t("postSessionRating.alertDetailsBody", {
-            defaultValue: "Please include a short remark.",
           })
         );
         return;
@@ -356,9 +359,8 @@ export function RatingsModal({
       animationType="fade"
       onRequestClose={mandatorySubmit && !submitted ? undefined : onClose}
     >
-      <KeyboardAvoidingView
+      <KeyboardLiftView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <View
@@ -393,6 +395,9 @@ export function RatingsModal({
               ) : null}
 
               <ScrollView
+                ref={scrollRef}
+                onLayout={revealRemarks}
+                onContentSizeChange={revealRemarks}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
                 bounces={false}
@@ -478,6 +483,13 @@ export function RatingsModal({
                       placeholderTextColor={c.textMuted}
                       value={remarks}
                       onChangeText={setRemarks}
+                      onFocus={() => {
+                        typingRef.current = true;
+                        revealRemarks();
+                      }}
+                      onBlur={() => {
+                        typingRef.current = false;
+                      }}
                       style={[styles.input, styles.textarea]}
                       multiline
                       maxLength={REMARKS_MAX}
@@ -486,50 +498,6 @@ export function RatingsModal({
                     <Text style={styles.counter}>
                       {remarks.length}/{REMARKS_MAX}
                     </Text>
-
-                    {formError ? (
-                      <Animated.View
-                        entering={reduceMotion ? undefined : FadeIn.duration(160)}
-                        style={styles.errorRow}
-                        accessibilityLiveRegion="polite"
-                      >
-                        <Icon name="alert-circle-outline" size={16} color={c.danger} />
-                        <Text style={styles.errorText}>{formError}</Text>
-                      </Animated.View>
-                    ) : null}
-
-                    <View style={styles.row}>
-                      {!mandatorySubmit ? (
-                        <Pressable
-                          onPress={() => {
-                            onSkip?.();
-                            onClose();
-                          }}
-                          style={[styles.btn, styles.btnGhost]}
-                        >
-                          <Text style={styles.btnGhostText}>
-                            {t("postSessionRating.skip", { defaultValue: "Not now" })}
-                          </Text>
-                        </Pressable>
-                      ) : null}
-                      <Pressable
-                        onPress={() => void handleSubmit()}
-                        style={[
-                          styles.btn,
-                          styles.btnPrimary,
-                          mandatorySubmit && styles.btnPrimaryFull,
-                        ]}
-                        disabled={submitting}
-                      >
-                        {submitting ? (
-                          <ActivityIndicator color={c.brandTextOn} />
-                        ) : (
-                          <Text style={styles.btnPrimaryText}>
-                            {t("postSessionRating.submit", { defaultValue: "Submit" })}
-                          </Text>
-                        )}
-                      </Pressable>
-                    </View>
                   </>
                 ) : (
                   <>
@@ -619,10 +587,58 @@ export function RatingsModal({
                   </>
                 )}
               </ScrollView>
+
+              {!submitted ? (
+                <View>
+                  {formError ? (
+                    <Animated.View
+                      entering={reduceMotion ? undefined : FadeIn.duration(160)}
+                      style={styles.errorRow}
+                      accessibilityLiveRegion="polite"
+                    >
+                      <Icon name="alert-circle-outline" size={16} color={c.danger} />
+                      <Text style={styles.errorText}>{formError}</Text>
+                    </Animated.View>
+                  ) : null}
+
+                  <View style={styles.row}>
+                    {!mandatorySubmit ? (
+                      <Pressable
+                        onPress={() => {
+                          onSkip?.();
+                          onClose();
+                        }}
+                        style={[styles.btn, styles.btnGhost]}
+                      >
+                        <Text style={styles.btnGhostText}>
+                          {t("postSessionRating.skip", { defaultValue: "Not now" })}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                    <Pressable
+                      onPress={() => void handleSubmit()}
+                      style={[
+                        styles.btn,
+                        styles.btnPrimary,
+                        mandatorySubmit && styles.btnPrimaryFull,
+                      ]}
+                      disabled={submitting}
+                    >
+                      {submitting ? (
+                        <ActivityIndicator color={c.brandTextOn} />
+                      ) : (
+                        <Text style={styles.btnPrimaryText}>
+                          {t("postSessionRating.submit", { defaultValue: "Submit" })}
+                        </Text>
+                      )}
+                    </Pressable>
+                  </View>
+                </View>
+              ) : null}
             </Pressable>
           </View>
         </TouchableWithoutFeedback>
-      </KeyboardAvoidingView>
+      </KeyboardLiftView>
       <FeedbackSheet
         visible={feedbackOpen}
         onClose={() => setFeedbackOpen(false)}

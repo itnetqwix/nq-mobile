@@ -19,6 +19,8 @@ export function useSettingsStyles() {
       heroName: { ...typography.titleMd, color: palette.brandTextOn },
       heroEmail: { ...typography.bodySm, color: palette.brandTextOn, opacity: 0.75 },
       heroEdit: {
+        alignSelf: "flex-start",
+        marginTop: space.xs,
         flexDirection: "row",
         alignItems: "center",
         gap: space.xxs,

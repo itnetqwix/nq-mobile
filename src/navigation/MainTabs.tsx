@@ -54,7 +54,7 @@ export function MainTabs() {
   const c = useThemeColors();
   const isGuest = useGuestMode();
   const { accountType, user } = useAuth();
-  const { softGate } = useTrainerSoftGate();
+  const { tabsLocked } = useTrainerSoftGate();
   const showBookNowTab = accountType !== AccountType.TRAINER;
   const traineeTimeZone = resolveTraineeTimeZone(user ?? undefined);
 
@@ -111,7 +111,7 @@ export function MainTabs() {
       >
         {(props) => (
           <TabSwipeShell tabIndex={1}>
-            {softGate ? (
+            {tabsLocked ? (
               <SoftGateLockedScreen title={i18n.t("softGate.sessionsTitle", { defaultValue: "Sessions" })} subtitle={i18n.t("softGate.subtitle", { defaultValue: "Unlocks when your profile is confirmed." })} />
             ) : isGuest ? (
               <GuestTabGateScreen
@@ -135,7 +135,7 @@ export function MainTabs() {
       >
         {(props) => (
           <TabSwipeShell tabIndex={2}>
-            {softGate ? (
+            {tabsLocked ? (
               <SoftGateLockedScreen title={i18n.t("softGate.chatsTitle", { defaultValue: "Chats" })} subtitle={i18n.t("softGate.subtitle", { defaultValue: "Unlocks when your profile is confirmed." })} />
             ) : isGuest ? (
               <GuestTabGateScreen
@@ -215,7 +215,7 @@ export function MainTabs() {
       >
         {() => (
           <TabBarSceneInset>
-            {softGate ? (
+            {tabsLocked ? (
               <SoftGateLockedScreen title={i18n.t("softGate.captureTitle", { defaultValue: "Capture" })} subtitle={i18n.t("softGate.subtitle", { defaultValue: "Unlocks when your profile is confirmed." })} />
             ) : (
               <CaptureNavigator />

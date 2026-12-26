@@ -1,7 +1,12 @@
 import { Alert, Linking, Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import Constants from "expo-constants";
-import { navigationRef, navigateToAuthLogin, navigateToWalletTopUp } from "../../../navigation/navigationRef";
+import {
+  navigationRef,
+  navigateToAuthLogin,
+  navigateToWalletTopUp,
+  openSignedOutAuth,
+} from "../../../navigation/navigationRef";
 import type { SystemStateActionId } from "../presets/types";
 
 const REMEMBER_DEVICE_KEY = "nq_remember_device";
@@ -54,9 +59,7 @@ export async function runSystemStateAction(
       await navigateToAuthLogin();
       break;
     case "auth_signup":
-      if (navigationRef.isReady()) {
-        (navigationRef as any).navigate("Auth", { screen: "SignUp" });
-      }
+      openSignedOutAuth("SignUp");
       break;
     case "contact_support":
       void Linking.openURL("mailto:support@netqwix.com?subject=NetQwix%20App%20Support");

@@ -17,6 +17,8 @@ export type ListRowProps = {
   iconTint?: string;
   title: string;
   subtitle?: string;
+  /** Lines before the subtitle is cut off (default 2); 0 shows it all. */
+  subtitleLines?: number;
   /** Render any custom adornment on the right (e.g. a switch). Defaults to a
    *  chevron when `onPress` is provided. */
   rightAdornment?: React.ReactNode;
@@ -36,6 +38,7 @@ export function ListRow({
   iconTint,
   title,
   subtitle,
+  subtitleLines = 2,
   rightAdornment,
   onPress,
   destructive,
@@ -88,7 +91,7 @@ export function ListRow({
         {subtitle ? (
           <Text
             style={[subtitleStyle, { color: c.textMuted, flexShrink: 1 }]}
-            numberOfLines={2}
+            numberOfLines={subtitleLines}
             ellipsizeMode="tail"
           >
             {subtitle}

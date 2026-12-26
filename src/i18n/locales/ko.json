@@ -7,6 +7,7 @@
     "loading": "불러오는 중…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
+    "timezoneNoResults": "일치하는 시간대가 없습니다. 도시 이름으로 검색해 보세요.",
     "error": "Error",
     "ok": "OK",
     "openMenu": "메뉴 열기",
@@ -112,7 +113,16 @@
     "sendResetLink": "Send reset link",
     "checkEmailTitle": "Check your email",
     "resetEmailSentBody": "If an account exists, reset instructions were sent.",
-    "requestFailed": "Request failed"
+    "requestFailed": "Request failed",
+    "twoFactorChallenge": {
+      "title": "2단계 인증",
+      "subtitle": "인증 앱의 코드 또는 복구 코드 중 하나를 입력하세요.",
+      "codeLabel": "코드",
+      "verify": "확인",
+      "failedTitle": "확인할 수 없습니다",
+      "failedBody": "코드가 올바르지 않습니다. 확인 후 다시 시도하세요."
+    },
+    "unlockToContinue": "계속하려면 잠금 해제"
   },
   "menu": {
     "dashboard": "Dashboard",
@@ -153,7 +163,7 @@
     "themeDark": "Dark mode",
     "themeAccessibility": "Theme: {{label}}{{selected}}",
     "themeSelectedSuffix": " (selected)",
-    "appUnlockTitle": "{{label}} app unlock",
+    "appUnlockTitle": "App lock with {{label}}",
     "appUnlockSubtitle": "Require biometrics when opening NetQwix",
     "activeSessions": "Active sessions",
     "activeSessionsSubtitle": "Devices and browsers signed in to your account",
@@ -379,7 +389,11 @@
     "verifyWalletPinPrompt": "Verify wallet PIN",
     "enableBiometricPrompt": "Enable {{label}}",
     "biometricsDefault": "Biometrics",
-    "errorTitle": "Error"
+    "errorTitle": "Error",
+    "moneyBlocked": {
+      "title": "결제가 일시 중지되었습니다",
+      "body": "전문가 프로필이 승인되면 지갑 PIN, 출금, 정산 설정을 사용할 수 있습니다. 잔액은 지갑에 그대로 남아 있습니다."
+    }
   },
   "trainerAvailability": {
     "timezoneTitle": "Availability timezone",
@@ -422,7 +436,17 @@
     "revokeAllOthers": "Sign out all other devices",
     "thisDevice": "This device",
     "lastActive": "Last active {{when}}",
-    "unknownTime": "Unknown"
+    "unknownTime": "Unknown",
+    "intro": "휴대폰, 태블릿, 웹 등 계정이 로그인된 곳을 확인하세요. 알 수 없는 세션은 삭제하세요.",
+    "listHeader": "활성 세션 ({{total}})",
+    "signedIn": "로그인: {{when}}",
+    "sessionId": "세션 {{id}}",
+    "signOutThisDevice": "이 기기에서 로그아웃",
+    "removeSessionCta": "세션 삭제",
+    "methodPassword": "이메일 및 비밀번호",
+    "methodMagicLink": "이메일 링크",
+    "methodOther": "로그인",
+    "signOutOthersError": "다른 기기에서 로그아웃할 수 없습니다."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -754,7 +778,11 @@
     "profilePhoto": "Profile photo",
     "viewCoachA11y": "View expert {{name}}",
     "acceptRequestA11y": "Accept friend request from {{name}}",
-    "rejectRequestA11y": "Reject friend request from {{name}}"
+    "rejectRequestA11y": "Reject friend request from {{name}}",
+    "pendingSessionRequestsBanner_one": "대기 중인 세션 요청 {{count}}건",
+    "pendingSessionRequestsBanner_other": "대기 중인 세션 요청 {{count}}건",
+    "pendingRequestA11y_one": "전문가 확인을 기다리는 세션 요청 {{count}}건",
+    "pendingRequestA11y_other": "전문가 확인을 기다리는 세션 요청 {{count}}건"
   },
   "notifications": {
     "justNow": "just now",
@@ -785,7 +813,7 @@
   },
   "support": {
     "tipsTitle": "Before you write",
-    "tipsBody": "• Instant lessons: both sides must tap Join within 2 minutes.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
+    "tipsBody": "• Instant lessons: both sides must tap Join within 30 seconds.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
     "altTitle": "Report a Technical issue / Request a refund",
     "altSub": "Pick a session and tell us what went wrong.",
     "formTitle": "Write us",
@@ -1148,9 +1176,7 @@
     "earningsAvailable": "Available",
     "earningsPending": "Pending",
     "earningsA11y": "Open earnings",
-    "pendingRequests": "{{count}} session requests",
     "pendingRequestsSub": "Tap to review and respond",
-    "pendingA11y": "Review {{count}} pending session requests",
     "todaySchedule": "Today's schedule",
     "seeAllSessions": "See all sessions",
     "nextSlot": "Next open: {{when}}",
@@ -1165,7 +1191,11 @@
     "performanceTips": "Tips for you",
     "tipPendingRequests": "You have {{count}} booking requests waiting — respond soon.",
     "tipAddSlots": "Add more open slots this week to get more bookings.",
-    "tipGoLive": "Turn on Go live when you're ready for instant lessons."
+    "tipGoLive": "Turn on Go live when you're ready for instant lessons.",
+    "pendingRequests_one": "세션 요청 {{count}}건",
+    "pendingRequests_other": "세션 요청 {{count}}건",
+    "pendingA11y_one": "대기 중인 세션 요청 {{count}}건 검토",
+    "pendingA11y_other": "대기 중인 세션 요청 {{count}}건 검토"
   },
   "continueBooking": {
     "title": "Finish your booking",
@@ -1201,7 +1231,6 @@
     "alertStarsBody": "Choose stars for session and audio/video.",
     "alertRecommend": "Tell us whether you'd recommend your expert.",
     "alertDetailsTitle": "Add details",
-    "alertDetailsBody": "Please include a title and short remark.",
     "submitFailedTitle": "Could not submit",
     "submitFailedBody": "Please try again."
   },
@@ -1335,7 +1364,17 @@
     "sessionsTitle": "세션",
     "chatsTitle": "채팅",
     "captureTitle": "캡처",
-    "subtitle": "프로필이 승인되면 사용할 수 있어요."
+    "subtitle": "프로필이 승인되면 사용할 수 있어요.",
+    "applicationRejected": "승인되지 않음",
+    "applicationRejectedHint": "전문가 신청이 승인되지 않았습니다. 아래에서 사유를 확인하거나 고객지원에 문의하세요. 예약과 온라인 전환은 계속 잠겨 있습니다.",
+    "lockedAfterRejection": "신청이 승인되기 전까지 예약과 온라인 전환은 잠겨 있습니다.",
+    "lockedUntilConfirmed": "NetQwix가 프로필을 확인하면 동영상, 친구, 온라인 전환이 열립니다.",
+    "verificationNeeded": "인증 미완료",
+    "verificationNeededHint": "팀이 프로필을 검토할 수 있도록 인증을 완료하세요. 승인 전까지 예약과 온라인 전환은 잠겨 있습니다.",
+    "updatesRequested": "수정 요청됨",
+    "updatesRequestedHint": "팀에서 수정을 요청했습니다. 프로필을 업데이트한 뒤 아래에서 알려 주세요. 확인 전까지 예약은 잠겨 있습니다.",
+    "submitAgain": "다시 검토 요청하기",
+    "rejectedCardHint": "프로필을 수정한 뒤 다시 제출해 주세요. 문의: support@netqwix.com"
   },
   "reviews": {
     "needsReply": "답글 필요",
@@ -1413,7 +1452,8 @@
       "points_expired": "포인트 만료",
       "admin_adjustment": "고객지원 조정"
     },
-    "unavailable": "현재 포인트를 이용할 수 없습니다."
+    "unavailable": "현재 포인트를 이용할 수 없습니다.",
+    "title": "포인트"
   },
   "plans": {
     "upsell": {
@@ -1822,5 +1862,18 @@
       "percentMax": "100%를 넘을 수 없습니다",
       "dateFormat": "실제 날짜를 YYYY-MM-DD로 입력"
     }
+  },
+  "verification": {
+    "gracePeriodBlockedBody": "승인될 때까지 예약과 온라인 전환은 사용할 수 없습니다. 인증을 완료할 기간이 {{days}} 남았습니다.",
+    "gracePeriodTitle": "{{expert}} 인증",
+    "gracePeriodBody": "인증을 완료할 기간이 {{days}} 남았습니다. 그때까지 앱을 계속 사용할 수 있습니다.",
+    "gracePeriodCta": "인증 시작 →",
+    "days_one": "{{count}}일",
+    "days_other": "{{count}}일",
+    "contactSupport": "고객지원 문의"
+  },
+  "pendingReview": {
+    "stepApprovedHint": "코칭을 시작할 수 있습니다",
+    "stepApprovedHintLearner": "레슨 예약을 시작할 수 있습니다"
   }
 }

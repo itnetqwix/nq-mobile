@@ -7,6 +7,7 @@
     "loading": "加载中…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
+    "timezoneNoResults": "没有匹配的时区。请尝试输入城市名称。",
     "error": "Error",
     "ok": "OK",
     "openMenu": "打开菜单",
@@ -112,7 +113,16 @@
     "sendResetLink": "Send reset link",
     "checkEmailTitle": "Check your email",
     "resetEmailSentBody": "If an account exists, reset instructions were sent.",
-    "requestFailed": "Request failed"
+    "requestFailed": "Request failed",
+    "twoFactorChallenge": {
+      "title": "双重验证",
+      "subtitle": "请输入身份验证器应用中的代码，或任一恢复代码。",
+      "codeLabel": "验证码",
+      "verify": "验证",
+      "failedTitle": "无法验证",
+      "failedBody": "该代码无效。请检查后重试。"
+    },
+    "unlockToContinue": "解锁以继续"
   },
   "menu": {
     "dashboard": "Dashboard",
@@ -153,7 +163,7 @@
     "themeDark": "Dark mode",
     "themeAccessibility": "Theme: {{label}}{{selected}}",
     "themeSelectedSuffix": " (selected)",
-    "appUnlockTitle": "{{label}} app unlock",
+    "appUnlockTitle": "App lock with {{label}}",
     "appUnlockSubtitle": "Require biometrics when opening NetQwix",
     "activeSessions": "Active sessions",
     "activeSessionsSubtitle": "Devices and browsers signed in to your account",
@@ -379,7 +389,11 @@
     "verifyWalletPinPrompt": "Verify wallet PIN",
     "enableBiometricPrompt": "Enable {{label}}",
     "biometricsDefault": "Biometrics",
-    "errorTitle": "Error"
+    "errorTitle": "Error",
+    "moneyBlocked": {
+      "title": "付款功能已暂停",
+      "body": "专家资料通过审核后，即可使用钱包 PIN 码、提现和收款设置。您的余额仍保留在钱包中。"
+    }
   },
   "trainerAvailability": {
     "timezoneTitle": "Availability timezone",
@@ -422,7 +436,17 @@
     "revokeAllOthers": "Sign out all other devices",
     "thisDevice": "This device",
     "lastActive": "Last active {{when}}",
-    "unknownTime": "Unknown"
+    "unknownTime": "Unknown",
+    "intro": "查看您的账户在哪些手机、平板或网页上处于登录状态。请移除任何您不认识的会话。",
+    "listHeader": "活动会话（{{total}}）",
+    "signedIn": "登录时间：{{when}}",
+    "sessionId": "会话 {{id}}",
+    "signOutThisDevice": "在此设备上退出登录",
+    "removeSessionCta": "移除会话",
+    "methodPassword": "邮箱和密码",
+    "methodMagicLink": "邮件链接",
+    "methodOther": "登录",
+    "signOutOthersError": "无法退出其他设备。"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -754,7 +778,11 @@
     "profilePhoto": "Profile photo",
     "viewCoachA11y": "View expert {{name}}",
     "acceptRequestA11y": "Accept friend request from {{name}}",
-    "rejectRequestA11y": "Reject friend request from {{name}}"
+    "rejectRequestA11y": "Reject friend request from {{name}}",
+    "pendingSessionRequestsBanner_one": "{{count}} 个课程请求待处理",
+    "pendingSessionRequestsBanner_other": "{{count}} 个课程请求待处理",
+    "pendingRequestA11y_one": "{{count}} 个课程请求等待专家确认",
+    "pendingRequestA11y_other": "{{count}} 个课程请求等待专家确认"
   },
   "notifications": {
     "justNow": "just now",
@@ -785,7 +813,7 @@
   },
   "support": {
     "tipsTitle": "Before you write",
-    "tipsBody": "• Instant lessons: both sides must tap Join within 2 minutes.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
+    "tipsBody": "• Instant lessons: both sides must tap Join within 30 seconds.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
     "altTitle": "Report a Technical issue / Request a refund",
     "altSub": "Pick a session and tell us what went wrong.",
     "formTitle": "Write us",
@@ -1148,9 +1176,7 @@
     "earningsAvailable": "Available",
     "earningsPending": "Pending",
     "earningsA11y": "Open earnings",
-    "pendingRequests": "{{count}} session requests",
     "pendingRequestsSub": "Tap to review and respond",
-    "pendingA11y": "Review {{count}} pending session requests",
     "todaySchedule": "Today's schedule",
     "seeAllSessions": "See all sessions",
     "nextSlot": "Next open: {{when}}",
@@ -1165,7 +1191,11 @@
     "performanceTips": "Tips for you",
     "tipPendingRequests": "You have {{count}} booking requests waiting — respond soon.",
     "tipAddSlots": "Add more open slots this week to get more bookings.",
-    "tipGoLive": "Turn on Go live when you're ready for instant lessons."
+    "tipGoLive": "Turn on Go live when you're ready for instant lessons.",
+    "pendingRequests_one": "{{count}} 个课程请求",
+    "pendingRequests_other": "{{count}} 个课程请求",
+    "pendingA11y_one": "查看 {{count}} 个待处理的课程请求",
+    "pendingA11y_other": "查看 {{count}} 个待处理的课程请求"
   },
   "continueBooking": {
     "title": "Finish your booking",
@@ -1201,7 +1231,6 @@
     "alertStarsBody": "Choose stars for session and audio/video.",
     "alertRecommend": "Tell us whether you'd recommend your expert.",
     "alertDetailsTitle": "Add details",
-    "alertDetailsBody": "Please include a title and short remark.",
     "submitFailedTitle": "Could not submit",
     "submitFailedBody": "Please try again."
   },
@@ -1335,7 +1364,17 @@
     "sessionsTitle": "课程",
     "chatsTitle": "聊天",
     "captureTitle": "拍摄",
-    "subtitle": "个人资料确认后解锁。"
+    "subtitle": "个人资料确认后解锁。",
+    "applicationRejected": "未通过审核",
+    "applicationRejectedHint": "您的专家申请未通过。请查看下方原因或联系支持团队。预约和上线功能仍处于锁定状态。",
+    "lockedAfterRejection": "申请通过前，预约和上线功能保持锁定。",
+    "lockedUntilConfirmed": "NetQwix 确认您的资料后，视频、好友和上线功能即可使用。",
+    "verificationNeeded": "认证尚未完成",
+    "verificationNeededHint": "请完成认证，以便团队审核您的资料。通过前无法接受预约或上线。",
+    "updatesRequested": "需要更新资料",
+    "updatesRequestedHint": "团队要求您修改资料。请更新资料后在下方通知我们。确认前无法接受预约。",
+    "submitAgain": "重新提交审核",
+    "rejectedCardHint": "请更新资料后重新提交。如有疑问，请联系 support@netqwix.com。"
   },
   "reviews": {
     "needsReply": "待回复",
@@ -1413,7 +1452,8 @@
       "points_expired": "积分已过期",
       "admin_adjustment": "客服调整"
     },
-    "unavailable": "积分功能暂时不可用。"
+    "unavailable": "积分功能暂时不可用。",
+    "title": "积分"
   },
   "plans": {
     "upsell": {
@@ -1822,5 +1862,18 @@
       "percentMax": "百分比不能超过 100",
       "dateFormat": "请输入有效日期 YYYY-MM-DD"
     }
+  },
+  "verification": {
+    "gracePeriodBlockedBody": "审核通过前，无法接受预约或上线。完成认证还剩 {{days}}。",
+    "gracePeriodTitle": "{{expert}}认证",
+    "gracePeriodBody": "完成认证还剩 {{days}}。在此之前您可以继续使用应用。",
+    "gracePeriodCta": "开始认证 →",
+    "days_one": "{{count}} 天",
+    "days_other": "{{count}} 天",
+    "contactSupport": "联系支持团队"
+  },
+  "pendingReview": {
+    "stepApprovedHint": "即可开始授课",
+    "stepApprovedHintLearner": "即可开始预约课程"
   }
 }

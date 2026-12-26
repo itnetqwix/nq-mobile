@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { StyleSheet, View, type ViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../auth/context/AuthContext";
 import { useTrainerSoftGate } from "../verification/softGate/TrainerSoftGateContext";
@@ -7,6 +7,7 @@ import { floatingTabBarBottomInset } from "../../navigation/tabBarInsets";
 import { navigationRef } from "../../navigation/navigationRef";
 import { haptics } from "../../lib/haptics";
 import { durations, radii } from "../../theme";
+import { useAndroidKeyboardOverlap } from "../../lib/keyboard/useAndroidKeyboardOverlap";
 import { meetingTheme } from "../calling/meetingTheme";
 import AIFloatingButton from "./AIFloatingButton";
 import AIAssistantScreen from "./AIAssistantScreen";
@@ -64,6 +65,7 @@ export function ZizzyHost({
   const navScreen = useZizzyStore((s) => s.navScreen);
   const meetingHosts = useZizzyStore((s) => s.meetingHosts);
   const avoid = useZizzyStore((s) => s.avoid);
+  const covered = useZizzyStore((s) => Object.values(s.covered).some(Boolean));
   const avoidBottom = zizzyAvoidBottom(avoid);
 
   useEffect(() => {
@@ -93,7 +95,8 @@ export function ZizzyHost({
     place.show &&
     !parked &&
     !(host === "global" && isLiveZizzyScreen(screen)) &&
-    !(host === "global" && stackOpen);
+    !(host === "global" && stackOpen) &&
+    !(host === "global" && covered);
 
   const tabPad = floatingTabBarBottomInset(insets.bottom);
   const fabBottom =
@@ -147,17 +150,7 @@ export function ZizzyHost({
       ) : null}
 
       {compact && open ? (
-        <View
-          style={[
-            styles.callPanel,
-            {
-              bottom: fabBottom,
-              height: "34%",
-              backgroundColor: meetingTheme.surfaceElevated,
-              borderColor: meetingTheme.border,
-            },
-          ]}
-        >
+        <CallPanel bottom={fabBottom}>
           <AIAssistantScreen
             onClose={close}
             onHide={hide}
@@ -166,8 +159,37 @@ export function ZizzyHost({
             variant="call"
             onAction={onAction}
           />
-        </View>
+        </CallPanel>
       ) : null}
+    </View>
+  );
+}
+
+/** The in-call assistant panel. The whole panel rises with the keyboard so it keeps its height. */
+function CallPanel({ bottom, children }: { bottom: number; children: React.ReactNode }) {
+  const ref = useRef<ViewInstance>(null);
+  const { overlap, onLayout } = useAndroidKeyboardOverlap(ref);
+  return (
+    <View
+      ref={ref}
+      onLayout={onLayout}
+      pointerEvents="box-none"
+      style={StyleSheet.absoluteFill}
+      collapsable={false}
+    >
+      <View
+        style={[
+          styles.callPanel,
+          {
+            bottom: overlap > 0 ? Math.max(bottom, overlap + 8) : bottom,
+            height: "34%",
+            backgroundColor: meetingTheme.surfaceElevated,
+            borderColor: meetingTheme.border,
+          },
+        ]}
+      >
+        {children}
+      </View>
     </View>
   );
 }

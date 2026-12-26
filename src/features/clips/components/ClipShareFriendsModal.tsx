@@ -295,7 +295,7 @@ function useStyles() {
         paddingHorizontal: space.md,
         marginBottom: space.sm,
       },
-      tabBtn: { flexDirection: "row", gap: 6 },
+      tabBtn: { flexDirection: "row", justifyContent: "center", gap: 6 },
       emptyWrap: {
         flex: 1,
         alignItems: "center",

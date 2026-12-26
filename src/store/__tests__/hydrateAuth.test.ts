@@ -86,6 +86,17 @@ describe("hydrateAuth cold start", () => {
     expect(store.getState().auth.status).toBe("signedOut");
   });
 
+  it("keeps the session when the refresh after a 401 cannot be answered", async () => {
+    const { clearSession } = jest.requireMock("../../features/auth/session/tokenStorage");
+    (clearSession as jest.Mock).mockClear();
+    mockGetCurrentUser.mockRejectedValue({ status: 401 });
+    mockRefresh.mockResolvedValue("failed");
+    const store = makeStore();
+    await store.dispatch(hydrateAuth());
+    expect(clearSession).not.toHaveBeenCalled();
+    expect(store.getState().auth).toMatchObject({ status: "signedIn", user: { name: "cached" } });
+  });
+
   it("waits for the server when there is no cached profile", async () => {
     mockLoadCache.mockResolvedValue(null);
     mockGetCurrentUser.mockImplementation(() => later(5000, { name: "fresh" }));

@@ -21,6 +21,7 @@ import { space, typography, useThemeColors, useThemedStyles } from "../../../../
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { TrainerReviewHubCard } from "../../../verification/softGate/TrainerReviewHubCard";
 import { useTrainerSoftGate } from "../../../verification/softGate/TrainerSoftGateContext";
+import { expertApplicationCopy, isAwaitingSubmission } from "../../../verification/softGate/expertApplicationCopy";
 import { useWalletBalance } from "../../../wallet/hooks/useWalletBalance";
 import { Icon } from "@/components/ui";
 import {
@@ -67,6 +68,8 @@ function SoftGateLockerBody({
 }) {
   const c = useThemeColors();
   const { t } = useAppTranslation();
+  const { reviewStatus, status } = useTrainerSoftGate();
+  const copy = expertApplicationCopy(reviewStatus, isAwaitingSubmission(status));
 
   return (
     <View style={{ gap: space.md }}>
@@ -96,7 +99,7 @@ function SoftGateLockerBody({
               {t("trainerDashboard.roleTrainer")}
             </Text>
             <Text style={[typography.caption, { color: c.primary, fontWeight: "600" }]}>
-              {t("softGate.reviewInProgress", { defaultValue: "Review in progress" })}
+              {t(copy.status)}
             </Text>
           </View>
           <Icon name="chevron-forward" size={20} color={c.textSecondary} />
@@ -105,10 +108,7 @@ function SoftGateLockerBody({
         <View style={{ height: 1, backgroundColor: c.border }} />
 
         <Text style={[typography.body, { color: c.textSecondary }]}>
-          {t("softGate.applicationSubmittedLockerHint", {
-            defaultValue:
-              "Your Expert application is with our team. You can still tweak Settings or Schedule while you wait — booking stays locked until you’re confirmed.",
-          })}
+          {t(copy.hint)}
         </Text>
 
         <Pressable
@@ -174,7 +174,7 @@ function SoftGateLockerBody({
         }}
       >
         <Text style={[typography.caption, { color: c.textSecondary, lineHeight: 18 }]}>
-          Videos, uploads, friends, and going online unlock after NetQwix confirms your profile.
+          {t(copy.footer)}
         </Text>
       </View>
     </View>

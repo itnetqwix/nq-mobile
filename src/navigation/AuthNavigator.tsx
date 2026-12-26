@@ -7,6 +7,7 @@ import { LoginScreen } from "../features/auth/screens/LoginScreen";
 import { MagicLinkRequestScreen } from "../features/auth/screens/MagicLinkRequestScreen";
 import { MagicLinkVerifyScreen } from "../features/auth/screens/MagicLinkVerifyScreen";
 import { SignUpScreen } from "../features/auth/screens/SignUpScreen";
+import { TwoFactorChallengeScreen } from "../features/auth/screens/TwoFactorChallengeScreen";
 import { WakeUpScreen } from "../features/auth/screens/WakeUpScreen";
 import { LegalDocumentScreen } from "../features/content/screens/LegalDocumentScreen";
 import type { RootStackParamList } from "./types";
@@ -58,6 +59,7 @@ export function AuthNavigator() {
       />
       <Stack.Screen name="MagicLinkRequest" component={MagicLinkRequestScreen} />
       <Stack.Screen name="MagicLinkVerify" component={MagicLinkVerifyScreen} />
+      <Stack.Screen name="TwoFactorChallenge" component={TwoFactorChallengeScreen} />
       <Stack.Screen
         name="WakeUp"
         component={WakeUpScreen}

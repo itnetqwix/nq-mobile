@@ -135,7 +135,7 @@ export function GlobalMessageSearchResults({
                   </Text>
                   <Text style={styles.listSub} numberOfLines={1}>
                     {isEncryptedChatContent(item.content)
-                      ? "🔒 Encrypted message"
+                      ? "Message"
                       : item.content || "(no preview)"}
                   </Text>
                 </View>

@@ -11,7 +11,11 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
+import { useAppTranslation } from "../../../i18n/useAppTranslation";
+import { useKeyboardSheetInsets } from "../../../lib/keyboard";
+import { formatLastMessagePreview } from "../lib/chatPreviewText";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useDebouncedValue, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
@@ -20,6 +24,7 @@ import { useThemeColors } from "../../../theme";
 import { forwardChatMessage } from "../api/chatActionsApi";
 import { useChatOverlayStyles } from "../hooks/useChatOverlayStyles";
 import { Icon } from "@/components/ui";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 
 type Conversation = {
   _id: string;
@@ -55,6 +60,9 @@ export function ForwardPickerSheet({
 }: Props) {
   const c = useThemeColors();
   const styles = useChatOverlayStyles();
+  const { t } = useAppTranslation();
+  const insets = useSafeAreaInsets();
+  const { keyboardOpen } = useKeyboardSheetInsets();
   const [selected, setSelected] = useState<Record<string, true>>({});
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, SEARCH_LOCAL_DEBOUNCE_MS);
@@ -116,7 +124,7 @@ export function ForwardPickerSheet({
 
   return (
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <KeyboardLiftView style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.bottomSheet}>
           <View style={styles.handleRow}>
@@ -145,6 +153,7 @@ export function ForwardPickerSheet({
             <ActivityIndicator style={{ marginTop: 24 }} color={c.brand} />
           ) : (
             <FlatList
+              keyboardShouldPersistTaps="handled"
               data={filtered}
               keyExtractor={(c: any) => String(c._id)}
               renderItem={({ item }: any) => {
@@ -173,7 +182,7 @@ export function ForwardPickerSheet({
                       </Text>
                       {!!item.lastMessage && (
                         <Text style={styles.listSub} numberOfLines={1}>
-                          {item.lastMessage}
+                          {formatLastMessagePreview(item.lastMessage, t)}
                         </Text>
                       )}
                     </View>
@@ -199,6 +208,8 @@ export function ForwardPickerSheet({
             style={[
               styles.sendBtn,
               (!selectedIds.length || submitting) && styles.sendBtnDisabled,
+              // Pinned 14px above the sheet's edge, which sits under the gesture bar.
+              !keyboardOpen && { bottom: 14 + insets.bottom },
             ]}
           >
             <Icon name="paper-plane" size={16} color={c.brandTextOn} />
@@ -211,7 +222,7 @@ export function ForwardPickerSheet({
             </Text>
           </Pressable>
         </View>
-      </View>
+      </KeyboardLiftView>
     </Modal>
   );
 }

@@ -132,10 +132,13 @@ export function MonthYearDobField({
         <Pressable
           style={[styles.backdrop, { backgroundColor: c.overlay }]}
           onPress={() => setOpen(null)}
+          accessible={false}
         >
           <Pressable
             style={[styles.card, { backgroundColor: c.surfaceElevated }]}
             onPress={(e) => e.stopPropagation()}
+            accessible={false}
+            onAccessibilityEscape={() => setOpen(null)}
           >
             <Text style={[typography.titleSm, { color: c.text, marginBottom: space.sm }]}>
               {open === "month"
@@ -157,6 +160,8 @@ export function MonthYearDobField({
                         setOpen(null);
                       }}
                       style={[styles.opt, on && { backgroundColor: c.brandAccentSubtle }]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
                     >
                       <Text
                         style={[
@@ -194,6 +199,8 @@ export function MonthYearDobField({
                         setOpen(null);
                       }}
                       style={[styles.opt, on && { backgroundColor: c.brandAccentSubtle }]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
                     >
                       <Text
                         style={[

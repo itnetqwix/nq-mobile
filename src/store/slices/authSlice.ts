@@ -19,6 +19,8 @@ import {
   saveSession,
 } from "../../features/auth/session/tokenStorage";
 import { loadProfileCache } from "../../features/auth/session/profileCache";
+import { setRememberMe } from "../../features/auth/session/rememberMe";
+import { extractTwoFactorChallenge } from "../../features/auth/lib/twoFactorChallenge";
 import { getKeepOtherDevicesSignedIn } from "../../features/auth/session/keepOtherDevices";
 import {
   isDefinitiveAuthFailure,
@@ -31,6 +33,7 @@ import {
   bumpAuthEpoch,
   getAuthEpoch,
   markAuthSessionEstablished,
+  whileSigningOut,
 } from "../../lib/auth/authSessionGuard";
 
 export type AuthUser = Record<string, unknown> | null;
@@ -77,7 +80,7 @@ async function checkSession(
 ): Promise<SessionCheck> {
   try {
     return await loadVerifiedProfile(isSuperseded);
-  } catch (firstError) {
+  } catch {
     if (isSuperseded()) return { kind: "superseded" };
     const refreshResult = await refreshAccessTokenResult();
     if (refreshResult === "ok") {
@@ -94,8 +97,9 @@ async function checkSession(
       }
     }
 
-    // Only wipe tokens when auth is definitively invalid (web parity).
-    if (refreshResult === "unauthorized" || isDefinitiveAuthFailure(firstError)) {
+    // Only wipe tokens when auth is definitively invalid (web parity). A refresh that could not
+    // be answered (5xx, no network) is not that, whatever the first request got.
+    if (refreshResult === "unauthorized") {
       const tokenNow = await getAccessToken();
       if (tokenNow && tokenNow === tokenAtStart) {
         await clearSession();
@@ -165,10 +169,13 @@ export const completeSessionFromTokens = createAsyncThunk(
       account_type: string;
       refresh_token?: string;
       session_id?: string;
+      /** Only password sign-in has the checkbox; every other route stays signed in. */
+      rememberMe?: boolean;
     },
     { rejectWithValue }
   ) => {
     bumpAuthEpoch();
+    await setRememberMe(tokens.rememberMe ?? true);
     await saveSession(tokens.access_token, tokens.account_type, {
       refreshToken: tokens.refresh_token,
       sessionId: tokens.session_id,
@@ -227,7 +234,6 @@ export const signInThunk = createAsyncThunk(
       // leftover Bearer + parallel grace 401 refresh raced login into a hang.
       bumpAuthEpoch();
       await clearSessionBestEffort();
-      const { setRememberMe } = await import("../../features/auth/session/rememberMe");
       const remember = rememberMe === true;
       await setRememberMe(remember);
       const res = await postLogin({
@@ -235,25 +241,51 @@ export const signInThunk = createAsyncThunk(
         password,
         rememberMe: remember,
       });
+      const challenge = extractTwoFactorChallenge(res);
+      if (challenge) {
+        return rejectWithValue({
+          message: "two_factor_required",
+          twoFactor: { ...challenge, rememberMe: remember },
+        });
+      }
       const tokens = extractLoginTokens(res);
       if (!tokens) {
         return rejectWithValue(
           `Unexpected login response (no tokens). ${summarizeLoginPayloadKeys(res)}`
         );
       }
-      const result = await dispatch(completeSessionFromTokens(tokens));
+      const result = await dispatch(completeSessionFromTokens({ ...tokens, rememberMe: remember }));
       if (completeSessionFromTokens.rejected.match(result)) {
         return rejectWithValue(String(result.payload));
       }
       return result.payload;
     } catch (e) {
       const message = getApiErrorMessage(e, "Sign in failed.");
-      const data = (e as { data?: { retryAfterSeconds?: number; attemptsLeft?: number } })?.data;
-      if (data?.retryAfterSeconds || data?.attemptsLeft !== undefined) {
+      const data = (
+        e as {
+          data?: {
+            retryAfterSeconds?: number;
+            attemptsLeft?: number;
+            wakeUpRequired?: boolean;
+            accountState?: string;
+            pendingDeletion?: boolean;
+          };
+        }
+      )?.data;
+      if (
+        data?.retryAfterSeconds ||
+        data?.attemptsLeft !== undefined ||
+        data?.wakeUpRequired ||
+        data?.accountState ||
+        data?.pendingDeletion
+      ) {
         return rejectWithValue({
           message,
           retryAfterSeconds: data.retryAfterSeconds,
           attemptsLeft: data.attemptsLeft,
+          wakeUpRequired: data.wakeUpRequired,
+          accountState: data.accountState,
+          pendingDeletion: data.pendingDeletion,
         });
       }
       return rejectWithValue(message);
@@ -273,14 +305,28 @@ export const clearSessionLocalThunk = createAsyncThunk(
 
 export const signOutThunk = createAsyncThunk("auth/signOut", async () => {
   bumpAuthEpoch();
+  await whileSigningOut(endSession);
+  getGlobalQueryClient()?.clear();
+});
+
+async function endSession(): Promise<void> {
+  // Needs the access token, so it goes before logout and the local wipe. Never blocks sign-out.
+  // Loaded on demand: it pulls in the native notification modules, which the slice does not need.
+  try {
+    const { unregisterDevicePushToken } = await import(
+      "../../features/notifications/pushTokens"
+    );
+    await unregisterDevicePushToken();
+  } catch {
+    /* best effort */
+  }
   try {
     await postLogout();
     await clearSession();
   } catch {
     /** Still sign out locally. */
   }
-  getGlobalQueryClient()?.clear();
-});
+}
 
 export const refreshUserThunk = createAsyncThunk("auth/refreshUser", async () => {
   const token = await getAccessToken();

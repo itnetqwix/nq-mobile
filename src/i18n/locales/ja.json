@@ -7,6 +7,7 @@
     "loading": "読み込み中…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
+    "timezoneNoResults": "一致するタイムゾーンがありません。都市名で検索してください。",
     "error": "Error",
     "ok": "OK",
     "openMenu": "メニューを開く",
@@ -112,7 +113,16 @@
     "sendResetLink": "Send reset link",
     "checkEmailTitle": "Check your email",
     "resetEmailSentBody": "If an account exists, reset instructions were sent.",
-    "requestFailed": "Request failed"
+    "requestFailed": "Request failed",
+    "twoFactorChallenge": {
+      "title": "2段階認証",
+      "subtitle": "認証アプリのコード、またはリカバリーコードのいずれかを入力してください。",
+      "codeLabel": "コード",
+      "verify": "確認",
+      "failedTitle": "確認できませんでした",
+      "failedBody": "このコードは使用できませんでした。確認してもう一度お試しください。"
+    },
+    "unlockToContinue": "ロックを解除して続行"
   },
   "menu": {
     "dashboard": "Dashboard",
@@ -153,7 +163,7 @@
     "themeDark": "Dark mode",
     "themeAccessibility": "Theme: {{label}}{{selected}}",
     "themeSelectedSuffix": " (selected)",
-    "appUnlockTitle": "{{label}} app unlock",
+    "appUnlockTitle": "App lock with {{label}}",
     "appUnlockSubtitle": "Require biometrics when opening NetQwix",
     "activeSessions": "Active sessions",
     "activeSessionsSubtitle": "Devices and browsers signed in to your account",
@@ -379,7 +389,11 @@
     "verifyWalletPinPrompt": "Verify wallet PIN",
     "enableBiometricPrompt": "Enable {{label}}",
     "biometricsDefault": "Biometrics",
-    "errorTitle": "Error"
+    "errorTitle": "Error",
+    "moneyBlocked": {
+      "title": "支払い機能は一時停止中です",
+      "body": "ウォレットの暗証番号、出金、受取設定は、エキスパートのプロフィールが承認されると利用できます。残高はウォレットに残ります。"
+    }
   },
   "trainerAvailability": {
     "timezoneTitle": "Availability timezone",
@@ -422,7 +436,17 @@
     "revokeAllOthers": "Sign out all other devices",
     "thisDevice": "This device",
     "lastActive": "Last active {{when}}",
-    "unknownTime": "Unknown"
+    "unknownTime": "Unknown",
+    "intro": "アカウントがサインインしている端末（スマートフォン、タブレット、ウェブ）を確認できます。心当たりのないセッションは削除してください。",
+    "listHeader": "アクティブなセッション（{{total}}）",
+    "signedIn": "サインイン：{{when}}",
+    "sessionId": "セッション {{id}}",
+    "signOutThisDevice": "この端末からサインアウト",
+    "removeSessionCta": "セッションを削除",
+    "methodPassword": "メールとパスワード",
+    "methodMagicLink": "メールリンク",
+    "methodOther": "サインイン",
+    "signOutOthersError": "他の端末をサインアウトできませんでした。"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -754,7 +778,11 @@
     "profilePhoto": "Profile photo",
     "viewCoachA11y": "View expert {{name}}",
     "acceptRequestA11y": "Accept friend request from {{name}}",
-    "rejectRequestA11y": "Reject friend request from {{name}}"
+    "rejectRequestA11y": "Reject friend request from {{name}}",
+    "pendingSessionRequestsBanner_one": "承認待ちのセッションリクエスト：{{count}}件",
+    "pendingSessionRequestsBanner_other": "承認待ちのセッションリクエスト：{{count}}件",
+    "pendingRequestA11y_one": "エキスパートの承認待ちリクエスト：{{count}}件",
+    "pendingRequestA11y_other": "エキスパートの承認待ちリクエスト：{{count}}件"
   },
   "notifications": {
     "justNow": "just now",
@@ -785,7 +813,7 @@
   },
   "support": {
     "tipsTitle": "Before you write",
-    "tipsBody": "• Instant lessons: both sides must tap Join within 2 minutes.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
+    "tipsBody": "• Instant lessons: both sides must tap Join within 30 seconds.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
     "altTitle": "Report a Technical issue / Request a refund",
     "altSub": "Pick a session and tell us what went wrong.",
     "formTitle": "Write us",
@@ -1148,9 +1176,7 @@
     "earningsAvailable": "Available",
     "earningsPending": "Pending",
     "earningsA11y": "Open earnings",
-    "pendingRequests": "{{count}} session requests",
     "pendingRequestsSub": "Tap to review and respond",
-    "pendingA11y": "Review {{count}} pending session requests",
     "todaySchedule": "Today's schedule",
     "seeAllSessions": "See all sessions",
     "nextSlot": "Next open: {{when}}",
@@ -1165,7 +1191,11 @@
     "performanceTips": "Tips for you",
     "tipPendingRequests": "You have {{count}} booking requests waiting — respond soon.",
     "tipAddSlots": "Add more open slots this week to get more bookings.",
-    "tipGoLive": "Turn on Go live when you're ready for instant lessons."
+    "tipGoLive": "Turn on Go live when you're ready for instant lessons.",
+    "pendingRequests_one": "セッションリクエスト {{count}}件",
+    "pendingRequests_other": "セッションリクエスト {{count}}件",
+    "pendingA11y_one": "承認待ちのリクエスト{{count}}件を確認",
+    "pendingA11y_other": "承認待ちのリクエスト{{count}}件を確認"
   },
   "continueBooking": {
     "title": "Finish your booking",
@@ -1201,7 +1231,6 @@
     "alertStarsBody": "Choose stars for session and audio/video.",
     "alertRecommend": "Tell us whether you'd recommend your expert.",
     "alertDetailsTitle": "Add details",
-    "alertDetailsBody": "Please include a title and short remark.",
     "submitFailedTitle": "Could not submit",
     "submitFailedBody": "Please try again."
   },
@@ -1335,7 +1364,17 @@
     "sessionsTitle": "セッション",
     "chatsTitle": "チャット",
     "captureTitle": "キャプチャ",
-    "subtitle": "プロフィールが承認されると利用できます。"
+    "subtitle": "プロフィールが承認されると利用できます。",
+    "applicationRejected": "承認されませんでした",
+    "applicationRejectedHint": "エキスパート申請は承認されませんでした。理由は以下をご確認いただくか、サポートにお問い合わせください。予約の受付とオンライン表示は利用できません。",
+    "lockedAfterRejection": "申請が承認されるまで、予約の受付とオンライン表示は利用できません。",
+    "lockedUntilConfirmed": "NetQwix がプロフィールを承認すると、動画、フレンド、オンライン表示が利用できます。",
+    "verificationNeeded": "認証が未完了です",
+    "verificationNeededHint": "チームがプロフィールを審査できるよう、認証を完了してください。承認されるまで予約とオンライン表示は利用できません。",
+    "updatesRequested": "修正が必要です",
+    "updatesRequestedHint": "チームから修正の依頼があります。プロフィールを更新して、下からお知らせください。承認されるまで予約は利用できません。",
+    "submitAgain": "もう一度審査に提出",
+    "rejectedCardHint": "プロフィールを更新してから、もう一度提出してください。ご質問は support@netqwix.com まで。"
   },
   "reviews": {
     "needsReply": "返信待ち",
@@ -1413,7 +1452,8 @@
       "points_expired": "ポイント失効",
       "admin_adjustment": "サポートによる調整"
     },
-    "unavailable": "現在ポイントはご利用いただけません。"
+    "unavailable": "現在ポイントはご利用いただけません。",
+    "title": "ポイント"
   },
   "plans": {
     "upsell": {
@@ -1822,5 +1862,18 @@
       "percentMax": "100% を超えることはできません",
       "dateFormat": "実在する日付を YYYY-MM-DD で入力"
     }
+  },
+  "verification": {
+    "gracePeriodBlockedBody": "承認されるまで、予約の受付とオンライン表示は利用できません。認証の完了期限まで残り{{days}}です。",
+    "gracePeriodTitle": "{{expert}}の認証",
+    "gracePeriodBody": "認証の完了期限まで残り{{days}}です。それまではアプリを引き続き利用できます。",
+    "gracePeriodCta": "認証を始める →",
+    "days_one": "{{count}}日",
+    "days_other": "{{count}}日",
+    "contactSupport": "サポートに問い合わせる"
+  },
+  "pendingReview": {
+    "stepApprovedHint": "指導を始められます",
+    "stepApprovedHintLearner": "レッスンを予約できます"
   }
 }

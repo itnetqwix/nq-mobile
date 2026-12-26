@@ -3,13 +3,11 @@
  *
  * The screen surfaces:
  *   • A clear explanation of what's included.
- *   • A "Request export" CTA — the backend enqueues a job and emails the
- *     user when the archive is ready (typical 24-48 h SLA).
+ *   • A "Request export" CTA — the backend answers with a JSON bundle that
+ *     goes to the share sheet. Only very large accounts are queued and get
+ *     an emailed download link (expires after 7 days).
  *   • The latest export status (queued/processing/ready/failed) with a
- *     download link when ready.
- *
- * We don't try to render the archive contents on-device; the link expires
- * after 7 days and the user can re-request a new export anytime.
+ *     download link when there is one.
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -123,7 +121,7 @@ export function DataExportScreen() {
       t("dataExport.confirmTitle", { defaultValue: "Request a data export?" }),
       t("dataExport.confirmBody", {
         defaultValue:
-          "We'll bundle your profile, bookings, chat messages, and wallet activity into a JSON file you can save or share from this device.",
+          "We'll put your profile, bookings, the chat messages you sent, and wallet activity into a JSON file you can save or share from this device. If your history is very large, we email you a download link instead.",
       }),
       [
         { text: t("common.cancel"), style: "cancel" },
@@ -171,7 +169,7 @@ export function DataExportScreen() {
               {
                 icon: "person-outline",
                 text: t("dataExport.includedProfile", {
-                  defaultValue: "Profile details, settings, login history.",
+                  defaultValue: "Profile details and settings.",
                 }),
               },
               {
@@ -183,20 +181,13 @@ export function DataExportScreen() {
               {
                 icon: "chatbubbles-outline",
                 text: t("dataExport.includedChats", {
-                  defaultValue: "Chat messages you sent or received (decrypted where possible).",
-                }),
-              },
-              {
-                icon: "videocam-outline",
-                text: t("dataExport.includedClips", {
-                  defaultValue:
-                    "Clip metadata (titles, sports, timestamps). Raw videos are linked, not bundled, to keep the archive small.",
+                  defaultValue: "Chat messages you sent.",
                 }),
               },
               {
                 icon: "wallet-outline",
                 text: t("dataExport.includedWallet", {
-                  defaultValue: "Wallet activity and receipts.",
+                  defaultValue: "Wallet activity.",
                 }),
               },
             ]}

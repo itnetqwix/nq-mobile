@@ -82,6 +82,8 @@ type Props = {
   userStripeId: string;
   bookingType?: "instant" | "scheduled";
   durationLabel?: string;
+  /** Date and time of a scheduled lesson, shown before the user pays. */
+  whenLabel?: string;
   payableAmount?: number;
   promoDiscountAmount?: number;
   promoSponsorType?: "platform" | "trainer";
@@ -105,6 +107,7 @@ export function WizardStepPayment({
   userStripeId,
   bookingType = "instant",
   durationLabel,
+  whenLabel,
   payableAmount: payableAmountProp,
   promoDiscountAmount = 0,
   promoSponsorType,
@@ -592,6 +595,11 @@ export function WizardStepPayment({
       : !isFree && !paymentReady);
 
   const handlePrimaryPay = payWithWallet ? handleWalletPay : handlePay;
+  // A card set-up failure does not touch a wallet that covers the whole price (needs a quote,
+  // so the amount on the button includes fees).
+  const cardFailedWalletOk = !!setupError && wallet.canPayWithWallet && !!activePricingQuote;
+  const showPickers = !loading && (!setupError || cardFailedWalletOk);
+  const showPayControls = !loading && (!setupError || (cardFailedWalletOk && payWithWallet));
 
   const instantCheckout = bookingType === "instant" && !!onPayAndConfirm;
   const primaryCtaLabel = isFree
@@ -667,6 +675,12 @@ export function WizardStepPayment({
       </View>
 
       <View style={styles.summaryBox}>
+        {whenLabel ? (
+          <View style={styles.summaryLine}>
+            <Text style={styles.summaryKey}>When</Text>
+            <Text style={styles.summaryValue}>{whenLabel}</Text>
+          </View>
+        ) : null}
         <View style={styles.summaryLine}>
           <Text style={styles.summaryKey}>Duration</Text>
           <Text style={styles.summaryValue}>{lengthLabel}</Text>
@@ -725,7 +739,7 @@ export function WizardStepPayment({
         </View>
       ) : null}
 
-      {!loading && !setupError && !isFree ? (
+      {showPickers && !isFree ? (
         <WalletPayMethodPicker
           method={payMethod}
           onChange={setPayMethod}
@@ -736,11 +750,11 @@ export function WizardStepPayment({
         />
       ) : null}
 
-      {!loading && !setupError && wallet.needsPinSetup && payWithWallet ? (
+      {showPayControls && wallet.needsPinSetup && payWithWallet ? (
         <WalletPinSetupBanner onSetupPin={onSetupPin} />
       ) : null}
 
-      {!loading && !setupError && showPinInput ? (
+      {showPayControls && showPinInput ? (
         <View style={styles.pinBox}>
           <Text style={styles.pinLabel}>Enter wallet PIN</Text>
           <TextInput
@@ -790,7 +804,7 @@ export function WizardStepPayment({
         </Pressable>
       ) : null}
 
-      {!loading && !setupError ? (
+      {showPayControls ? (
         <Pressable
           testID={payWithWallet ? "wizard-payment-wallet" : "wizard-payment-primary"}
           style={[sharedStepStyles.primaryBtn, primaryDisabled && sharedStepStyles.btnDisabled]}
@@ -822,7 +836,7 @@ export function WizardStepPayment({
         </Pressable>
       ) : null}
 
-      {payError && !loading && !setupError ? (
+      {payError && showPayControls ? (
         <View style={styles.payErrorRow} accessibilityRole="alert" accessibilityLiveRegion="polite">
           <Icon name="alert-circle-outline" size={16} color={c.danger} />
           <Text style={styles.payErrorText}>{payError}</Text>

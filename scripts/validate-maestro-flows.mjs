@@ -86,6 +86,36 @@ if (fs.existsSync(flowsSub)) {
   }
 }
 
+// Maestro rejects these; file-exists checks alone let them sit broken.
+// Auth flows also point at testIDs, so a renamed or missing one fails here rather than on a device.
+const srcText = fs
+  .readdirSync(path.join(root, "src"), { recursive: true })
+  .filter((f) => f.endsWith(".tsx"))
+  .map((f) => fs.readFileSync(path.join(root, "src", f), "utf8"))
+  .join("\n");
+const authFlows = [
+  ...topLevel.filter((f) => f.startsWith("auth-")),
+  "flows/open-auth.yaml",
+  "flows/login-trainee.yaml",
+];
+for (const rel of authFlows) {
+  const text = fs.readFileSync(path.join(flowsDir, rel), "utf8");
+  if (/^[ \t]*(visible|notVisible):[ \t]*\r?\n[ \t]*-/m.test(text)) {
+    console.error(`[FAIL] ${rel}: visible/notVisible takes one selector, not a list`);
+    failed += 1;
+  }
+  if (!/^appId:/m.test(text)) {
+    console.error(`[FAIL] ${rel}: missing appId`);
+    failed += 1;
+  }
+  for (const [, id] of text.matchAll(/^[ \t]*(?:- )?id:[ \t]*"?([\w-]+)"?/gm)) {
+    if (!srcText.includes(`testID="${id}"`)) {
+      console.error(`[FAIL] ${rel}: no element has testID "${id}"`);
+      failed += 1;
+    }
+  }
+}
+
 const examplePath = path.join(flowsDir, ".env.example");
 if (!fs.existsSync(examplePath)) {
   console.error("[FAIL] e2e/maestro/.env.example is missing");

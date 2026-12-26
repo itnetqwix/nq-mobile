@@ -8,6 +8,7 @@ import { radii } from "../../../theme";
 import type { AuthScreenProps } from "../../../navigation/types";
 import { postAppleVerify, signInWithAppleNative } from "../api/socialAuth";
 import { setLastAuthMethod } from "../lib/lastAuthMethod";
+import { getTwoFactorChallenge } from "../lib/twoFactorChallenge";
 
 type Props = {
   navigation: AuthScreenProps<"Login">["navigation"];
@@ -68,6 +69,13 @@ function AppleSignInButtonInner({ navigation, onTokens, busy, setBusy }: Props) 
       await setLastAuthMethod("apple");
       await onTokens(result);
     } catch (e) {
+      // Closing Apple's sheet is not a failure.
+      if ((e as { code?: string }).code === "ERR_REQUEST_CANCELED") return;
+      const challenge = getTwoFactorChallenge(e);
+      if (challenge) {
+        navigation.navigate("TwoFactorChallenge", { ...challenge, signInMethod: "apple" });
+        return;
+      }
       Alert.alert("Apple Sign In failed", getApiErrorMessage(e));
     } finally {
       hideLoader();

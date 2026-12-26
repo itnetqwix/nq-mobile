@@ -53,7 +53,9 @@ export function SecuritySection({ prefs, navigation, onLayout, enterIndex }: Pro
         density="compact"
         icon="wallet-outline"
         title={t("settings.walletSecurity")}
-        onPress={() => openShellSurface(navigation, { surfaceId: "wallet" })}
+        onPress={() =>
+          openShellSurface(navigation, { surfaceId: "wallet", walletScreen: "WalletSecurity" })
+        }
       />
     </SettingsAccordion>
   );

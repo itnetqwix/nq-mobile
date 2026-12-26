@@ -1,5 +1,6 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React from "react";
+import { View } from "react-native";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { NotificationsScreen } from "../../notifications/screens/NotificationsScreen";
 import { FriendsScreen } from "../../friends/screens/FriendsScreen";
@@ -25,6 +26,8 @@ import { TrainerInsightsScreen } from "./TrainerInsightsScreen";
 import { TrainerPromoCodesScreen } from "../../promo/screens/TrainerPromoCodesScreen";
 import { GuestTabGateScreen } from "../../auth/screens/GuestTabGateScreen";
 import { SoftGateLockedScreen } from "../../verification/softGate/SoftGateLockedScreen";
+import { MoneyBlockedNotice } from "../../verification/components/MoneyBlockedNotice";
+import { space } from "../../../theme";
 import {
   SOFT_GATE_ALLOWED_SURFACES,
   useTrainerSoftGate,
@@ -71,7 +74,7 @@ function guestGatedContent(
 export function ShellSurfaceScreen({ route }: ShellSurfaceScreenProps) {
   const { surfaceId } = route.params;
   const isGuest = useGuestMode();
-  const { softGate } = useTrainerSoftGate();
+  const { softGate, moneyBlocked } = useTrainerSoftGate();
 
   const wrap = (node: React.ReactNode) => (
     <ShellNestedBackProvider>
@@ -80,6 +83,14 @@ export function ShellSurfaceScreen({ route }: ShellSurfaceScreenProps) {
   );
 
   if (softGate && !SOFT_GATE_ALLOWED_SURFACES.has(surfaceId)) {
+    // Say why money is held. The wallet itself stays closed.
+    if (moneyBlocked && surfaceId === "wallet") {
+      return wrap(
+        <View style={{ flex: 1, justifyContent: "center", padding: space.lg }}>
+          <MoneyBlockedNotice />
+        </View>
+      );
+    }
     return wrap(
       <SoftGateLockedScreen
         title="Locked"

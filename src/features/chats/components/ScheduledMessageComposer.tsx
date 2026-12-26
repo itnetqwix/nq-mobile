@@ -212,6 +212,7 @@ export function ScheduledMessageComposer({
               {picker === "date" ? "Pick a day" : "Pick a time"}
             </Text>
             <FlatList<any>
+              keyboardShouldPersistTaps="handled"
               data={(picker === "date" ? dayOptions : timeOptions) as any[]}
               keyExtractor={(_: any, i: number) => String(i)}
               style={{ maxHeight: 260 }}

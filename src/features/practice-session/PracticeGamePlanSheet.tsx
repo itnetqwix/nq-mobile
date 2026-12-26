@@ -9,7 +9,6 @@ import {
   Alert,
   Image,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -27,7 +26,6 @@ import { getNetQwixLogoDataUrl } from "../calling/gamePlanBrandLogo";
 import { isPdfPrintAvailable, printHtmlToPdfFile } from "../calling/pdfPrint";
 import type { ReportScreenshotItem } from "../calling/reportDataUtils";
 import { resolveBase64DataUrlsForPdf } from "../calling/reportDataUtils";
-import { keyboardAvoidingBehavior } from "../../lib/keyboard";
 import { useKeyboardSheetInsets } from "../../lib/keyboard/useKeyboardSheetInsets";
 import {
   pageSheetKeyboardOffset,
@@ -41,6 +39,7 @@ import {
   type PracticeHistoryClip,
   type PracticeHistoryShot,
 } from "./practiceHistoryStorage";
+import { KeyboardLiftView } from "../../components/ui/KeyboardLiftView";
 
 type FrameDraft = {
   uri: string;
@@ -239,9 +238,8 @@ export function PracticeGamePlanSheet({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView
+      <KeyboardLiftView
         style={[styles.root, { backgroundColor: c.surface }]}
-        behavior={keyboardAvoidingBehavior()}
         keyboardVerticalOffset={pageSheetKeyboardOffset(insets)}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -389,7 +387,7 @@ export function PracticeGamePlanSheet({
             </View>
           </View>
         </TouchableWithoutFeedback>
-      </KeyboardAvoidingView>
+      </KeyboardLiftView>
     </Modal>
   );
 }

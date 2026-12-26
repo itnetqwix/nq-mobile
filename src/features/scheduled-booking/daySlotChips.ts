@@ -18,7 +18,7 @@ const OCCUPIED_KINDS: OccupiedSlotKind[] = [
   "yours",
 ];
 
-/** Merge daySlots into occupied chips, skipping open candidates and duplicates. */
+/** Merge daySlots into occupied chips, skipping past times, open candidates and duplicates. */
 export function buildOccupiedSlotChips(
   rows: DaySlotChip[],
   bookedDateIso: string,
@@ -31,7 +31,8 @@ export function buildOccupiedSlotChips(
   const chips: OccupiedSlotChip[] = [];
 
   for (const row of rows) {
-    if (row.status === "available") continue;
+    // Times that have gone are not shown: they pushed the first bookable one far down.
+    if (row.status === "available" || row.status === "past") continue;
     if (!OCCUPIED_KINDS.includes(row.status as OccupiedSlotKind)) continue;
     const dt = parseSlotTimeOnDate(bookedDateIso, row.start, traineeTz);
     if (!dt?.isValid) continue;

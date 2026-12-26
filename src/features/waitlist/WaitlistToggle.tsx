@@ -6,6 +6,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { unwrapApiData } from "../../lib/http/unwrapApiData";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { fetchWaitlistJoined, setWaitlistJoined } from "./waitlistApi";
+import { space } from "../../theme";
 
 const key = (trainerId: string) => ["waitlist", trainerId] as const;
 
@@ -35,7 +36,7 @@ export function WaitlistToggle({ trainerId }: { trainerId: string }) {
       label={joined ? t("waitlist.leave") : t("waitlist.join")}
       loading={toggle.isPending}
       onPress={() => toggle.mutate(!joined)}
-      style={{ marginTop: 12 }}
+      style={{ marginTop: 12, marginHorizontal: space.md }}
     />
   );
 }

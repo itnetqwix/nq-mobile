@@ -154,6 +154,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss, ini
     validateCoupon,
     handleApplyPromo,
     handleRemovePromo,
+    settlePromo,
     clearPromoResult,
     resetPromo,
     promoDiscountAmount,
@@ -369,7 +370,12 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss, ini
 
   const goNext = useCallback(() => {
     const i = wizardStepIndex(step);
-    if (step === "duration" && !validateCoupon()) return;
+    if (step === "duration") {
+      void settlePromo().then((ok) => {
+        if (ok) setStep(WIZARD_STEPS[i + 1]!);
+      });
+      return;
+    }
     if (step === "confirm") {
       // Web goNextFromConfirm: free requests send from here; paid ones continue to payment.
       if (payableAmount <= 0) {
@@ -386,7 +392,7 @@ export function useInstantLessonBookingWizard({ visible, trainer, onDismiss, ini
       return;
     }
     if (i < WIZARD_STEPS.length - 1) setStep(WIZARD_STEPS[i + 1]!);
-  }, [step, validateCoupon, payableAmount, durationPreviewQuote, handlePayAndConfirm]);
+  }, [step, settlePromo, payableAmount, durationPreviewQuote, handlePayAndConfirm]);
 
   const goBack = useCallback(() => {
     const i = wizardStepIndex(step);

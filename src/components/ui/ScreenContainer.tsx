@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo } from "react";
 import {
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   RefreshControl,
@@ -11,11 +10,11 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   computeScrollKeyboardPadding,
-  keyboardAvoidingBehavior,
   keyboardScrollExtraInset,
   useKeyboardSheetInsets,
 } from "../../lib/keyboard";
@@ -24,6 +23,7 @@ import { space, useThemeColors } from "../../theme";
 import { useFloatingTabBarBottomInset } from "../../navigation/useFloatingTabBarBottomInset";
 import { useTabBarOverlayInset } from "../../navigation/TabBarScrollContext";
 import { MorphRefreshHeader } from "./MorphRefreshHeader";
+import { KeyboardLiftView } from "./KeyboardLiftView";
 
 /** True when a parent navigator is a bottom tab (floating pill is visible). */
 function useInsideTabNavigator(): boolean {
@@ -93,6 +93,8 @@ export function ScreenContainer({
 }: ScreenContainerProps) {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
+  // Undefined outside a screen with a header.
+  const headerHeight = React.useContext(HeaderHeightContext) ?? 0;
   const insideTabs = useInsideTabNavigator();
   const sceneClearsTabBar = useTabBarOverlayInset() != null;
   const clearTabBar = (clearFloatingTabBar ?? insideTabs) && !sceneClearsTabBar;
@@ -177,9 +179,15 @@ export function ScreenContainer({
   );
 
   return (
-    <KeyboardAvoidingView style={[containerStyle, style]} behavior={keyboardAvoidingBehavior()}>
+    <KeyboardLiftView
+      style={[containerStyle, style]}
+      // The view measures itself inside the screen, which starts below the header; without this a
+      // pinned footer stays that far behind the keyboard.
+      keyboardVerticalOffset={footer ? headerHeight : 0}
+    >
       {dismissKeyboardOnTap ? (
-        <Pressable style={styles.flex} onPress={Keyboard.dismiss}>
+        // Not an accessibility element: on iOS that would swallow every field and button inside it.
+        <Pressable style={styles.flex} onPress={Keyboard.dismiss} accessible={false}>
           {body}
         </Pressable>
       ) : (
@@ -190,7 +198,7 @@ export function ScreenContainer({
           style={[
             styles.footer,
             {
-              paddingBottom: sceneClearsTabBar
+              paddingBottom: sceneClearsTabBar || keyboardOpen
                 ? space.sm
                 : Math.max(insets.bottom, space.sm) + (clearTabBar ? tabPad : 0),
             },
@@ -199,7 +207,7 @@ export function ScreenContainer({
           {footer}
         </View>
       ) : null}
-    </KeyboardAvoidingView>
+    </KeyboardLiftView>
   );
 }
 

@@ -229,6 +229,7 @@ export function AutoTopUpScreen() {
     >
         {!pinSet ? (
           <WalletPinSetupBanner
+            inCheckout={false}
             onSetupPin={() => navigation.navigate("WalletSecurity")}
           />
         ) : null}

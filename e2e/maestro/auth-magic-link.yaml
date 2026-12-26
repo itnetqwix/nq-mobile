@@ -1,4 +1,4 @@
-# Auth: magic-link request UI (stops before inbox/OTP — code is out-of-band)
+# Auth: magic-link request UI (stops before the code, which arrives by email).
 appId: ${APP_ID}
 env:
   TRAINEE_EMAIL: ${TRAINEE_EMAIL}
@@ -6,45 +6,31 @@ env:
 ---
 - launchApp:
     clearState: true
+    # iOS keeps the session in the keychain across clearState.
+    clearKeychain: true
+- runFlow: flows/open-auth.yaml
+- tapOn:
+    id: "login-magic-link"
 - extendedWaitUntil:
     visible:
-      - "Sign in"
-      - "Welcome back"
-      - "Book Expert"
-    timeout: 60000
-- runFlow:
-    when:
-      notVisible: "Email me a sign-in link"
-    commands:
-      - tapOn:
-          text: "Sign in"
-          optional: true
-      - tapOn:
-          text: "Profile"
-          optional: true
-      - tapOn:
-          text: "Sign in"
-          optional: true
-- extendedWaitUntil:
-    visible: "Email me a sign-in link"
-    timeout: 30000
-- tapOn: "Email me a sign-in link"
-- extendedWaitUntil:
-    visible: "Sign in with email"
+      id: "magic-email"
     timeout: 15000
-- assertVisible: "Send me the link"
-- tapOn: "Email"
-- eraseText
+- tapOn:
+    id: "magic-email"
 - inputText: ${TRAINEE_EMAIL}
-- tapOn: "Send me the link"
+- tapOn:
+    id: "magic-submit"
 - extendedWaitUntil:
     visible:
-      - "Check your email"
-      - "Verify and sign in"
-      - "Resend code"
+      id: "magic-verify"
     timeout: 30000
-- assertVisible: "Back to other sign-in options"
-- tapOn: "Back to other sign-in options"
+- tapOn:
+    id: "magic-change-email"
 - extendedWaitUntil:
-    visible: "Sign in"
+    visible:
+      id: "magic-back"
     timeout: 15000
+- tapOn:
+    id: "magic-back"
+- assertVisible:
+    id: "login-email"

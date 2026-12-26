@@ -184,14 +184,14 @@ export function MeetingInitiatorWaitingOverlay({
 }
 
 export function MeetingWaitingAfterDeclineBanner({
-  isTrainer,
+  partnerName,
   rejoinSecondsLeft,
   showConcernButton,
   raisingConcern,
   concernRaisedAt,
   onRaiseConcern,
 }: {
-  isTrainer: boolean;
+  partnerName: string;
   rejoinSecondsLeft: number | null | undefined;
   showConcernButton: boolean;
   raisingConcern: boolean;
@@ -201,7 +201,7 @@ export function MeetingWaitingAfterDeclineBanner({
   return (
     <View style={styles.departureWaitBanner} pointerEvents="box-none">
       <Text style={styles.departureWaitTitle}>
-        {waitingAfterDeclineTitle(isTrainer)}
+        {waitingAfterDeclineTitle(partnerName)}
       </Text>
       {rejoinSecondsLeft != null ? (
         <Text style={styles.departureWaitBody}>

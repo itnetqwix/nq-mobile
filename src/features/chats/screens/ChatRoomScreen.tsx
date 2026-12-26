@@ -129,6 +129,7 @@ import { useGamePlanViewer } from "../../sessions/hooks/useGamePlanViewer";
 import { isGamePlanMeta } from "../../sessions/lib/gamePlanChatMeta";
 import { delay, formatDuration, formatLastSeenRelative, formatTime } from "../lib/chatFormat";
 import { useChatRoomStyles } from "./chatRoomStyles";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 
 type Props = {
   conversationId: string;
@@ -1599,8 +1600,7 @@ export function ChatRoomScreen({
     }
   );
 
-  // Priority: queued > typing > (group) members > online > last seen > encryption status.
-  // Encryption status used to outrank presence, hiding "Online" in every E2E chat.
+  // Priority: queued > typing > (group) members > online > last seen.
   const headerSubtitle = iBlocked
     ? ""
     : pendingSendCount > 0
@@ -1613,11 +1613,7 @@ export function ChatRoomScreen({
           ? t("chats.room.online")
           : partnerLastSeen
             ? t("chats.room.lastSeen", { time: formatLastSeenRelative(partnerLastSeen, t) })
-            : chatE2E.isE2EActive
-              ? t("chats.room.e2eEncrypted")
-              : chatE2E.ready && !chatE2E.canEncrypt
-                ? t("chats.room.notEncrypted")
-                : "";
+            : "";
 
   const openPartnerProfile = useCallback(() => {
     if (isGroup) {
@@ -1961,32 +1957,34 @@ export function ChatRoomScreen({
       </KeyboardStickyComposerLayout>
 
       <Modal visible={!!editTarget} transparent animationType="fade" onRequestClose={() => setEditTarget(null)}>
-        <View style={styles.editModalBackdrop}>
-          <View style={styles.editModalCard}>
-            <Text style={styles.editModalTitle}>{t("chats.room.sheets.editMessage")}</Text>
-            <TextInput
-              style={styles.editModalInput}
-              value={editDraft}
-              onChangeText={setEditDraft}
-              multiline
-              autoFocus
-            />
-            <View style={styles.editModalActions}>
-              <Pressable onPress={() => setEditTarget(null)}>
-                <Text style={styles.editModalCancel}>{t("common.cancel")}</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  if (!editTarget || !editDraft.trim()) return;
-                  void applyEditMessage(editTarget._id, editDraft);
-                  setEditTarget(null);
-                }}
-              >
-                <Text style={styles.editModalSave}>{t("common.save")}</Text>
-              </Pressable>
+        <KeyboardLiftView style={{ flex: 1 }}>
+          <View style={styles.editModalBackdrop}>
+            <View style={styles.editModalCard}>
+              <Text style={styles.editModalTitle}>{t("chats.room.sheets.editMessage")}</Text>
+              <TextInput
+                style={styles.editModalInput}
+                value={editDraft}
+                onChangeText={setEditDraft}
+                multiline
+                autoFocus
+              />
+              <View style={styles.editModalActions}>
+                <Pressable onPress={() => setEditTarget(null)}>
+                  <Text style={styles.editModalCancel}>{t("common.cancel")}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    if (!editTarget || !editDraft.trim()) return;
+                    void applyEditMessage(editTarget._id, editDraft);
+                    setEditTarget(null);
+                  }}
+                >
+                  <Text style={styles.editModalSave}>{t("common.save")}</Text>
+                </Pressable>
+              </View>
             </View>
           </View>
-        </View>
+        </KeyboardLiftView>
       </Modal>
 
       {/* Attachment sheet */}

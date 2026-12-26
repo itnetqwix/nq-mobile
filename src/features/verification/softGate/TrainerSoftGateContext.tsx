@@ -5,6 +5,7 @@ import { AccountType } from "../../../constants/accountType";
 import {
   getVerificationStatus,
   isTrainerSoftGateFromStatus,
+  locksTrainerTabs,
   type OnboardingStatus,
   type ReviewStatus,
 } from "../verificationApi";
@@ -13,6 +14,10 @@ import { queryKeys } from "../../../lib/queryKeys";
 type SoftGateContextValue = {
   loading: boolean;
   softGate: boolean;
+  /** Sessions, Chats and Capture are locked. Off for a soft-gated expert still in grace. */
+  tabsLocked: boolean;
+  /** No wallet PIN, withdrawals or payout changes until the expert is approved. */
+  moneyBlocked: boolean;
   reviewStatus: ReviewStatus | null;
   feedbackMessage: string;
   rejectionReason: string;
@@ -24,6 +29,8 @@ type SoftGateContextValue = {
 const SoftGateContext = createContext<SoftGateContextValue>({
   loading: false,
   softGate: false,
+  tabsLocked: false,
+  moneyBlocked: false,
   reviewStatus: null,
   feedbackMessage: "",
   rejectionReason: "",
@@ -46,7 +53,7 @@ export function TrainerSoftGateProvider({ children }: { children: React.ReactNod
     refetchInterval: (query) => {
       const s = query.state.data;
       if (!s) return false;
-      if (isTrainerSoftGateFromStatus(s)) return 30_000;
+      if (isTrainerSoftGateFromStatus(s) || s.money_blocked) return 30_000;
       return false;
     },
   });
@@ -56,6 +63,8 @@ export function TrainerSoftGateProvider({ children }: { children: React.ReactNod
     return {
       loading: enabled && q.isLoading,
       softGate: enabled && isTrainerSoftGateFromStatus(s),
+      tabsLocked: enabled && locksTrainerTabs(s),
+      moneyBlocked: enabled && s?.money_blocked === true,
       reviewStatus: (s?.review_status as ReviewStatus | null) ?? null,
       feedbackMessage: s?.feedback_message || "",
       rejectionReason: s?.rejection_reason || "",

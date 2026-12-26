@@ -5,6 +5,7 @@ import { Platform } from "react-native";
 import { apiClient } from "../../../api/client";
 import { API_ROUTES } from "../../../constants/routes";
 import { extractLoginTokens } from "../../../lib/http/parseLoginResponse";
+import { throwIfTwoFactorRequired } from "../lib/twoFactorChallenge";
 import {
   GOOGLE_ANDROID_CLIENT_ID,
   GOOGLE_IOS_CLIENT_ID,
@@ -30,6 +31,7 @@ function parseVerifyResponse(
 ): SocialAuthResult | null {
   if (!data || typeof data !== "object") return null;
   const root = data as Record<string, unknown>;
+  throwIfTwoFactorRequired(data);
 
   const tokens = extractLoginTokens(data);
   if (tokens) return { kind: "tokens", ...tokens };

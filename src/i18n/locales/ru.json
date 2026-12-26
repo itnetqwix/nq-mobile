@@ -7,6 +7,7 @@
     "loading": "Загрузка…",
     "save": "Save",
     "timezonePickerTitle": "Timezone",
+    "timezoneNoResults": "Подходящий часовой пояс не найден. Попробуйте название города.",
     "error": "Error",
     "ok": "OK",
     "openMenu": "Открыть меню",
@@ -112,7 +113,16 @@
     "sendResetLink": "Send reset link",
     "checkEmailTitle": "Check your email",
     "resetEmailSentBody": "If an account exists, reset instructions were sent.",
-    "requestFailed": "Request failed"
+    "requestFailed": "Request failed",
+    "twoFactorChallenge": {
+      "title": "Двухфакторная аутентификация",
+      "subtitle": "Введите код из приложения-аутентификатора или один из резервных кодов.",
+      "codeLabel": "Код",
+      "verify": "Подтвердить",
+      "failedTitle": "Не удалось подтвердить",
+      "failedBody": "Этот код не подошёл. Проверьте его и повторите попытку."
+    },
+    "unlockToContinue": "Разблокируйте, чтобы продолжить"
   },
   "menu": {
     "dashboard": "Dashboard",
@@ -153,7 +163,7 @@
     "themeDark": "Dark mode",
     "themeAccessibility": "Theme: {{label}}{{selected}}",
     "themeSelectedSuffix": " (selected)",
-    "appUnlockTitle": "{{label}} app unlock",
+    "appUnlockTitle": "App lock with {{label}}",
     "appUnlockSubtitle": "Require biometrics when opening NetQwix",
     "activeSessions": "Active sessions",
     "activeSessionsSubtitle": "Devices and browsers signed in to your account",
@@ -379,7 +389,11 @@
     "verifyWalletPinPrompt": "Verify wallet PIN",
     "enableBiometricPrompt": "Enable {{label}}",
     "biometricsDefault": "Biometrics",
-    "errorTitle": "Error"
+    "errorTitle": "Error",
+    "moneyBlocked": {
+      "title": "Платежи приостановлены",
+      "body": "PIN-код кошелька, вывод средств и настройки выплат станут доступны после одобрения вашего профиля эксперта. Баланс остаётся в кошельке."
+    }
   },
   "trainerAvailability": {
     "timezoneTitle": "Availability timezone",
@@ -422,7 +436,17 @@
     "revokeAllOthers": "Sign out all other devices",
     "thisDevice": "This device",
     "lastActive": "Last active {{when}}",
-    "unknownTime": "Unknown"
+    "unknownTime": "Unknown",
+    "intro": "Здесь видно, где выполнен вход в ваш аккаунт: телефон, планшет или веб. Удалите любой незнакомый сеанс.",
+    "listHeader": "Активные сеансы ({{total}})",
+    "signedIn": "Вход выполнен: {{when}}",
+    "sessionId": "Сеанс {{id}}",
+    "signOutThisDevice": "Выйти на этом устройстве",
+    "removeSessionCta": "Удалить сеанс",
+    "methodPassword": "Эл. почта и пароль",
+    "methodMagicLink": "Ссылка по эл. почте",
+    "methodOther": "Вход",
+    "signOutOthersError": "Не удалось выйти на других устройствах."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -754,7 +778,11 @@
     "profilePhoto": "Profile photo",
     "viewCoachA11y": "View expert {{name}}",
     "acceptRequestA11y": "Accept friend request from {{name}}",
-    "rejectRequestA11y": "Reject friend request from {{name}}"
+    "rejectRequestA11y": "Reject friend request from {{name}}",
+    "pendingSessionRequestsBanner_one": "Ожидает запрос на занятие: {{count}}",
+    "pendingSessionRequestsBanner_other": "Ожидают запросы на занятия: {{count}}",
+    "pendingRequestA11y_one": "Запрос на занятие ждёт подтверждения эксперта: {{count}}",
+    "pendingRequestA11y_other": "Запросы на занятия ждут подтверждения эксперта: {{count}}"
   },
   "notifications": {
     "justNow": "just now",
@@ -785,7 +813,7 @@
   },
   "support": {
     "tipsTitle": "Before you write",
-    "tipsBody": "• Instant lessons: both sides must tap Join within 2 minutes.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
+    "tipsBody": "• Instant lessons: both sides must tap Join within 30 seconds.\n• Scheduled lessons: use the in-app timer Start when both are connected.\n• Refunds or session issues: use Report a technical issue below and pick the session.",
     "altTitle": "Report a Technical issue / Request a refund",
     "altSub": "Pick a session and tell us what went wrong.",
     "formTitle": "Write us",
@@ -1148,9 +1176,7 @@
     "earningsAvailable": "Available",
     "earningsPending": "Pending",
     "earningsA11y": "Open earnings",
-    "pendingRequests": "{{count}} session requests",
     "pendingRequestsSub": "Tap to review and respond",
-    "pendingA11y": "Review {{count}} pending session requests",
     "todaySchedule": "Today's schedule",
     "seeAllSessions": "See all sessions",
     "nextSlot": "Next open: {{when}}",
@@ -1165,7 +1191,11 @@
     "performanceTips": "Tips for you",
     "tipPendingRequests": "You have {{count}} booking requests waiting — respond soon.",
     "tipAddSlots": "Add more open slots this week to get more bookings.",
-    "tipGoLive": "Turn on Go live when you're ready for instant lessons."
+    "tipGoLive": "Turn on Go live when you're ready for instant lessons.",
+    "pendingRequests_one": "Запросы на занятия: {{count}}",
+    "pendingRequests_other": "Запросы на занятия: {{count}}",
+    "pendingA11y_one": "Проверить запросы на занятия: {{count}}",
+    "pendingA11y_other": "Проверить запросы на занятия: {{count}}"
   },
   "continueBooking": {
     "title": "Finish your booking",
@@ -1201,7 +1231,6 @@
     "alertStarsBody": "Choose stars for session and audio/video.",
     "alertRecommend": "Tell us whether you'd recommend your expert.",
     "alertDetailsTitle": "Add details",
-    "alertDetailsBody": "Please include a title and short remark.",
     "submitFailedTitle": "Could not submit",
     "submitFailedBody": "Please try again."
   },
@@ -1335,7 +1364,17 @@
     "sessionsTitle": "Сеансы",
     "chatsTitle": "Чаты",
     "captureTitle": "Съёмка",
-    "subtitle": "Станет доступно после подтверждения профиля."
+    "subtitle": "Станет доступно после подтверждения профиля.",
+    "applicationRejected": "Не одобрена",
+    "applicationRejectedHint": "Ваша заявка эксперта не одобрена. Причина указана ниже, также можно написать в поддержку. Бронирования и выход в онлайн остаются недоступны.",
+    "lockedAfterRejection": "Пока заявка не одобрена, бронирования и выход в онлайн недоступны.",
+    "lockedUntilConfirmed": "Видео, друзья и выход в онлайн откроются после подтверждения профиля командой NetQwix.",
+    "verificationNeeded": "Проверка не завершена",
+    "verificationNeededHint": "Завершите проверку, чтобы команда рассмотрела ваш профиль. До одобрения бронирования и выход в онлайн недоступны.",
+    "updatesRequested": "Нужны изменения",
+    "updatesRequestedHint": "Команда попросила внести изменения. Обновите профиль и сообщите нам ниже. До подтверждения бронирования недоступны.",
+    "submitAgain": "Отправить на проверку ещё раз",
+    "rejectedCardHint": "Обновите профиль и отправьте его снова. Вопросы? Напишите на support@netqwix.com."
   },
   "reviews": {
     "needsReply": "Нужен ответ",
@@ -1413,7 +1452,8 @@
       "points_expired": "Баллы сгорели",
       "admin_adjustment": "Корректировка поддержки"
     },
-    "unavailable": "Баллы сейчас недоступны."
+    "unavailable": "Баллы сейчас недоступны.",
+    "title": "Баллы"
   },
   "plans": {
     "upsell": {
@@ -1822,5 +1862,18 @@
       "percentMax": "Не больше 100 процентов",
       "dateFormat": "Введите дату в формате ГГГГ-ММ-ДД"
     }
+  },
+  "verification": {
+    "gracePeriodBlockedBody": "Бронирования и выход в онлайн недоступны, пока вас не одобрят. На завершение проверки осталось: {{days}}.",
+    "gracePeriodTitle": "Проверка: {{expert}}",
+    "gracePeriodBody": "На завершение проверки осталось: {{days}}. До этого вы можете пользоваться приложением.",
+    "gracePeriodCta": "Начать проверку →",
+    "days_one": "{{count}} день",
+    "days_other": "{{count}} дн.",
+    "contactSupport": "Написать в поддержку"
+  },
+  "pendingReview": {
+    "stepApprovedHint": "Вы сможете начать тренировать",
+    "stepApprovedHintLearner": "Вы сможете бронировать занятия"
   }
 }

@@ -10,6 +10,7 @@ import { useAuth } from "../../auth/context/AuthContext";
 import { AccountType } from "../../../constants/accountType";
 import {
   canEnterLesson,
+  formatSessionWhen,
   canJoinSession,
   isSessionInProgress,
   shouldShowRejoin,
@@ -60,7 +61,7 @@ export function MeetingRoomScreen() {
                 <View style={styles.sessionInfo}>
                   <Text style={styles.sessionName}>{name}</Text>
                   <Text style={styles.sessionTime}>
-                    {session.start_time} – {session.end_time}
+                    {formatSessionWhen(session).timeLabel}
                   </Text>
                 </View>
                 <Button

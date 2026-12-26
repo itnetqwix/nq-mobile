@@ -14,6 +14,7 @@ import { NetqwixLogo } from "../../../components/brand/NetqwixLogo";
 import { useReduceMotion } from "../../../lib/a11y/useReduceMotion";
 import { haptics } from "../../../lib/haptics";
 import { radii, space, typography, useThemeColors } from "../../../theme";
+import { useZizzyStore } from "../../ai/zizzyStore";
 import { useAuth } from "../../auth/context/AuthContext";
 import { useTour } from "../tour/TourContext";
 import { WELCOME_CONTENT } from "./welcomeContent";
@@ -25,6 +26,13 @@ export function WelcomeScreen() {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
+
+  // The floating assistant would sit on top of the start button.
+  useEffect(() => {
+    if (!welcome) return;
+    useZizzyStore.getState().setCovered("welcome", true);
+    return () => useZizzyStore.getState().setCovered("welcome", false);
+  }, [welcome]);
 
   useEffect(() => {
     if (!welcome) return;

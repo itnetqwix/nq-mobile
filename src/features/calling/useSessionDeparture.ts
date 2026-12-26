@@ -11,6 +11,7 @@ import {
 } from "../home/api/homeApi";
 import { shouldShowDeparturePrompt } from "./sessionDeparturePromptLogic";
 import { displayNameOrRole } from "../../lib/intl/terminology";
+import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 
 export type SessionDeparturePrompt = {
   sessionId: string;
@@ -47,6 +48,7 @@ export function useSessionDeparture({
   const [prompt, setPrompt] = useState<SessionDeparturePrompt | null>(null);
   const [status, setStatus] = useState<SessionDepartureStatus | null>(null);
   const [responding, setResponding] = useState(false);
+  const [respondError, setRespondError] = useState<string | null>(null);
   const [raisingConcern, setRaisingConcern] = useState(false);
   const [rejoinSecondsLeft, setRejoinSecondsLeft] = useState<number | null>(null);
 
@@ -67,10 +69,11 @@ export function useSessionDeparture({
     }
   }, [sessionId]);
 
+  /** The status is the truth: no answer owed by me means no prompt. */
   const applyPromptFromStatus = useCallback(
-    (s: SessionDepartureStatus) => {
+    (s: SessionDepartureStatus | null | undefined) => {
       if (
-        s.pendingForUserId &&
+        s?.pendingForUserId &&
         String(s.pendingForUserId) === String(myUserId) &&
         s.initiatedByRole
       ) {
@@ -87,6 +90,8 @@ export function useSessionDeparture({
           leaveReasonCode: s.leaveReasonCode ?? null,
           leaveReasonText: s.leaveReasonText ?? null,
         });
+      } else {
+        setPrompt(null);
       }
     },
     [myUserId, sessionId]
@@ -101,7 +106,7 @@ export function useSessionDeparture({
         return res?.departure ?? null;
       }
       const s = res?.departure;
-      if (s) applyPromptFromStatus(s);
+      applyPromptFromStatus(s);
       return s ?? null;
     } catch {
       return null;
@@ -119,6 +124,7 @@ export function useSessionDeparture({
       ) {
         return;
       }
+      setRespondError(null);
       setPrompt({
         sessionId: String(payload.sessionId),
         departedRole: (payload.departedRole as "trainer" | "trainee") ?? "trainer",
@@ -144,14 +150,19 @@ export function useSessionDeparture({
     const onResolved = (payload: { sessionId?: string; acceptEnd?: boolean }) => {
       if (payload?.sessionId && String(payload.sessionId) !== String(sessionId)) return;
       setPrompt(null);
+      setRespondError(null);
       if (payload?.acceptEnd) onAcceptedRef.current();
     };
 
-    const onStayed = (payload: { sessionId?: string }) => {
+    const onStayed = (payload: { sessionId?: string; respondedByUserId?: string }) => {
       if (payload?.sessionId && String(payload.sessionId) !== String(sessionId)) return;
       setPrompt(null);
       void refreshStatus().then((s) => {
-        if (s) onStayedRef.current(s);
+        // The whole room hears the answer. `respond()` has already reported my own,
+        // and the one who left is not the one who stayed.
+        if (!s || String(payload?.respondedByUserId) === String(myUserId)) return;
+        if (String(s.initiatedByUserId) === String(myUserId)) return;
+        onStayedRef.current(s);
       });
     };
 
@@ -168,7 +179,7 @@ export function useSessionDeparture({
       socket.off(SESSION_DEPARTURE_SOCKET_EVENTS.RESOLVED, onResolved);
       socket.off(SESSION_DEPARTURE_SOCKET_EVENTS.STAYED, onStayed);
     };
-  }, [socket, sessionId, applyPrompt, applyPromptFromStatus, refreshStatus]);
+  }, [socket, sessionId, myUserId, applyPrompt, applyPromptFromStatus, refreshStatus]);
 
   /** Recover missed PROMPT after backgrounding or reconnect. */
   useEffect(() => {
@@ -211,6 +222,7 @@ export function useSessionDeparture({
       reason?: { reasonCode?: string; reasonText?: string } | null
     ): Promise<boolean> => {
       setResponding(true);
+      setRespondError(null);
       try {
         const res = await respondSessionDeparture(sessionId, acceptEnd, reason);
         if (res?.departure) setStatus(res.departure);
@@ -222,17 +234,20 @@ export function useSessionDeparture({
         }
         return true;
       } catch (err: unknown) {
-        const msg =
-          err instanceof Error
-            ? err.message
-            : "Could not update session. Check your connection and try again.";
+        const msg = getApiErrorMessage(
+          err,
+          "Could not update session. Check your connection and try again."
+        );
+        setRespondError(msg);
         onRespondErrorRef.current?.(msg);
+        // A refusal often means nothing is pending any more: close the prompt if so.
+        await recoverPendingPrompt();
         return false;
       } finally {
         setResponding(false);
       }
     },
-    [sessionId]
+    [sessionId, recoverPendingPrompt]
   );
 
   const raiseConcern = useCallback(async () => {
@@ -273,10 +288,13 @@ export function useSessionDeparture({
     prompt,
     status,
     responding,
+    respondError,
     raisingConcern,
     rejoinSecondsLeft,
     showConcernButton,
     waitingAfterDecline,
+    /** Only the side still in the lesson is waiting for someone. */
+    showWaitingBanner: waitingAfterDecline && String(status?.initiatedByUserId) !== String(myUserId),
     respond,
     raiseConcern,
     refreshStatus,

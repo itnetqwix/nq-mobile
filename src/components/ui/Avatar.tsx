@@ -106,7 +106,9 @@ export function Avatar({ uri, user, name, size = "md", dimension, style, cacheBu
         style,
       ]}
     >
-      <Text style={[styles.initials, { fontSize: font }]}>{initials}</Text>
+      <Text style={[styles.initials, { fontSize: font, lineHeight: Math.round(font * 1.25) }]}>
+        {initials}
+      </Text>
     </View>
   );
 }

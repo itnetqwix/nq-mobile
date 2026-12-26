@@ -93,19 +93,18 @@ export async function fetchScheduledMeetings(
  */
 export async function fetchMeetingSession(lessonId: string): Promise<any | null> {
   if (!lessonId) return null;
-  for (const status of ["upcoming", "confirmed"] as const) {
-    try {
-      const res = await apiClient.get(API_ROUTES.user.scheduledMeetings, {
-        params: { id: lessonId, status, limit: 1 },
-      });
-      const body = res.data?.result ?? res.data;
-      const rows = Array.isArray(body) ? body : body?.data;
-      if (Array.isArray(rows) && rows.length > 0) return rows[0];
-    } catch {
-      /** try next status */
-    }
+  try {
+    // No `status`: asked for "upcoming", the API ignores `id` and answers with the next lesson.
+    const res = await apiClient.get(API_ROUTES.user.scheduledMeetings, {
+      params: { id: lessonId },
+    });
+    const body = res.data?.result ?? res.data;
+    const rows = Array.isArray(body) ? body : body?.data;
+    if (!Array.isArray(rows)) return null;
+    return rows.find((row) => String(row?._id) === String(lessonId)) ?? null;
+  } catch {
+    return null;
   }
-  return null;
 }
 
 export type BookedSessionStatus = "booked" | "confirmed" | "canceled" | "completed" | "upcoming";

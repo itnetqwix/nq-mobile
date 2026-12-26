@@ -12,6 +12,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useShellHeaderTitle } from "../../../navigation/useShellHeaderTitle";
 import { Button, Card, MorphRefreshHeader } from "../../../components/ui";
 import { FadeInView, CountUpText } from "../../../lib/motion/FadeInView";
 import { useMorphRefreshBundle } from "../../../lib/refresh/useMorphRefreshBundle";
@@ -41,6 +42,9 @@ export function PointsActivityScreen({ navigation }: Props) {
   const features = usePointsFeatures();
   const hubVisible = features.master && features.hub;
   const [amount, setAmount] = useState<number | null>(null);
+
+  // The shell header above this stack owns the back arrow; it only needs the page's name.
+  useShellHeaderTitle(t("points.title"));
   // One key per redeem attempt: a double tap or network retry reuses it, so the server redeems at most once.
   const attemptKey = useRef<string | null>(null);
 
@@ -147,9 +151,6 @@ export function PointsActivityScreen({ navigation }: Props) {
   if (features.ready && !hubVisible) {
     return (
       <View style={styles.root}>
-        <Pressable style={styles.backRow} onPress={() => navigation.goBack()}>
-          <Text style={styles.backText}>← {t("common.back")}</Text>
-        </Pressable>
         <Text style={[styles.hint, { padding: space.md }]}>{t("points.unavailable")}</Text>
       </View>
     );
@@ -157,9 +158,6 @@ export function PointsActivityScreen({ navigation }: Props) {
 
   return (
     <View style={styles.root}>
-      <Pressable style={styles.backRow} onPress={() => navigation.goBack()}>
-        <Text style={styles.backText}>← {t("common.back")}</Text>
-      </Pressable>
       <MorphRefreshHeader {...morph.headerProps} />
       <ScrollView
         contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }]}
@@ -381,8 +379,6 @@ function useStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       root: { flex: 1, backgroundColor: palette.surface },
-      backRow: { padding: space.md },
-      backText: { color: palette.brandAccent, fontWeight: "600" },
       scroll: { paddingHorizontal: space.md },
       balanceCard: { marginBottom: space.md },
       balanceLabel: { ...typography.caption, color: palette.textMuted },

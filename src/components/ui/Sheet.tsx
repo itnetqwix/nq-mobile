@@ -31,10 +31,17 @@ import {
   useTheme,
   useThemedStyles,
 } from "../../theme";
+import { KeyboardLiftView } from "./KeyboardLiftView";
 
 export type SheetProps = {
   visible: boolean;
   onClose: () => void;
+  /**
+   * Called once the sheet's native modal is gone. Anything that presents another modal (or a
+   * share or payment sheet) starts here, not in the tap that closes this sheet: iOS drops that
+   * presentation and can leave the app frozen.
+   */
+  onClosed?: () => void;
   title?: string;
   description?: string;
   children?: React.ReactNode;
@@ -52,6 +59,8 @@ export type SheetProps = {
 /** Drag distance (px) or release velocity past which the sheet dismisses. */
 const DISMISS_DISTANCE = 96;
 const DISMISS_VELOCITY = 0.9;
+/** Longest wait for iOS to report the dismissal before `onClosed` runs anyway. */
+const DISMISS_FALLBACK_MS = 600;
 /** Used until the sheet reports its real height, so the first frame is already off-screen. */
 const INITIAL_SHEET_HEIGHT = 600;
 
@@ -68,6 +77,7 @@ const OPEN_SPRING = { damping: 22, stiffness: 260, mass: 0.8 } as const;
 export function Sheet({
   visible,
   onClose,
+  onClosed,
   title,
   description,
   children,
@@ -98,6 +108,7 @@ export function Sheet({
         borderTopRightRadius: radii.xl,
         paddingTop: space.sm,
         paddingHorizontal: space.lg,
+        flexShrink: 1,
         ...(Platform.OS === "ios" ? themedShadow("xl", isDark) : { elevation: 12 }),
       },
       sheetTall: { minHeight: "70%" },
@@ -118,7 +129,7 @@ export function Sheet({
       title: { ...typography.titleMd, color: c.text },
       description: { ...typography.bodySm, color: c.textMuted, marginTop: 4 },
       closeBtn: { marginTop: -6, marginRight: -6 },
-      body: { paddingTop: space.xs },
+      body: { paddingTop: space.xs, flexShrink: 1, overflow: "hidden" },
       footer: {
         paddingTop: space.smd,
         marginTop: space.smd,
@@ -128,10 +139,29 @@ export function Sheet({
     })
   );
 
+  const onClosedRef = useRef(onClosed);
+  onClosedRef.current = onClosed;
+  const closedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reportClosed = useCallback(() => {
+    if (!closedTimer.current) return;
+    clearTimeout(closedTimer.current);
+    closedTimer.current = null;
+    onClosedRef.current?.();
+  }, []);
+  useEffect(
+    () => () => {
+      if (closedTimer.current) clearTimeout(closedTimer.current);
+    },
+    []
+  );
+
   const finishClose = useCallback(() => {
     setMounted(false);
     dragY.value = 0;
-  }, [dragY]);
+    if (!onClosedRef.current) return;
+    // iOS reports through the Modal's onDismiss; Android has no such event.
+    closedTimer.current = setTimeout(reportClosed, Platform.OS === "ios" ? DISMISS_FALLBACK_MS : 0);
+  }, [dragY, reportClosed]);
 
   useEffect(() => {
     if (visible) {
@@ -191,17 +221,19 @@ export function Sheet({
     sheetHeight.value = e.nativeEvent.layout.height;
   };
 
-  if (!mounted) return null;
+  // With `onClosed` the Modal stays rendered (hidden) so iOS can report the dismissal.
+  if (!mounted && !onClosed) return null;
 
   return (
     <Modal
-      visible
+      visible={mounted}
+      onDismiss={reportClosed}
       transparent
       animationType="none"
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <View style={styles.root}>
+      <KeyboardLiftView style={styles.root}>
         <Animated.View style={[styles.backdrop, backdropStyle]} pointerEvents="none" />
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Dismiss" />
         <Animated.View
@@ -209,6 +241,8 @@ export function Sheet({
           style={[
             styles.sheet,
             fullHeight && styles.sheetTall,
+            // A tall sheet shrinks under the status bar instead of running off the top.
+            { marginTop: insets.top },
             { paddingBottom: Math.max(space.lg, insets.bottom + space.sm) },
             sheetStyle,
           ]}
@@ -231,7 +265,7 @@ export function Sheet({
           <View style={[styles.body, contentStyle]}>{children}</View>
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </Animated.View>
-      </View>
+      </KeyboardLiftView>
     </Modal>
   );
 }

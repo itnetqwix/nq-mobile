@@ -24,8 +24,12 @@ import {
   isCloudflareEdgeStatus,
   isSoft401Path,
 } from "./axiosAuthMeta";
-import { isInAuthGracePeriod } from "../lib/auth/authSessionGuard";
-import { refreshAccessToken } from "./authRefresh";
+import {
+  isInAuthGracePeriod,
+  isSigningOut,
+  isSessionEndExpected,
+} from "../lib/auth/authSessionGuard";
+import { refreshAccessTokenResult } from "./authRefresh";
 import { recordApiFailure } from "../lib/sentry";
 import {
   capturePostHogException,
@@ -197,27 +201,29 @@ apiClient.interceptors.response.use(
         config.headers?.Authorization as string | undefined
       );
       const currentToken = await getAccessToken();
-      const staleRequest =
-        Boolean(sentToken) &&
-        Boolean(currentToken) &&
-        sentToken !== currentToken;
+      // Sent with a token we no longer hold: replaced by a newer one, or removed at sign-out.
+      const staleRequest = Boolean(sentToken) && sentToken !== currentToken;
 
       const skipSignOut =
         meta._skipAuthSignOut ||
         isAuthNoSignOutPath(requestUrl) ||
         isSoft401Path(requestUrl) ||
-        staleRequest;
+        staleRequest ||
+        isSigningOut();
 
+      // A refresh that met a 5xx or no network says nothing about the session.
+      let refreshUnanswered = false;
       if (!skipSignOut && !meta._authRetried) {
-        const refreshed = await refreshAccessToken();
-        if (refreshed) {
+        const refreshed = await refreshAccessTokenResult();
+        if (refreshed === "ok") {
           meta._authRetried = true;
           config.headers.Authorization = `Bearer ${await getAccessToken()}`;
           return apiClient.request(config);
         }
+        refreshUnanswered = refreshed === "failed";
       }
 
-      if (!skipSignOut && !isInAuthGracePeriod()) {
+      if (!skipSignOut && !refreshUnanswered && !isInAuthGracePeriod() && !isSessionEndExpected()) {
         if (__DEV__) {
           // eslint-disable-next-line no-console
           console.warn("[auth] signing out after 401", requestUrl);
@@ -230,6 +236,7 @@ apiClient.interceptors.response.use(
           staleRequest,
           grace: isInAuthGracePeriod(),
           skipSignOut,
+          refreshUnanswered,
         });
       }
     }

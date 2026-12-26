@@ -19,16 +19,51 @@ type Props =
   | NativeStackScreenProps<HomeStackParamList, "LegalDocument">
   | NativeStackScreenProps<AuthStackParamList, "LegalDocument">;
 
-export function LegalDocumentScreen({ route, navigation }: Props) {
-  const slug = route.params.slug as CmsLegalSlug;
-  const { t } = useAppTranslation();
-  const c = useThemeColors();
-
-  const { data, isLoading } = useQuery({
+function useLegalDocument(slug: CmsLegalSlug) {
+  return useQuery({
     queryKey: queryKeys.content.legal(slug),
     queryFn: () => fetchCmsLegal(slug),
     staleTime: 5 * 60_000,
   });
+}
+
+/** The document on its own, for places that cannot navigate to it (the re-consent gate). */
+export function LegalDocumentBody({ slug }: { slug: CmsLegalSlug }) {
+  const { t } = useAppTranslation();
+  const c = useThemeColors();
+  const { data, isLoading } = useLegalDocument(slug);
+
+  if (isLoading && !data) {
+    return <ScreenLoadingState variant="fullscreen" message={t("splash.preparing", { defaultValue: "Loading" })} />;
+  }
+
+  if (!data?.body_html) {
+    return <WebView source={{ uri: legalUrlForSlug(slug as LegalUrlSlug) }} style={styles.web} />;
+  }
+
+  return (
+    <WebView
+      source={{
+        html: buildLegalDocumentHtml({
+          title: data.title,
+          bodyHtml: data.body_html,
+          textColor: c.text,
+          mutedColor: c.textMuted,
+          linkColor: c.brandNavy,
+          bgColor: c.surface,
+          version: data.version,
+          publishedAt: data.published_at,
+        }),
+      }}
+      style={styles.web}
+    />
+  );
+}
+
+export function LegalDocumentScreen({ route, navigation }: Props) {
+  const slug = route.params.slug as CmsLegalSlug;
+  const { t } = useAppTranslation();
+  const { data } = useLegalDocument(slug);
 
   React.useLayoutEffect(() => {
     const titleBySlug: Record<CmsLegalSlug, string> = {
@@ -44,41 +79,9 @@ export function LegalDocumentScreen({ route, navigation }: Props) {
     });
   }, [navigation, data?.title, slug, t]);
 
-  const fallbackUrl = legalUrlForSlug(slug as LegalUrlSlug);
-
-  if (isLoading && !data) {
-    return (
-      <ScreenContainer scroll={false} padding="md">
-        <ScreenLoadingState variant="fullscreen" message={t("splash.preparing", { defaultValue: "Loading" })} />
-      </ScreenContainer>
-    );
-  }
-
-  if (!data?.body_html) {
-    return (
-      <ScreenContainer scroll={false} padding={0}>
-        <WebView source={{ uri: fallbackUrl }} style={styles.web} />
-      </ScreenContainer>
-    );
-  }
-
   return (
     <ScreenContainer scroll={false} padding={0}>
-      <WebView
-        source={{
-          html: buildLegalDocumentHtml({
-            title: data.title,
-            bodyHtml: data.body_html,
-            textColor: c.text,
-            mutedColor: c.textMuted,
-            linkColor: c.brandNavy,
-            bgColor: c.surface,
-            version: data.version,
-            publishedAt: data.published_at,
-          }),
-        }}
-        style={styles.web}
-      />
+      <LegalDocumentBody slug={slug} />
     </ScreenContainer>
   );
 }

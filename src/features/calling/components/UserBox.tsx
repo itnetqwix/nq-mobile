@@ -103,7 +103,7 @@ export function UserBox({
   const liveVideoTracks =
     stream
       ?.getVideoTracks?.()
-      ?.filter((t) => (t as MediaStreamTrack).readyState !== "ended") ?? [];
+      ?.filter((t) => (t as unknown as MediaStreamTrack).readyState !== "ended") ?? [];
   const hasLiveVideo = liveVideoTracks.length > 0;
   const displayName =
     user?.fullname || user?.fullName || fallbackLabel || "Waiting…";

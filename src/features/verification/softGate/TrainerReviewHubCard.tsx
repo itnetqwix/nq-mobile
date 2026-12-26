@@ -9,12 +9,17 @@ import { openShellSurface } from "../../../navigation/openShellSurface";
 import { ProfileCompletionPill } from "../../onboarding/components/ProfileCompletionPill";
 import { notifyAdminResubmit } from "../verificationApi";
 import { useTrainerSoftGate } from "./TrainerSoftGateContext";
+import { isAwaitingSubmission } from "./expertApplicationCopy";
 import { Icon } from "@/components/ui";
-
-const SUPPORT_EMAIL = "support@netqwix.com";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
+import { useAuth } from "../../auth/context/AuthContext";
+import { reapplyAccount } from "../../clips/api/clipsApi";
 
 export function TrainerReviewHubCard() {
   const c = useThemeColors();
+  const { t } = useAppTranslation();
+  const { refreshUser } = useAuth();
   const { softGate, reviewStatus, feedbackMessage, rejectionReason, refetch, status } =
     useTrainerSoftGate();
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
@@ -22,6 +27,8 @@ export function TrainerReviewHubCard() {
   const [msg, setMsg] = useState<string | null>(null);
 
   if (!softGate && reviewStatus !== "confirmed") return null;
+  // Nothing has been sent in yet: the "Start verification" notice covers this.
+  if (isAwaitingSubmission(status)) return null;
 
   if (reviewStatus === "confirmed" || (!softGate && status?.status === "approved")) {
     // KYC process removed — no "set up payouts" wall after confirm.
@@ -49,6 +56,21 @@ export function TrainerReviewHubCard() {
     }
   };
 
+  const onSubmitAgain = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await reapplyAccount();
+      await refreshUser();
+    } catch (e) {
+      setMsg(getApiErrorMessage(e));
+    } finally {
+      // Also after a refusal: the application may no longer be rejected.
+      refetch();
+      setBusy(false);
+    }
+  };
+
   return (
     <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
       <View style={styles.row}>
@@ -69,8 +91,14 @@ export function TrainerReviewHubCard() {
             </Text>
           ) : null}
           <Text style={[typography.body, { color: c.textSecondary, marginTop: space.sm }]}>
-            Contact us at {SUPPORT_EMAIL} if you have questions, or update your profile and reapply.
+            {t("softGate.rejectedCardHint")}
           </Text>
+          <Button
+            label={t("softGate.submitAgain")}
+            onPress={() => void onSubmitAgain()}
+            disabled={busy}
+            style={{ marginTop: space.md }}
+          />
           <Button
             label="Contact support"
             variant="secondary"

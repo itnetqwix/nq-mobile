@@ -17,6 +17,7 @@ import {
   type HowItWorks,
   type PartnerMe,
 } from "./api/affiliateMemberApi";
+import { KeyboardLiftView } from "../../components/ui/KeyboardLiftView";
 
 const usd = (minor: number) => `$${((minor || 0) / 100).toFixed(2)}`;
 const WINDOWS = [7, 30, 90, 365];
@@ -242,9 +243,11 @@ export function PartnerProgramPanel({ variant = "dashboard", onOpenDashboard }: 
     body = <Dashboard me={me} reload={reload} />;
   }
   return (
-    <ScrollView contentContainerStyle={{ padding: space.md, paddingBottom: space.xl }} keyboardShouldPersistTaps="handled">
-      {body}
-    </ScrollView>
+    <KeyboardLiftView style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ padding: space.md, paddingBottom: space.xl }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        {body}
+      </ScrollView>
+    </KeyboardLiftView>
   );
 }
 
