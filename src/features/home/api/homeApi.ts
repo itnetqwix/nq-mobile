@@ -916,6 +916,10 @@ export type StoragePlanInfo = {
   /** Locker Stripe status: active | past_due | canceled | null */
   billingStatus?: "active" | "past_due" | "canceled" | null;
   paymentMethods?: Array<"card" | "wallet">;
+  /** How the current plan was last paid for ("admin" = granted, nothing billed). */
+  lastPaymentMethod?: string | null;
+  /** ISO code of every price in this response. */
+  currency?: string;
   plans: {
     id: string;
     label: string;

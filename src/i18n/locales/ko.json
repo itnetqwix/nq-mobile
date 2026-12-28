@@ -1540,7 +1540,41 @@
     "summary": {
       "a11y": "내 보관함 플랜과 저장 공간",
       "upgrade": "공간 늘리기",
-      "manage": "관리"
+      "manage": "관리",
+      "manageOnWeb": "앱에서는 플랜을 변경할 수 없어요."
+    },
+    "manage": {
+      "title": "내 플랜",
+      "plan": "플랜 이름",
+      "storage": "제공 저장 공간",
+      "billing": "결제 주기",
+      "oneTime": "일회성 결제",
+      "statusLabel": "플랜 상태",
+      "status": {
+        "active": "이용 중",
+        "notRenewing": "이용 중, 갱신 안 됨",
+        "paymentFailed": "결제 실패",
+        "renewalFailed": "갱신 실패",
+        "ended": "종료됨"
+      },
+      "renewsOn": "갱신일",
+      "endsOn": "종료 예정일",
+      "accessUntil": "이용 가능 기한",
+      "endedOn": "종료일",
+      "nextCharge": "다음 결제 금액",
+      "paidWith": "결제 수단",
+      "card": "내 카드",
+      "wallet": "내 지갑",
+      "on": "켜짐",
+      "off": "꺼짐",
+      "turnOnAutoRenew": "자동 갱신 켜기",
+      "changePlan": "플랜 변경",
+      "billingInvoices": "결제 및 청구서",
+      "scheduled": "{{date}}에 {{plan}} 플랜으로 변경돼요.",
+      "scheduledNextRenewal": "다음 갱신 때 {{plan}} 플랜으로 변경돼요.",
+      "keepCurrent": "현재 플랜 유지하기",
+      "keepError": "현재 플랜을 유지하지 못했어요",
+      "lockerFull": "보관함이 가득 찼어요. 모든 영상은 계속 볼 수 있어요. 새 동영상과 녹화를 추가하려면 공간을 비워 주세요."
     },
     "success": {
       "title": "준비 완료",

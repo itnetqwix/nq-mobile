@@ -1540,7 +1540,41 @@
     "summary": {
       "a11y": "ロッカーのプランと容量",
       "upgrade": "容量を増やす",
-      "manage": "管理"
+      "manage": "管理",
+      "manageOnWeb": "アプリではプランを変更できません。"
+    },
+    "manage": {
+      "title": "あなたのプラン",
+      "plan": "プラン名",
+      "storage": "利用できる容量",
+      "billing": "お支払い周期",
+      "oneTime": "1回払い",
+      "statusLabel": "プランの状態",
+      "status": {
+        "active": "有効",
+        "notRenewing": "有効(更新なし)",
+        "paymentFailed": "支払い失敗",
+        "renewalFailed": "更新できませんでした",
+        "ended": "終了"
+      },
+      "renewsOn": "更新日",
+      "endsOn": "終了日",
+      "accessUntil": "利用期限",
+      "endedOn": "終了した日",
+      "nextCharge": "次回の請求額",
+      "paidWith": "支払い方法",
+      "card": "カード",
+      "wallet": "ウォレット",
+      "on": "オン",
+      "off": "オフ",
+      "turnOnAutoRenew": "自動更新をオンにする",
+      "changePlan": "プランを変更",
+      "billingInvoices": "お支払いと請求書",
+      "scheduled": "{{date}}に{{plan}}へ切り替わります。",
+      "scheduledNextRenewal": "次回の更新時に{{plan}}へ切り替わります。",
+      "keepCurrent": "現在のプランを継続する",
+      "keepError": "現在のプランを継続できませんでした",
+      "lockerFull": "ロッカーがいっぱいです。動画は引き続き視聴できます。新しい動画や録画を追加するには、空き容量を増やしてください。"
     },
     "success": {
       "title": "準備完了です",

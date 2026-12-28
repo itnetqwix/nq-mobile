@@ -1540,7 +1540,41 @@
     "summary": {
       "a11y": "你的存储方案和用量",
       "upgrade": "获取更多空间",
-      "manage": "管理"
+      "manage": "管理",
+      "manageOnWeb": "无法在应用内更改方案。"
+    },
+    "manage": {
+      "title": "你的方案",
+      "plan": "方案名称",
+      "storage": "包含的存储空间",
+      "billing": "计费周期",
+      "oneTime": "一次性付款",
+      "statusLabel": "方案状态",
+      "status": {
+        "active": "有效",
+        "notRenewing": "有效，不会续订",
+        "paymentFailed": "付款失败",
+        "renewalFailed": "续订失败",
+        "ended": "已到期"
+      },
+      "renewsOn": "续订日期",
+      "endsOn": "到期日期",
+      "accessUntil": "可使用至",
+      "endedOn": "到期日",
+      "nextCharge": "下次扣款",
+      "paidWith": "付款方式",
+      "card": "你的银行卡",
+      "wallet": "你的钱包",
+      "on": "已开启",
+      "off": "已关闭",
+      "turnOnAutoRenew": "开启自动续订",
+      "changePlan": "更改方案",
+      "billingInvoices": "账单和发票",
+      "scheduled": "将于 {{date}} 转为 {{plan}}。",
+      "scheduledNextRenewal": "将在下次续订时转为 {{plan}}。",
+      "keepCurrent": "保留当前方案",
+      "keepError": "无法保留当前方案",
+      "lockerFull": "你的存储空间已满。你仍可观看所有内容。请释放空间以添加新的视频和录像。"
     },
     "success": {
       "title": "一切就绪",

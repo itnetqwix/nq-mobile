@@ -1540,7 +1540,41 @@
     "summary": {
       "a11y": "Dein Locker-Tarif und Speicher",
       "upgrade": "Mehr Speicher holen",
-      "manage": "Verwalten"
+      "manage": "Verwalten",
+      "manageOnWeb": "Tarifänderungen sind in der App nicht verfügbar."
+    },
+    "manage": {
+      "title": "Dein Tarif",
+      "plan": "Tarifname",
+      "storage": "Enthaltener Speicher",
+      "billing": "Abrechnung",
+      "oneTime": "Einmalzahlung",
+      "statusLabel": "Tarifstatus",
+      "status": {
+        "active": "Aktiv",
+        "notRenewing": "Aktiv, verlängert sich nicht",
+        "paymentFailed": "Zahlung fehlgeschlagen",
+        "renewalFailed": "Verlängerung fehlgeschlagen",
+        "ended": "Beendet"
+      },
+      "renewsOn": "Verlängert sich am",
+      "endsOn": "Endet am",
+      "accessUntil": "Zugriff bis",
+      "endedOn": "Beendet am",
+      "nextCharge": "Nächste Abbuchung",
+      "paidWith": "Bezahlt mit",
+      "card": "Deine Karte",
+      "wallet": "Dein Wallet",
+      "on": "An",
+      "off": "Aus",
+      "turnOnAutoRenew": "Automatische Verlängerung einschalten",
+      "changePlan": "Tarif wechseln",
+      "billingInvoices": "Abrechnung und Rechnungen",
+      "scheduled": "Wechsel zu {{plan}} am {{date}}.",
+      "scheduledNextRenewal": "Wechsel zu {{plan}} bei deiner nächsten Verlängerung.",
+      "keepCurrent": "Meinen aktuellen Tarif behalten",
+      "keepError": "Dein aktueller Tarif konnte nicht beibehalten werden",
+      "lockerFull": "Dein Locker ist voll. Du kannst weiterhin alles ansehen. Gib Speicher frei, um neue Videos und Aufnahmen hinzuzufügen."
     },
     "success": {
       "title": "Alles bereit",

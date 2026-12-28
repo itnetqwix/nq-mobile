@@ -1,8 +1,7 @@
-import { useNavigation } from "@react-navigation/native";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Alert } from "react-native";
+import { ActivityIndicator, Alert, Platform } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { AppText, ScreenContainer, SegmentedControl, StaggerIn } from "../../../components/ui";
 import { useAuth } from "../../auth/context/AuthContext";
@@ -13,14 +12,14 @@ import { StackSwipeBackShell } from "../../../navigation/StackSwipeBackShell";
 import { AccountType } from "../../../constants/accountType";
 import { space, useThemeColors } from "../../../theme";
 import { useStorageCheckoutFlow, type StorageCheckoutInterval } from "../hooks/useStorageCheckoutFlow";
-import { openShellSurface } from "../../../navigation/openShellSurface";
-import { canPurchaseLockerPlans } from "../../../config/storePolicy";
+import { canHandOffPlanToWeb, canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { PlanCard } from "../components/storage/PlanCard";
 import { PlanComparisonTable } from "../components/storage/PlanComparisonTable";
 import { PlanDetailsSheet } from "../components/storage/PlanDetailsSheet";
 import { StorageUsageCard } from "../components/storage/StorageUsageCard";
 import { ManagePlanCard } from "../components/storage/ManagePlanCard";
 
+/** UTC, like the plan card and the emails. */
 function formatPeriod(value?: string | null): string | null {
   if (!value) return null;
   const d = new Date(value);
@@ -29,13 +28,13 @@ function formatPeriod(value?: string | null): string | null {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 }
 
 export function StoragePlanScreen() {
   const { t } = useAppTranslation();
   const c = useThemeColors();
-  const navigation = useNavigation();
   const queryClient = useQueryClient();
   const { accountType } = useAuth();
   const isTrainer = accountType === AccountType.TRAINER;
@@ -55,26 +54,6 @@ export function StoragePlanScreen() {
   const pct = quota > 0 ? Math.min(100, Math.round((used / quota) * 100)) : 0;
   const walletEnabled = canBuy && (info?.paymentMethods ?? ["card"]).includes("wallet");
   const periodLabel = formatPeriod(info?.periodEnd);
-  const intervalLabel =
-    info?.billingInterval === "yearly"
-      ? "Yearly"
-      : info?.billingInterval === "monthly"
-        ? "Monthly"
-        : info?.billingInterval === "one_time"
-          ? "Prepaid"
-          : null;
-  const periodCopy = periodLabel
-    ? info?.billingStatus === "past_due"
-      ? `Payment failed: update your card. Access continues until ${periodLabel}`
-      : info?.renews
-        ? `Auto-renews ${intervalLabel ? `(${intervalLabel}) ` : ""}on ${periodLabel}`
-        : info?.willRevertToFree
-          ? `Expires on ${periodLabel}, reverts to Free`
-          : `Current period ends ${periodLabel}`
-    : info?.billingStatus === "past_due"
-      ? "Payment failed: update your card to keep your Locker plan"
-      : null;
-
   const displayRole: PlanDisplayRole =
     info?.role === "trainer" || isTrainer ? "trainer" : "trainee";
 
@@ -134,14 +113,12 @@ export function StoragePlanScreen() {
             quota={quota}
             pct={pct}
             isTrainer={isTrainer}
-            periodCopy={periodCopy}
-            onUpdateCard={() => openShellSurface(navigation as any, { surfaceId: "wallet" })}
           />
         )}
 
         <ManagePlanCard info={info} />
 
-        {!canBuy ? (
+        {!canBuy && !canHandOffPlanToWeb(Platform.OS) ? (
           <AppText variant="bodySm" tone="muted" style={{ marginBottom: space.md }}>
             {t("plans.summary.manageOnWeb", {
               defaultValue: "Plan changes aren't available in the app.",

@@ -1676,7 +1676,41 @@
     "summary": {
       "a11y": "Tu plan del locker y almacenamiento",
       "upgrade": "Conseguir más espacio",
-      "manage": "Administrar"
+      "manage": "Administrar",
+      "manageOnWeb": "Los cambios de plan no están disponibles en la app."
+    },
+    "manage": {
+      "title": "Tu plan",
+      "plan": "Nombre del plan",
+      "storage": "Almacenamiento incluido",
+      "billing": "Facturación",
+      "oneTime": "Pago único",
+      "statusLabel": "Estado del plan",
+      "status": {
+        "active": "Activo",
+        "notRenewing": "Activo, no se renovará",
+        "paymentFailed": "Pago fallido",
+        "renewalFailed": "No se pudo renovar",
+        "ended": "Finalizado"
+      },
+      "renewsOn": "Se renueva el",
+      "endsOn": "Termina el",
+      "accessUntil": "Acceso hasta el",
+      "endedOn": "Terminó el",
+      "nextCharge": "Próximo cobro",
+      "paidWith": "Se paga con",
+      "card": "Tu tarjeta",
+      "wallet": "Tu monedero",
+      "on": "Activada",
+      "off": "Desactivada",
+      "turnOnAutoRenew": "Activar la renovación automática",
+      "changePlan": "Cambiar de plan",
+      "billingInvoices": "Facturación y facturas",
+      "scheduled": "Cambiarás a {{plan}} el {{date}}.",
+      "scheduledNextRenewal": "Cambiarás a {{plan}} en tu próxima renovación.",
+      "keepCurrent": "Mantener mi plan actual",
+      "keepError": "No se pudo mantener tu plan actual",
+      "lockerFull": "Tu locker está lleno. Puedes seguir viendo todo. Libera espacio para añadir videos y grabaciones nuevos."
     },
     "success": {
       "title": "Todo listo",

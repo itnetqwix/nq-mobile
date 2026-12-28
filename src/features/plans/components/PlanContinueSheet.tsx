@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import React, { useEffect, useReducer, useRef, useState } from "react";
-import { Alert, AppState, Linking, Platform, StyleSheet, Switch, View } from "react-native";
+import React, { useState } from "react";
+import { Alert, Linking, Platform, StyleSheet, Switch, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { AppText, Button, Sheet } from "../../../components/ui";
 import { track } from "../../../lib/analytics";
@@ -13,14 +13,14 @@ import {
   createStoragePortalSession,
   resumeStoragePlan,
   type ContinuePromptKind,
-  type StorageContinuePrompt,
 } from "../../home/api/homeApi";
 import { useAutopayToggle } from "../hooks/useAutopayToggle";
 import { usePlanContinuePrompt } from "../hooks/usePlanContinuePrompt";
+import { usePlanWebHandoff } from "../hooks/usePlanWebHandoff";
 import { usePlanSheet } from "../PlanSheetContext";
 import { canHandOffPlanToWeb, canPurchaseLockerPlans } from "../../../config/storePolicy";
-import { openPlanOnWeb, PlanHandoffError, type PlanHandoffTarget } from "../planHandoff";
-import { handoffTargetFor, IDLE_WAIT, waitCopyKeys, waitReducer, type WaitPromptId } from "../handoffFlow";
+import type { PlanHandoffTarget } from "../planHandoff";
+import { handoffTargetFor, waitCopyKeys } from "../handoffFlow";
 import { formatPlanDate, whenText } from "../planPromptCopy";
 
 const COPY_KEY: Record<ContinuePromptKind, string> = {
@@ -39,7 +39,7 @@ const COPY_KEY: Record<ContinuePromptKind, string> = {
  *
  * After the web page opens the sheet waits; on return it refetches the plan. If the prompt is
  * unchanged it says it can take a minute and offers Refresh, Open the website again and Cancel.
- * The state machine lives in `handoffFlow.ts` (unit-tested).
+ * The state machine lives in `handoffFlow.ts` (unit-tested), its wiring in `usePlanWebHandoff`.
  */
 export function PlanContinueSheet() {
   const { t } = useAppTranslation();
@@ -48,36 +48,13 @@ export function PlanContinueSheet() {
   const { openPlans } = usePlanSheet();
   const { visible, info, snooze, finish } = usePlanContinuePrompt();
   const autopay = useAutopayToggle(info);
-  const [busy, setBusy] = useState(false);
-  const [waitState, dispatch] = useReducer(waitReducer, IDLE_WAIT);
-  const wait = waitState.phase;
+  const [acting, setBusy] = useState(false);
   const shownKey = visible ? `${visible.prompt.kind}:${visible.prompt.periodKey}` : null;
-  /** Ref, not state: two fast taps must not mint two one-time links. */
-  const minting = useRef(false);
-
-  const checkAfterReturn = async () => {
-    if (waitState.phase === "idle") return;
-    await queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
-    const after = queryClient.getQueryData<{ continuePrompt?: StorageContinuePrompt | null }>(queryKeys.storage.info)?.continuePrompt;
-    dispatch({ type: "returned", current: after as WaitPromptId | null | undefined });
-  };
-  const checkRef = useRef(checkAfterReturn);
-  checkRef.current = checkAfterReturn;
-
   // A different prompt (or none) means the plan moved on: forget the wait.
-  useEffect(() => {
-    dispatch({ type: "promptChanged" });
-  }, [shownKey]);
-
-  // Coming back from the browser: refetch the plan and see whether the change landed.
-  const waiting = wait === "waiting";
-  useEffect(() => {
-    if (!waiting) return;
-    const sub = AppState.addEventListener("change", (s) => {
-      if (s === "active") void checkRef.current();
-    });
-    return () => sub.remove();
-  }, [waiting]);
+  const web = usePlanWebHandoff((i) => i?.continuePrompt, shownKey);
+  const { waitState, checkAfterReturn } = web;
+  const wait = waitState.phase;
+  const busy = acting || web.busy;
 
   if (!visible || !info) return <>{autopay.pinModal}</>;
 
@@ -121,26 +98,10 @@ export function PlanContinueSheet() {
     setTimeout(() => openPlans(reason, planId), 600);
   };
 
-  /** Mint the one-time link at the tap and open it at once. Any failure: friendly retry, nothing opens. */
-  const goToWeb = async (target: PlanHandoffTarget) => {
-    if (minting.current) return;
-    minting.current = true;
-    setBusy(true);
-    try {
-      await openPlanOnWeb(target);
-      track("plan_continue_clicked", { props: { kind: prompt.kind, action: `web_${target}` } });
-      dispatch({ type: "opened", target, prompt: { kind: prompt.kind, periodKey: prompt.periodKey, autopay: prompt.autopay } });
-    } catch (e) {
-      haptics.error();
-      Alert.alert(
-        "",
-        t(e instanceof PlanHandoffError && e.code === "unavailable" ? "plans.continue.handoffUnavailable" : "plans.continue.handoffError")
-      );
-    } finally {
-      minting.current = false;
-      setBusy(false);
-    }
-  };
+  const goToWeb = (target: PlanHandoffTarget) =>
+    web.goToWeb(target, { kind: prompt.kind, periodKey: prompt.periodKey, autopay: prompt.autopay }, () =>
+      track("plan_continue_clicked", { props: { kind: prompt.kind, action: `web_${target}` } })
+    );
 
   const openBilling = () => {
     if (webTarget) return void goToWeb(webTarget);
@@ -175,7 +136,7 @@ export function PlanContinueSheet() {
     primary = { label: t("plans.continue.refresh"), onPress: () => void checkAfterReturn() };
     // No way to get stuck: reopen the page (slow) or step back to the original actions.
     if (waitState.phase === "slow") secondary = { label: t("plans.continue.openWebAgain"), onPress: () => void goToWeb(target) };
-    cancel = { label: t("common.cancel"), onPress: () => dispatch({ type: "cancel" }) };
+    cancel = { label: t("common.cancel"), onPress: web.cancelWait };
   } else if (!isInfo) {
     switch (prompt.kind) {
       case "payment_failed":

@@ -1540,7 +1540,41 @@
     "summary": {
       "a11y": "خطة خزانتك ومساحة التخزين",
       "upgrade": "احصل على مساحة أكبر",
-      "manage": "إدارة"
+      "manage": "إدارة",
+      "manageOnWeb": "تغيير الخطة غير متاح في التطبيق."
+    },
+    "manage": {
+      "title": "خطتك",
+      "plan": "اسم الخطة",
+      "storage": "المساحة المتاحة",
+      "billing": "الفوترة",
+      "oneTime": "دفعة واحدة",
+      "statusLabel": "حالة الخطة",
+      "status": {
+        "active": "نشطة",
+        "notRenewing": "نشطة ولن تتجدد",
+        "paymentFailed": "فشل الدفع",
+        "renewalFailed": "تعذّر التجديد",
+        "ended": "انتهت"
+      },
+      "renewsOn": "تتجدد في",
+      "endsOn": "تنتهي في",
+      "accessUntil": "الوصول متاح حتى",
+      "endedOn": "انتهت في",
+      "nextCharge": "الخصم التالي",
+      "paidWith": "طريقة الدفع",
+      "card": "بطاقتك",
+      "wallet": "محفظتك",
+      "on": "مفعّل",
+      "off": "متوقف",
+      "turnOnAutoRenew": "تفعيل التجديد التلقائي",
+      "changePlan": "تغيير الخطة",
+      "billingInvoices": "الفوترة والفواتير",
+      "scheduled": "ستنتقل إلى {{plan}} في {{date}}.",
+      "scheduledNextRenewal": "ستنتقل إلى {{plan}} عند التجديد التالي.",
+      "keepCurrent": "الاحتفاظ بخطتي الحالية",
+      "keepError": "تعذّر الاحتفاظ بخطتك الحالية",
+      "lockerFull": "خزانتك ممتلئة. لا يزال بإمكانك مشاهدة كل شيء. وفّر مساحة لإضافة مقاطع وتسجيلات جديدة."
     },
     "success": {
       "title": "كل شيء جاهز",
