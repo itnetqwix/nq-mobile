@@ -604,6 +604,14 @@
       "manage": "Manage auto-renew",
       "autopayToggle": "Renew automatically",
       "refresh": "Refresh",
+      "openWebAgain": "Open the website again",
+      "waitingAutopay": {
+        "title": "Waiting for your changes…"
+      },
+      "slowAutopay": {
+        "title": "Changes can take a minute",
+        "body": "If you've already made your changes on the website, give it a moment, then refresh. Nothing is lost."
+      },
       "handoffError": "We couldn't open the website. Check your connection and try again.",
       "handoffUnavailable": "Renewing from the app isn't available right now. Sign in on the website to continue.",
       "waiting": {

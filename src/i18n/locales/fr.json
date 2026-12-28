@@ -1581,6 +1581,14 @@
       "manage": "Gérer le renouvellement automatique",
       "autopayToggle": "Renouveler automatiquement",
       "refresh": "Actualiser",
+      "openWebAgain": "Rouvrir le site web",
+      "waitingAutopay": {
+        "title": "En attente de vos modifications…"
+      },
+      "slowAutopay": {
+        "title": "Les modifications peuvent prendre une minute",
+        "body": "Si vous avez déjà fait vos modifications sur le site web, patientez un instant puis actualisez. Rien n'est perdu."
+      },
       "handoffError": "Impossible d'ouvrir le site web. Vérifiez votre connexion et réessayez.",
       "handoffUnavailable": "Le renouvellement depuis l'app n'est pas disponible pour le moment. Connectez-vous sur le site web pour continuer.",
       "waiting": {

@@ -1717,6 +1717,14 @@
       "manage": "Administrar la renovación automática",
       "autopayToggle": "Renovar automáticamente",
       "refresh": "Actualizar",
+      "openWebAgain": "Abrir el sitio web de nuevo",
+      "waitingAutopay": {
+        "title": "Esperando tus cambios…"
+      },
+      "slowAutopay": {
+        "title": "Los cambios pueden tardar un minuto",
+        "body": "Si ya hiciste tus cambios en el sitio web, espera un momento y actualiza. No se pierde nada."
+      },
       "handoffError": "No pudimos abrir el sitio web. Revisa tu conexión e inténtalo de nuevo.",
       "handoffUnavailable": "Renovar desde la app no está disponible ahora. Inicia sesión en el sitio web para continuar.",
       "waiting": {

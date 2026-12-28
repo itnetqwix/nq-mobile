@@ -1581,6 +1581,14 @@
       "manage": "Automatische Verlängerung verwalten",
       "autopayToggle": "Automatisch verlängern",
       "refresh": "Aktualisieren",
+      "openWebAgain": "Website erneut öffnen",
+      "waitingAutopay": {
+        "title": "Wir warten auf deine Änderungen…"
+      },
+      "slowAutopay": {
+        "title": "Änderungen können einen Moment dauern",
+        "body": "Falls du deine Änderungen auf der Website schon gespeichert hast, warte kurz und aktualisiere dann. Es geht nichts verloren."
+      },
       "handoffError": "Wir konnten die Website nicht öffnen. Prüfe deine Verbindung und versuche es erneut.",
       "handoffUnavailable": "Verlängern über die App ist gerade nicht möglich. Melde dich auf der Website an, um fortzufahren.",
       "waiting": {

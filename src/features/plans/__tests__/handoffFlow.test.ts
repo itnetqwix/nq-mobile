@@ -1,0 +1,93 @@
+import { handoffTargetFor, IDLE_WAIT, waitCopyKeys, waitReducer, type WaitPromptId, type WaitState } from "../handoffFlow";
+
+describe("handoffTargetFor", () => {
+  it("maps each prompt kind to its web page", () => {
+    expect(handoffTargetFor("payment_failed", false)).toBe("billing");
+    expect(handoffTargetFor("ending", false)).toBe("renew");
+    expect(handoffTargetFor("autopay_failed", false)).toBe("renew");
+    expect(handoffTargetFor("ended", false)).toBe("renew");
+    expect(handoffTargetFor("renews_soon", false)).toBe("autopay");
+  });
+  it("cancelled-but-active keeps the in-app resume, no web page", () => {
+    expect(handoffTargetFor("ending", true)).toBeNull();
+  });
+  it("canResume does not change the other kinds", () => {
+    expect(handoffTargetFor("payment_failed", true)).toBe("billing");
+    expect(handoffTargetFor("ended", true)).toBe("renew");
+  });
+});
+
+const P: WaitPromptId = { kind: "ending", periodKey: "ending:1", autopay: false };
+const opened = (target: "renew" | "billing" | "plans" | "autopay" = "renew", prompt = P): WaitState =>
+  waitReducer(IDLE_WAIT, { type: "opened", target, prompt });
+
+describe("waitReducer", () => {
+  it("opened: waiting, remembers target and the prompt it started from", () => {
+    expect(opened("renew")).toEqual({ phase: "waiting", target: "renew", baseline: P });
+  });
+
+  it("returned with the same prompt: slow (payment not visible yet)", () => {
+    const s = waitReducer(opened(), { type: "returned", current: { ...P } });
+    expect(s.phase).toBe("slow");
+    expect(s.target).toBe("renew");
+  });
+
+  it("returned with the prompt gone or moved on: idle (baseline cleared)", () => {
+    expect(waitReducer(opened(), { type: "returned", current: null })).toEqual(IDLE_WAIT);
+    expect(waitReducer(opened(), { type: "returned", current: undefined })).toEqual(IDLE_WAIT);
+    expect(waitReducer(opened(), { type: "returned", current: { ...P, kind: "renews_soon" } })).toEqual(IDLE_WAIT);
+    expect(waitReducer(opened(), { type: "returned", current: { ...P, periodKey: "ending:2" } })).toEqual(IDLE_WAIT);
+  });
+
+  it("slow can be refreshed again and then resolves", () => {
+    const slow = waitReducer(opened(), { type: "returned", current: P });
+    expect(waitReducer(slow, { type: "returned", current: P }).phase).toBe("slow");
+    expect(waitReducer(slow, { type: "returned", current: null })).toEqual(IDLE_WAIT);
+  });
+
+  it("slow can reopen the web: back to waiting with a fresh baseline", () => {
+    const slow = waitReducer(opened(), { type: "returned", current: P });
+    const again = waitReducer(slow, { type: "opened", target: "renew", prompt: P });
+    expect(again.phase).toBe("waiting");
+  });
+
+  it("cancel from waiting or slow returns to idle", () => {
+    expect(waitReducer(opened(), { type: "cancel" })).toEqual(IDLE_WAIT);
+    const slow = waitReducer(opened(), { type: "returned", current: P });
+    expect(waitReducer(slow, { type: "cancel" })).toEqual(IDLE_WAIT);
+  });
+
+  it("promptChanged (a different prompt is on screen) resets to idle", () => {
+    expect(waitReducer(opened(), { type: "promptChanged" })).toEqual(IDLE_WAIT);
+  });
+
+  it("autopay target: an unchanged auto-renew flag is unchanged, a flipped one is done", () => {
+    const base: WaitPromptId = { kind: "renews_soon", periodKey: "renews:1", autopay: true };
+    const s = opened("autopay", base);
+    expect(waitReducer(s, { type: "returned", current: { ...base } }).phase).toBe("slow");
+    expect(waitReducer(s, { type: "returned", current: { ...base, autopay: false } })).toEqual(IDLE_WAIT);
+  });
+
+  it("non-autopay targets ignore the auto-renew flag", () => {
+    const s = opened("renew");
+    expect(waitReducer(s, { type: "returned", current: { ...P, autopay: true } }).phase).toBe("slow");
+  });
+
+  it("returned while idle is a no-op", () => {
+    expect(waitReducer(IDLE_WAIT, { type: "returned", current: P })).toBe(IDLE_WAIT);
+  });
+});
+
+describe("waitCopyKeys", () => {
+  it("payment targets talk about payment", () => {
+    expect(waitCopyKeys("waiting", "renew").title).toBe("plans.continue.waiting.title");
+    expect(waitCopyKeys("slow", "billing")).toEqual({ title: "plans.continue.slow.title", body: "plans.continue.slow.body" });
+  });
+  it("auto-renew changes never mention payment", () => {
+    expect(waitCopyKeys("waiting", "autopay").title).toBe("plans.continue.waitingAutopay.title");
+    expect(waitCopyKeys("slow", "autopay")).toEqual({
+      title: "plans.continue.slowAutopay.title",
+      body: "plans.continue.slowAutopay.body",
+    });
+  });
+});

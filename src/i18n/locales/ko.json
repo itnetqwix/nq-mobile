@@ -1581,6 +1581,14 @@
       "manage": "자동 갱신 관리",
       "autopayToggle": "자동으로 갱신",
       "refresh": "새로고침",
+      "openWebAgain": "웹사이트 다시 열기",
+      "waitingAutopay": {
+        "title": "변경 사항을 기다리는 중…"
+      },
+      "slowAutopay": {
+        "title": "변경 사항이 반영되는 데 잠시 걸릴 수 있어요",
+        "body": "웹사이트에서 이미 변경하셨다면 잠시 기다린 뒤 새로고침하세요. 잃어버리는 건 없어요."
+      },
       "handoffError": "웹사이트를 열지 못했어요. 연결을 확인하고 다시 시도하세요.",
       "handoffUnavailable": "지금은 앱에서 갱신할 수 없어요. 웹사이트에 로그인해서 계속하세요.",
       "waiting": {

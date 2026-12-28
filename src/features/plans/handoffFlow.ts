@@ -1,0 +1,69 @@
+import type { ContinuePromptKind, StorageContinuePrompt } from "../home/api/homeApi";
+import type { PlanHandoffTarget } from "./planHandoff";
+import { promptUnchanged } from "./planPromptCopy";
+
+/** Which web page does this prompt lead to? `null`: no web step (cancelled-but-active keeps in-app "Keep my plan"). */
+export function handoffTargetFor(kind: ContinuePromptKind, canResume: boolean): PlanHandoffTarget | null {
+  switch (kind) {
+    case "payment_failed":
+      return "billing";
+    case "ending":
+      return canResume ? null : "renew";
+    case "autopay_failed":
+    case "ended":
+      return "renew";
+    case "renews_soon":
+      return "autopay";
+  }
+}
+
+export type WaitPromptId = Pick<StorageContinuePrompt, "kind" | "periodKey" | "autopay">;
+
+/**
+ * After the web page opened: `waiting` until the user is back, `slow` when the plan still looks
+ * the same after a refetch (payment or change not visible yet).
+ */
+export type WaitState =
+  | { phase: "idle"; target: null; baseline: null }
+  | { phase: "waiting" | "slow"; target: PlanHandoffTarget; baseline: WaitPromptId };
+
+export const IDLE_WAIT: WaitState = { phase: "idle", target: null, baseline: null };
+
+export type WaitEvent =
+  | { type: "opened"; target: PlanHandoffTarget; prompt: WaitPromptId }
+  | { type: "returned"; current: WaitPromptId | null | undefined }
+  | { type: "cancel" }
+  | { type: "promptChanged" };
+
+export function waitReducer(state: WaitState, event: WaitEvent): WaitState {
+  switch (event.type) {
+    case "opened":
+      return { phase: "waiting", target: event.target, baseline: event.prompt };
+    case "returned": {
+      if (state.phase === "idle") return state;
+      const { baseline, target } = state;
+      const same =
+        promptUnchanged(baseline, event.current) &&
+        // Turning auto-renew on/off keeps the same prompt: its own flag is the proof it landed.
+        (target !== "autopay" || event.current?.autopay === baseline.autopay);
+      return same ? { phase: "slow", target, baseline } : IDLE_WAIT;
+    }
+    case "cancel":
+    case "promptChanged":
+      return IDLE_WAIT;
+  }
+}
+
+/** Copy keys for the wait states. Auto-renew changes involve no payment, so they get neutral wording. */
+export function waitCopyKeys(phase: "waiting" | "slow", target: PlanHandoffTarget): { title: string; body: string } {
+  const autopay = target === "autopay";
+  if (phase === "waiting") {
+    return {
+      title: autopay ? "plans.continue.waitingAutopay.title" : "plans.continue.waiting.title",
+      body: "plans.continue.waiting.body",
+    };
+  }
+  return autopay
+    ? { title: "plans.continue.slowAutopay.title", body: "plans.continue.slowAutopay.body" }
+    : { title: "plans.continue.slow.title", body: "plans.continue.slow.body" };
+}

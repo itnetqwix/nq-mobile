@@ -1581,6 +1581,14 @@
       "manage": "管理自动续订",
       "autopayToggle": "自动续订",
       "refresh": "刷新",
+      "openWebAgain": "再次打开网站",
+      "waitingAutopay": {
+        "title": "正在等待你的更改…"
+      },
+      "slowAutopay": {
+        "title": "更改可能需要一分钟",
+        "body": "如果你已在网站上完成更改，请稍等片刻再刷新。不会有任何损失。"
+      },
       "handoffError": "无法打开网站。请检查网络后重试。",
       "handoffUnavailable": "目前无法在应用内续订。请登录网站继续。",
       "waiting": {

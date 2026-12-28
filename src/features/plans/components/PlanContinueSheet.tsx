@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useReducer, useRef, useState } from "react";
 import { Alert, AppState, Linking, Platform, StyleSheet, Switch, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { AppText, Button, Sheet } from "../../../components/ui";
@@ -20,7 +20,8 @@ import { usePlanContinuePrompt } from "../hooks/usePlanContinuePrompt";
 import { usePlanSheet } from "../PlanSheetContext";
 import { canHandOffPlanToWeb, canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { openPlanOnWeb, PlanHandoffError, type PlanHandoffTarget } from "../planHandoff";
-import { formatPlanDate, promptUnchanged, whenText } from "../planPromptCopy";
+import { handoffTargetFor, IDLE_WAIT, waitCopyKeys, waitReducer, type WaitPromptId } from "../handoffFlow";
+import { formatPlanDate, whenText } from "../planPromptCopy";
 
 const COPY_KEY: Record<ContinuePromptKind, string> = {
   payment_failed: "paymentFailed",
@@ -37,7 +38,8 @@ const COPY_KEY: Record<ContinuePromptKind, string> = {
  * no price, no purchase button, no link (Apple 3.1.1).
  *
  * After the web page opens the sheet waits; on return it refetches the plan. If the prompt is
- * unchanged it says payment can take a minute and offers Refresh.
+ * unchanged it says it can take a minute and offers Refresh, Open the website again and Cancel.
+ * The state machine lives in `handoffFlow.ts` (unit-tested).
  */
 export function PlanContinueSheet() {
   const { t } = useAppTranslation();
@@ -47,27 +49,27 @@ export function PlanContinueSheet() {
   const { visible, info, snooze, finish } = usePlanContinuePrompt();
   const autopay = useAutopayToggle(info);
   const [busy, setBusy] = useState(false);
-  const [wait, setWait] = useState<"idle" | "waiting" | "slow">("idle");
-  const baseline = useRef<Pick<StorageContinuePrompt, "kind" | "periodKey"> | null>(null);
+  const [waitState, dispatch] = useReducer(waitReducer, IDLE_WAIT);
+  const wait = waitState.phase;
   const shownKey = visible ? `${visible.prompt.kind}:${visible.prompt.periodKey}` : null;
+  /** Ref, not state: two fast taps must not mint two one-time links. */
+  const minting = useRef(false);
 
   const checkAfterReturn = async () => {
-    const before = baseline.current;
-    if (!before) return;
+    if (waitState.phase === "idle") return;
     await queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
     const after = queryClient.getQueryData<{ continuePrompt?: StorageContinuePrompt | null }>(queryKeys.storage.info)?.continuePrompt;
-    setWait(promptUnchanged(before, after) ? "slow" : "idle");
+    dispatch({ type: "returned", current: after as WaitPromptId | null | undefined });
   };
   const checkRef = useRef(checkAfterReturn);
   checkRef.current = checkAfterReturn;
 
   // A different prompt (or none) means the plan moved on: forget the wait.
   useEffect(() => {
-    setWait("idle");
-    baseline.current = null;
+    dispatch({ type: "promptChanged" });
   }, [shownKey]);
 
-  // Coming back from the browser: refetch the plan and see whether the payment landed.
+  // Coming back from the browser: refetch the plan and see whether the change landed.
   const waiting = wait === "waiting";
   useEffect(() => {
     if (!waiting) return;
@@ -87,15 +89,16 @@ export function PlanContinueSheet() {
   const key = COPY_KEY[prompt.kind];
   const isInfo = variant === "info";
   const handoff = !isInfo && canHandOffPlanToWeb(Platform.OS);
+  const webTarget = handoff ? handoffTargetFor(prompt.kind, !!info.actions?.canResume) : null;
 
   let title = t(`plans.continue.${key}.title`, { plan, date, when });
   let body = isInfo
     ? t(`plans.continue.info.${key}`, { plan, date, when })
     : t(`plans.continue.${key}.body`, { plan, date, when });
-  if (wait !== "idle") {
-    const w = wait === "waiting" ? "waiting" : "slow";
-    title = t(`plans.continue.${w}.title`);
-    body = t(`plans.continue.${w}.body`);
+  if (waitState.phase !== "idle") {
+    const copy = waitCopyKeys(waitState.phase, waitState.target);
+    title = t(copy.title);
+    body = t(copy.body);
   }
 
   const run = async (action: string, fn: () => Promise<void> | void) => {
@@ -120,27 +123,27 @@ export function PlanContinueSheet() {
 
   /** Mint the one-time link at the tap and open it at once. Any failure: friendly retry, nothing opens. */
   const goToWeb = async (target: PlanHandoffTarget) => {
-    if (busy) return;
+    if (minting.current) return;
+    minting.current = true;
     setBusy(true);
     try {
-      baseline.current = { kind: prompt.kind, periodKey: prompt.periodKey };
       await openPlanOnWeb(target);
       track("plan_continue_clicked", { props: { kind: prompt.kind, action: `web_${target}` } });
-      setWait("waiting");
+      dispatch({ type: "opened", target, prompt: { kind: prompt.kind, periodKey: prompt.periodKey, autopay: prompt.autopay } });
     } catch (e) {
-      baseline.current = null;
       haptics.error();
       Alert.alert(
         "",
         t(e instanceof PlanHandoffError && e.code === "unavailable" ? "plans.continue.handoffUnavailable" : "plans.continue.handoffError")
       );
     } finally {
+      minting.current = false;
       setBusy(false);
     }
   };
 
   const openBilling = () => {
-    if (handoff) return void goToWeb("billing");
+    if (webTarget) return void goToWeb(webTarget);
     void run("update_payment", async () => {
       if (info.actions?.canManageBilling && canPurchaseLockerPlans()) {
         const { url } = await createStoragePortalSession();
@@ -152,7 +155,7 @@ export function PlanContinueSheet() {
   };
 
   const renew = () => {
-    if (handoff) return void goToWeb("renew");
+    if (webTarget) return void goToWeb(webTarget);
     void run("renew", () => {
       openPlansNext("endingSoon", info.planId === "free" ? null : info.planId);
     });
@@ -166,10 +169,13 @@ export function PlanContinueSheet() {
 
   let primary: { label: string; onPress: () => void } | null = null;
   let secondary: { label: string; onPress: () => void } | null = null;
-  if (wait === "slow") {
+  let cancel: { label: string; onPress: () => void } | null = null;
+  if (waitState.phase !== "idle") {
+    const target = waitState.target;
     primary = { label: t("plans.continue.refresh"), onPress: () => void checkAfterReturn() };
-  } else if (wait === "waiting") {
-    primary = null;
+    // No way to get stuck: reopen the page (slow) or step back to the original actions.
+    if (waitState.phase === "slow") secondary = { label: t("plans.continue.openWebAgain"), onPress: () => void goToWeb(target) };
+    cancel = { label: t("common.cancel"), onPress: () => dispatch({ type: "cancel" }) };
   } else if (!isInfo) {
     switch (prompt.kind) {
       case "payment_failed":
@@ -188,7 +194,7 @@ export function PlanContinueSheet() {
         secondary = {
           label: t("plans.continue.manage"),
           onPress: () => {
-            if (handoff) return void goToWeb("autopay");
+            if (webTarget) return void goToWeb(webTarget);
             navigateToStoragePlan();
             finish("manage");
           },
@@ -198,7 +204,7 @@ export function PlanContinueSheet() {
         primary = {
           label: t("plans.continue.choosePlan"),
           onPress: () => {
-            if (handoff) return void goToWeb("renew");
+            if (webTarget) return void goToWeb(webTarget);
             openPlansNext("winBack", info.lapsedPlan && info.lapsedPlan !== "free" ? info.lapsedPlan : "plus_5gb");
             finish("choose_plan");
           },
@@ -236,8 +242,9 @@ export function PlanContinueSheet() {
           ) : null}
           <View style={styles.actions}>
             {primary ? <Button label={primary.label} onPress={primary.onPress} loading={busy} disabled={busy} /> : null}
-            {secondary && wait === "idle" ? <Button label={secondary.label} variant="secondary" onPress={secondary.onPress} disabled={busy} /> : null}
-            {!isInfo && prompt.kind !== "renews_soon" && wait !== "waiting" ? (
+            {secondary ? <Button label={secondary.label} variant="secondary" onPress={secondary.onPress} disabled={busy} /> : null}
+            {cancel ? <Button label={cancel.label} variant="ghost" onPress={cancel.onPress} disabled={busy} /> : null}
+            {!cancel && !isInfo && prompt.kind !== "renews_soon" ? (
               <Button label={t("plans.continue.later")} variant="ghost" onPress={snooze} disabled={busy} />
             ) : null}
           </View>
