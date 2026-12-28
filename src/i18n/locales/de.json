@@ -1583,7 +1583,8 @@
       "refresh": "Aktualisieren",
       "openWebAgain": "Website erneut öffnen",
       "waitingAutopay": {
-        "title": "Wir warten auf deine Änderungen…"
+        "title": "Wir warten auf deine Änderungen…",
+        "body": "Schließe die Änderung auf der Website ab und komm dann zurück. Dein Tarif aktualisiert sich hier von selbst."
       },
       "slowAutopay": {
         "title": "Änderungen können einen Moment dauern",

@@ -1719,7 +1719,8 @@
       "refresh": "Actualizar",
       "openWebAgain": "Abrir el sitio web de nuevo",
       "waitingAutopay": {
-        "title": "Esperando tus cambios…"
+        "title": "Esperando tus cambios…",
+        "body": "Termina en el sitio web y vuelve. Tu plan se actualizará aquí solo."
       },
       "slowAutopay": {
         "title": "Los cambios pueden tardar un minuto",

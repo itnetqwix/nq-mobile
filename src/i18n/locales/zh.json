@@ -1583,7 +1583,8 @@
       "refresh": "刷新",
       "openWebAgain": "再次打开网站",
       "waitingAutopay": {
-        "title": "正在等待你的更改…"
+        "title": "正在等待你的更改…",
+        "body": "请在网站上完成更改后返回。你的方案会在这里自动更新。"
       },
       "slowAutopay": {
         "title": "更改可能需要一分钟",

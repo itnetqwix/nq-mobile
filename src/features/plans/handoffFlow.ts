@@ -60,7 +60,7 @@ export function waitCopyKeys(phase: "waiting" | "slow", target: PlanHandoffTarge
   if (phase === "waiting") {
     return {
       title: autopay ? "plans.continue.waitingAutopay.title" : "plans.continue.waiting.title",
-      body: "plans.continue.waiting.body",
+      body: autopay ? "plans.continue.waitingAutopay.body" : "plans.continue.waiting.body",
     };
   }
   return autopay

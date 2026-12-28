@@ -1,3 +1,12 @@
+import ar from "../../../i18n/locales/ar.json";
+import de from "../../../i18n/locales/de.json";
+import en from "../../../i18n/locales/en.json";
+import es from "../../../i18n/locales/es.json";
+import fr from "../../../i18n/locales/fr.json";
+import ja from "../../../i18n/locales/ja.json";
+import ko from "../../../i18n/locales/ko.json";
+import ru from "../../../i18n/locales/ru.json";
+import zh from "../../../i18n/locales/zh.json";
 import { handoffTargetFor, IDLE_WAIT, waitCopyKeys, waitReducer, type WaitPromptId, type WaitState } from "../handoffFlow";
 
 describe("handoffTargetFor", () => {
@@ -84,10 +93,47 @@ describe("waitCopyKeys", () => {
     expect(waitCopyKeys("slow", "billing")).toEqual({ title: "plans.continue.slow.title", body: "plans.continue.slow.body" });
   });
   it("auto-renew changes never mention payment", () => {
-    expect(waitCopyKeys("waiting", "autopay").title).toBe("plans.continue.waitingAutopay.title");
+    expect(waitCopyKeys("waiting", "autopay")).toEqual({
+      title: "plans.continue.waitingAutopay.title",
+      body: "plans.continue.waitingAutopay.body",
+    });
     expect(waitCopyKeys("slow", "autopay")).toEqual({
       title: "plans.continue.slowAutopay.title",
       body: "plans.continue.slowAutopay.body",
     });
   });
+});
+
+/** Stem of each locale's word for "payment / pay". Auto-renew copy must never contain it. */
+const PAYMENT_WORD: Record<string, RegExp> = {
+  en: /pay/i,
+  es: /pag/i,
+  fr: /paie|pay[ée]/i,
+  de: /zahl/i,
+  ja: /支払|決済/,
+  ko: /결제/,
+  ru: /оплат|плат/i,
+  zh: /付款|支付|付费/,
+  ar: /دفع|الدفع/,
+};
+const LOCALES: Record<string, { plans: { continue: Record<string, Record<string, string>> } }> = {
+  en, es, fr, de, ja, ko, ru, zh, ar,
+} as never;
+
+describe("auto-renew wait copy has no payment wording in any locale", () => {
+  for (const [code, tree] of Object.entries(LOCALES)) {
+    it(code, () => {
+      const c = tree.plans.continue;
+      const keys = [
+        waitCopyKeys("waiting", "autopay"),
+        waitCopyKeys("slow", "autopay"),
+      ].flatMap((k) => [k.title, k.body]);
+      for (const key of new Set(keys)) {
+        const text = key.split(".").reduce<unknown>((n, part) => (n as Record<string, unknown>)?.[part], tree) as string;
+        expect(typeof text).toBe("string");
+        expect(text).not.toMatch(PAYMENT_WORD[code]);
+      }
+      expect(c.waitingAutopay.body).toBeTruthy();
+    });
+  }
 });

@@ -1583,7 +1583,8 @@
       "refresh": "Actualiser",
       "openWebAgain": "Rouvrir le site web",
       "waitingAutopay": {
-        "title": "En attente de vos modifications…"
+        "title": "En attente de vos modifications…",
+        "body": "Terminez sur le site web, puis revenez. Votre offre se mettra à jour ici toute seule."
       },
       "slowAutopay": {
         "title": "Les modifications peuvent prendre une minute",

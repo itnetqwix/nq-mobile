@@ -150,6 +150,7 @@ const GUARDED: string[] = [
   "plans.continue.openWebAgain",
   "plans.continue.slowAutopay.body",
   "plans.continue.slowAutopay.title",
+  "plans.continue.waitingAutopay.body",
   "plans.continue.waitingAutopay.title",
   "plans.continue.refresh",
   "plans.continue.slow.body",

@@ -606,7 +606,8 @@
       "refresh": "Refresh",
       "openWebAgain": "Open the website again",
       "waitingAutopay": {
-        "title": "Waiting for your changes…"
+        "title": "Waiting for your changes…",
+        "body": "Finish on the website, then come back. Your plan updates here on its own."
       },
       "slowAutopay": {
         "title": "Changes can take a minute",
