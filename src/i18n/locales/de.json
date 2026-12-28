@@ -1573,7 +1573,12 @@
       "scheduled": "Wechsel zu {{plan}} am {{date}}.",
       "scheduledNextRenewal": "Wechsel zu {{plan}} bei deiner nächsten Verlängerung.",
       "keepCurrent": "Meinen aktuellen Tarif behalten",
-      "keepError": "Dein aktueller Tarif konnte nicht beibehalten werden",
+      "actionError": "Das hat nicht geklappt",
+      "turnOffAutoRenew": "Automatische Verlängerung ausschalten",
+      "cancelPlan": "Tarif kündigen",
+      "cancelTitle": "{{plan}} kündigen?",
+      "cancelBody": "Du behältst {{plan}} bis zum {{date}}. Danach wechselst du zu Free. Deine Dateien bleiben erhalten, aber du kannst keine neuen hinzufügen, solange du über dem Free-Limit liegst, und Aufnahmen werden ausgeschaltet.",
+      "cancelBodyNoDate": "Du behältst {{plan}} bis zum Ende dieses Zeitraums. Danach wechselst du zu Free. Deine Dateien bleiben erhalten, aber du kannst keine neuen hinzufügen, solange du über dem Free-Limit liegst, und Aufnahmen werden ausgeschaltet.",
       "lockerFull": "Dein Locker ist voll. Du kannst weiterhin alles ansehen. Gib Speicher frei, um neue Videos und Aufnahmen hinzuzufügen."
     },
     "success": {

@@ -99,9 +99,9 @@ export function PlanContinueSheet() {
   };
 
   const goToWeb = (target: PlanHandoffTarget) =>
-    web.goToWeb(target, { kind: prompt.kind, periodKey: prompt.periodKey, autopay: prompt.autopay }, () =>
-      track("plan_continue_clicked", { props: { kind: prompt.kind, action: `web_${target}` } })
-    );
+    web.goToWeb(target, { kind: prompt.kind, periodKey: prompt.periodKey, autopay: prompt.autopay }, {
+      onOpened: () => track("plan_continue_clicked", { props: { kind: prompt.kind, action: `web_${target}` } }),
+    });
 
   const openBilling = () => {
     if (webTarget) return void goToWeb(webTarget);

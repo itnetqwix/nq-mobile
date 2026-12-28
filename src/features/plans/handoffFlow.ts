@@ -25,12 +25,18 @@ export type WaitPromptId = Pick<StorageContinuePrompt, "kind" | "periodKey" | "a
  */
 export type WaitState =
   | { phase: "idle"; target: null; baseline: null }
-  | { phase: "waiting" | "slow"; target: PlanHandoffTarget; baseline: WaitPromptId };
+  | {
+      phase: "waiting" | "slow";
+      target: PlanHandoffTarget;
+      baseline: WaitPromptId;
+      /** `false`: the page was opened only to look, so an unchanged plan on return is not "slow". */
+      expectsChange?: boolean;
+    };
 
 export const IDLE_WAIT: WaitState = { phase: "idle", target: null, baseline: null };
 
 export type WaitEvent =
-  | { type: "opened"; target: PlanHandoffTarget; prompt: WaitPromptId }
+  | { type: "opened"; target: PlanHandoffTarget; prompt: WaitPromptId; expectsChange?: boolean }
   | { type: "returned"; current: WaitPromptId | null | undefined }
   | { type: "cancel" }
   | { type: "promptChanged" };
@@ -38,9 +44,10 @@ export type WaitEvent =
 export function waitReducer(state: WaitState, event: WaitEvent): WaitState {
   switch (event.type) {
     case "opened":
-      return { phase: "waiting", target: event.target, baseline: event.prompt };
+      return { phase: "waiting", target: event.target, baseline: event.prompt, expectsChange: event.expectsChange };
     case "returned": {
       if (state.phase === "idle") return state;
+      if (state.expectsChange === false) return IDLE_WAIT;
       const { baseline, target } = state;
       const same =
         promptUnchanged(baseline, event.current) &&

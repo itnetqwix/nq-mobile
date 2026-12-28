@@ -1573,7 +1573,12 @@
       "scheduled": "{{date}}에 {{plan}} 플랜으로 변경돼요.",
       "scheduledNextRenewal": "다음 갱신 때 {{plan}} 플랜으로 변경돼요.",
       "keepCurrent": "현재 플랜 유지하기",
-      "keepError": "현재 플랜을 유지하지 못했어요",
+      "actionError": "작업을 완료하지 못했어요",
+      "turnOffAutoRenew": "자동 갱신 끄기",
+      "cancelPlan": "플랜 해지",
+      "cancelTitle": "{{plan}} 플랜을 해지할까요?",
+      "cancelBody": "{{plan}} 플랜은 {{date}}까지 이용할 수 있어요. 그 후에는 Free로 전환돼요. 파일은 그대로 남지만 Free 한도를 넘는 동안에는 새로 추가할 수 없고 녹화도 꺼져요.",
+      "cancelBodyNoDate": "{{plan}} 플랜은 현재 기간이 끝날 때까지 이용할 수 있어요. 그 후에는 Free로 전환돼요. 파일은 그대로 남지만 Free 한도를 넘는 동안에는 새로 추가할 수 없고 녹화도 꺼져요.",
       "lockerFull": "보관함이 가득 찼어요. 모든 영상은 계속 볼 수 있어요. 새 동영상과 녹화를 추가하려면 공간을 비워 주세요."
     },
     "success": {

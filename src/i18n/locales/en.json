@@ -596,7 +596,12 @@
       "scheduled": "Moving to {{plan}} on {{date}}.",
       "scheduledNextRenewal": "Moving to {{plan}} at your next renewal.",
       "keepCurrent": "Keep my current plan",
-      "keepError": "Couldn't keep your current plan",
+      "actionError": "Couldn't complete that",
+      "turnOffAutoRenew": "Turn off auto-renew",
+      "cancelPlan": "Cancel plan",
+      "cancelTitle": "Cancel {{plan}}?",
+      "cancelBody": "You keep {{plan}} until {{date}}. After that you move to Free. Your files stay, but you can't add new ones while you're over the Free limit, and recording turns off.",
+      "cancelBodyNoDate": "You keep {{plan}} until the end of this period. After that you move to Free. Your files stay, but you can't add new ones while you're over the Free limit, and recording turns off.",
       "lockerFull": "Your locker is full. You can still watch everything. Free up space to add new videos and recordings."
     },
     "success": {

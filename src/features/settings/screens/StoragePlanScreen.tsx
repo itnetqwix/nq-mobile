@@ -18,6 +18,7 @@ import { PlanComparisonTable } from "../components/storage/PlanComparisonTable";
 import { PlanDetailsSheet } from "../components/storage/PlanDetailsSheet";
 import { StorageUsageCard } from "../components/storage/StorageUsageCard";
 import { ManagePlanCard } from "../components/storage/ManagePlanCard";
+import { managePlanControls } from "../lib/managePlanActions";
 
 /** UTC, like the plan card and the emails. */
 function formatPeriod(value?: string | null): string | null {
@@ -118,7 +119,7 @@ export function StoragePlanScreen() {
 
         <ManagePlanCard info={info} />
 
-        {!canBuy && !canHandOffPlanToWeb(Platform.OS) ? (
+        {info && !canBuy && !canHandOffPlanToWeb(Platform.OS) && managePlanControls(info).length === 0 ? (
           <AppText variant="bodySm" tone="muted" style={{ marginBottom: space.md }}>
             {t("plans.summary.manageOnWeb", {
               defaultValue: "Plan changes aren't available in the app.",

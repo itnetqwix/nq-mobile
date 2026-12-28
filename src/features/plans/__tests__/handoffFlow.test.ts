@@ -82,6 +82,12 @@ describe("waitReducer", () => {
     expect(waitReducer(s, { type: "returned", current: { ...P, autopay: true } }).phase).toBe("slow");
   });
 
+  it("a page opened only to look: back to idle on return, even with nothing changed", () => {
+    const s = waitReducer(IDLE_WAIT, { type: "opened", target: "billing", prompt: P, expectsChange: false });
+    expect(s.phase).toBe("waiting");
+    expect(waitReducer(s, { type: "returned", current: { ...P } })).toEqual(IDLE_WAIT);
+  });
+
   it("returned while idle is a no-op", () => {
     expect(waitReducer(IDLE_WAIT, { type: "returned", current: P })).toBe(IDLE_WAIT);
   });

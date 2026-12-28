@@ -1,5 +1,22 @@
 import type { StorageAutopay, StorageContinuePrompt, StoragePlanInfo } from "../../home/api/homeApi";
-import { managePlanActions, managePlanInfo, planWaitId, settingsWaitCopyKeys } from "../lib/managePlanActions";
+import en from "../../../i18n/locales/en.json";
+import ar from "../../../i18n/locales/ar.json";
+import de from "../../../i18n/locales/de.json";
+import es from "../../../i18n/locales/es.json";
+import fr from "../../../i18n/locales/fr.json";
+import ja from "../../../i18n/locales/ja.json";
+import ko from "../../../i18n/locales/ko.json";
+import ru from "../../../i18n/locales/ru.json";
+import zh from "../../../i18n/locales/zh.json";
+import {
+  CONTROL_LABEL,
+  managePlanActions,
+  managePlanControls,
+  managePlanInfo,
+  planWaitId,
+  settingsExpectsChange,
+  settingsWaitCopyKeys,
+} from "../lib/managePlanActions";
 
 const END = "2027-01-05T23:30:00.000Z";
 const GRACE = "2027-01-02T10:00:00.000Z";
@@ -88,12 +105,12 @@ const pairs = (info: StoragePlanInfo) => managePlanActions(info, "android").map(
 
 describe("managePlanActions on Android: one button per need, each on its exact page", () => {
   it.each([
-    ["cardRenewing", [["manageAutoRenew", "autopay"], ["billing", "billing"], ["changePlan", "plans"]]],
-    ["cardCanceling", [["keepPlan", "autopay"], ["billing", "billing"], ["changePlan", "plans"]]],
-    ["pastDue", [["updatePayment", "billing"], ["manageAutoRenew", "autopay"]]],
+    ["cardRenewing", [["billing", "billing"], ["changePlan", "plans"]]],
+    ["cardCanceling", [["billing", "billing"], ["changePlan", "plans"]]],
+    ["pastDue", [["updatePayment", "billing"]]],
     ["walletOff", [["renew", "renew"], ["turnOnAutoRenew", "autopay"], ["changePlan", "plans"]]],
-    ["walletOn", [["manageAutoRenew", "autopay"], ["changePlan", "plans"]]],
-    ["walletFailed", [["renew", "renew"], ["manageAutoRenew", "autopay"], ["changePlan", "plans"]]],
+    ["walletOn", [["changePlan", "plans"]]],
+    ["walletFailed", [["renew", "renew"], ["changePlan", "plans"]]],
     ["prepaid", [["renew", "renew"], ["changePlan", "plans"]]],
     ["adminNoEnd", [["changePlan", "plans"]]],
     ["free", [["choosePlan", "plans"]]],
@@ -102,18 +119,111 @@ describe("managePlanActions on Android: one button per need, each on its exact p
     expect(pairs(STATES[name])).toEqual(expected);
   });
 
-  it("a full locker does not hide Keep plan (the server reports over_quota, not canceling)", () => {
-    expect(pairs({ ...STATES.cardCanceling, state: "over_quota" })[0]).toEqual(["keepPlan", "autopay"]);
+  it("a cancelled plan is resumed in the app, so the website is not offered for it", () => {
+    for (const info of [STATES.cardCanceling, { ...STATES.pastDue, autopay: card(false), actions: STATES.cardCanceling.actions }]) {
+      expect(managePlanActions(info, "android").map((a) => a.target)).not.toContain("autopay");
+      expect(managePlanControls(info)).toContain("resumePlan");
+    }
   });
 
-  it("payment failed on a cancelled plan offers both fixes", () => {
-    const info = { ...STATES.pastDue, autopay: card(false), actions: STATES.cardCanceling.actions };
-    expect(pairs(info)).toEqual([["updatePayment", "billing"], ["keepPlan", "autopay"]]);
+  it("each button's text matches the page it opens", () => {
+    const seen = new Map<string, Set<string>>();
+    for (const info of Object.values(STATES)) {
+      for (const a of managePlanActions(info, "android")) {
+        const label = text(en, a.labelKey);
+        seen.set(label, (seen.get(label) ?? new Set()).add(a.target));
+      }
+    }
+    expect(Object.fromEntries([...seen].map(([k, v]) => [k, [...v].sort()]))).toEqual({
+      "Renew now": ["renew"],
+      "Turn on auto-renew": ["autopay"],
+      "Update payment": ["billing"],
+      "Billing and invoices": ["billing"],
+      "Change plan": ["plans"],
+      "Choose a plan": ["plans", "renew"],
+    });
   });
 });
 
-describe("iOS: same information, no way to act", () => {
-  it.each(Object.keys(STATES))("%s has zero actions and carries no link", (name) => {
+describe("managePlanControls: stopping or undoing never needs the website, on any platform", () => {
+  const scheduledChange = { plan: "pro_10gb", planLabel: "Pro", interval: "monthly", at: END, quotaBytes: null };
+
+  it.each([
+    ["cardRenewing", ["turnOffAutoRenew"]],
+    ["cardCanceling", ["resumePlan"]],
+    ["pastDue", ["turnOffAutoRenew"]],
+    ["walletOff", []],
+    ["walletOn", ["turnOffAutoRenew"]],
+    ["walletFailed", ["turnOffAutoRenew"]],
+    ["prepaid", []],
+    ["adminNoEnd", []],
+    ["free", []],
+    ["ended", []],
+  ])("%s", (name, expected) => {
+    expect(managePlanControls(STATES[name])).toEqual(expected);
+  });
+
+  it("takes no platform, so iOS and Android cannot differ", () => {
+    expect(managePlanControls).toHaveLength(1);
+  });
+
+  it("a scheduled change can be dropped", () => {
+    expect(managePlanControls(plan({ scheduledChange }))).toEqual(["keepCurrentPlan", "turnOffAutoRenew"]);
+  });
+
+  it("a server without the autopay switch still offers cancel", () => {
+    expect(managePlanControls(plan({ autopay: undefined }))).toEqual(["cancelPlan"]);
+  });
+
+  it("a full locker does not hide resume (the server reports over_quota, not canceling)", () => {
+    expect(managePlanControls({ ...STATES.cardCanceling, state: "over_quota" })).toEqual(["resumePlan"]);
+  });
+
+  it("nobody who will be charged is left without a way to stop it", () => {
+    for (const info of Object.values(STATES)) {
+      if (info.autopay?.enabled) expect(managePlanControls(info)).toContain("turnOffAutoRenew");
+    }
+  });
+});
+
+/** What iOS users read around these controls must not steer to a purchase (Apple 3.1.1). */
+const STEERING: Record<string, { tree: unknown; words: RegExp }> = {
+  en: { tree: en, words: /web|site|netqwix|price|\bpay|buy|purchas|subscrib|upgrade|\$/i },
+  ar: { tree: ar, words: /موقع|سعر|شراء|ادفع|اشترك|ترقية/ },
+  de: { tree: de, words: /web|preis|kauf|zahl|abonn|upgrade/i },
+  es: { tree: es, words: /web|sitio|precio|compra|pag|suscr/i },
+  fr: { tree: fr, words: /web|site|prix|achet|pay|abonn/i },
+  ja: { tree: ja, words: /ウェブ|サイト|価格|購入|支払|アップグレード/ },
+  ko: { tree: ko, words: /웹|사이트|가격|구매|결제|업그레이드/ },
+  ru: { tree: ru, words: /сайт|цен|куп|оплат|плат[её]ж|подпис/i },
+  zh: { tree: zh, words: /网站|网页|价格|购买|支付|付款|升级/ },
+};
+const text = (tree: unknown, key: string) =>
+  key.split(".").reduce<unknown>((n, part) => (n as Record<string, unknown>)?.[part], tree) as string;
+
+describe("copy of the in-app controls", () => {
+  const keys = [
+    ...Object.values(CONTROL_LABEL),
+    "plans.autopay.turnOffTitle",
+    "plans.autopay.turnOffBody",
+    "plans.autopay.turnOff",
+    "plans.autopay.keepOn",
+    "plans.manage.cancelTitle",
+    "plans.manage.cancelBody",
+    "plans.manage.cancelBodyNoDate",
+  ];
+  it.each(Object.keys(STEERING))("%s: exists and never mentions the website, a price or buying", (code) => {
+    const { tree, words } = STEERING[code];
+    for (const key of keys) {
+      expect(typeof text(tree, key)).toBe("string");
+      expect(text(tree, key)).not.toMatch(words);
+    }
+    expect(text(tree, "plans.autopay.turnOffBody")).toContain("{{date}}");
+  });
+});
+
+describe("iOS: zero purchase actions", () => {
+  it.each(Object.keys(STATES))("%s has zero purchase actions and carries no link", (name) => {
     expect(managePlanActions(STATES[name], "ios")).toEqual([]);
     expect(JSON.stringify(managePlanInfo(STATES[name]))).not.toMatch(/http|www\.|netqwix/i);
   });
@@ -159,6 +269,11 @@ describe("managePlanInfo", () => {
     expect(managePlanInfo(STATES[name])).toMatchObject({ status, date, paidWith, autoRenew });
   });
 
+  it("a failed renewal has no next charge to promise", () => {
+    expect(managePlanInfo(STATES.walletFailed).nextCharge).toBeNull();
+    expect(managePlanInfo(STATES.pastDue).nextCharge).toBeNull();
+  });
+
   it("never quotes a price when nothing will be charged", () => {
     for (const name of ["cardCanceling", "walletOff", "prepaid", "adminNoEnd", "free", "ended"]) {
       expect(managePlanInfo(STATES[name]).nextCharge).toBeNull();
@@ -200,9 +315,17 @@ describe("waiting for the website", () => {
     const neutral = "plans.continue.waitingAutopay.title";
     expect(settingsWaitCopyKeys("waiting", "renew", STATES.walletOff).title).toBe(pays);
     expect(settingsWaitCopyKeys("waiting", "billing", STATES.pastDue).title).toBe(pays);
-    expect(settingsWaitCopyKeys("waiting", "plans", STATES.free).title).toBe(pays);
     expect(settingsWaitCopyKeys("waiting", "billing", STATES.cardRenewing).title).toBe(neutral);
-    expect(settingsWaitCopyKeys("waiting", "plans", STATES.cardRenewing).title).toBe(neutral);
+    expect(settingsWaitCopyKeys("waiting", "plans", STATES.free).title).toBe(neutral);
     expect(settingsWaitCopyKeys("waiting", "autopay", STATES.walletOff).title).toBe(neutral);
+  });
+
+  it("waits only for a page opened to change something", () => {
+    expect(settingsExpectsChange("renew", STATES.walletOff)).toBe(true);
+    expect(settingsExpectsChange("autopay", STATES.walletOff)).toBe(true);
+    expect(settingsExpectsChange("billing", STATES.pastDue)).toBe(true);
+    expect(settingsExpectsChange("billing", STATES.cardRenewing)).toBe(false);
+    expect(settingsExpectsChange("plans", STATES.cardRenewing)).toBe(false);
+    expect(settingsExpectsChange("plans", STATES.free)).toBe(false);
   });
 });

@@ -1573,7 +1573,12 @@
       "scheduled": "{{date}}に{{plan}}へ切り替わります。",
       "scheduledNextRenewal": "次回の更新時に{{plan}}へ切り替わります。",
       "keepCurrent": "現在のプランを継続する",
-      "keepError": "現在のプランを継続できませんでした",
+      "actionError": "操作を完了できませんでした",
+      "turnOffAutoRenew": "自動更新をオフにする",
+      "cancelPlan": "プランを解約",
+      "cancelTitle": "{{plan}}を解約しますか?",
+      "cancelBody": "{{plan}}は{{date}}までご利用いただけます。その後はFreeに切り替わります。ファイルは残りますが、Freeの上限を超えている間は新しく追加できず、録画もオフになります。",
+      "cancelBodyNoDate": "{{plan}}は現在の期間の終わりまでご利用いただけます。その後はFreeに切り替わります。ファイルは残りますが、Freeの上限を超えている間は新しく追加できず、録画もオフになります。",
       "lockerFull": "ロッカーがいっぱいです。動画は引き続き視聴できます。新しい動画や録画を追加するには、空き容量を増やしてください。"
     },
     "success": {

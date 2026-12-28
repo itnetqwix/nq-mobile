@@ -48,14 +48,14 @@ export function usePlanWebHandoff(
   }, [waiting]);
 
   /** Mint the one-time link at the tap and open it at once. Any failure: friendly retry, nothing opens. */
-  const goToWeb = async (target: PlanHandoffTarget, id: WaitPromptId, onOpened?: () => void) => {
+  const goToWeb = async (target: PlanHandoffTarget, id: WaitPromptId, opts: { onOpened?: () => void; expectsChange?: boolean } = {}) => {
     if (minting.current) return;
     minting.current = true;
     setBusy(true);
     try {
       await openPlanOnWeb(target);
-      onOpened?.();
-      dispatch({ type: "opened", target, prompt: id });
+      opts.onOpened?.();
+      dispatch({ type: "opened", target, prompt: id, expectsChange: opts.expectsChange });
     } catch (e) {
       haptics.error();
       Alert.alert(

@@ -4,9 +4,12 @@ import { waitCopyKeys, type WaitPromptId } from "../../plans/handoffFlow";
 import type { PlanHandoffTarget } from "../../plans/planHandoff";
 
 /**
- * What the Settings plan card says and offers. `managePlanInfo` never looks at the platform, so
- * iOS and Android show the same facts; only `managePlanActions` does, and it is empty on iOS
- * (Apple 3.1.1: no button, link or price to buy).
+ * What the Settings plan card says and offers.
+ * - `managePlanInfo`: the facts, same on every platform.
+ * - `managePlanControls`: stopping a charge or undoing a change. Not purchases, so they work in
+ *   the app on every platform.
+ * - `managePlanActions`: anything that leads to a payment. Opens the website, Android only; empty
+ *   on iOS (Apple 3.1.1: no button, link or price to buy).
  */
 
 export type ManagePlanStatus = "active" | "notRenewing" | "paymentFailed" | "renewalFailed" | "ended";
@@ -18,7 +21,7 @@ export type ManagePlanInfo = {
   interval: "monthly" | "yearly" | "one_time" | null;
   status: ManagePlanStatus;
   date: { kind: "renewsOn" | "endsOn" | "accessUntil" | "endedOn"; iso: string } | null;
-  /** Only set when a charge will really happen: never a price to buy. */
+  /** Only set when the server has a charge scheduled (not after a failed one): never a price to buy. */
   nextCharge: { amountCents: number; currency: string } | null;
   paidWith: "card" | "wallet" | null;
   /** `null`: auto-renew does not apply. */
@@ -28,7 +31,7 @@ export type ManagePlanInfo = {
 const isFreePlan = (info: StoragePlanInfo) => (info.planId || "free") === "free";
 const isPastDue = (info: StoragePlanInfo) => info.billingStatus === "past_due" || info.state === "past_due";
 const isAutoRenewOn = (info: StoragePlanInfo) => info.autopay?.enabled ?? !!info.renews;
-const canKeepPlan = (info: StoragePlanInfo) => info.actions?.canResume ?? !!info.cancelAtPeriodEnd;
+const canResumePlan = (info: StoragePlanInfo) => info.actions?.canResume ?? !!info.cancelAtPeriodEnd;
 
 function statusOf(info: StoragePlanInfo): ManagePlanStatus {
   if (isFreePlan(info)) return info.continuePrompt?.kind === "ended" ? "ended" : "active";
@@ -48,7 +51,7 @@ function dateOf(info: StoragePlanInfo, status: ManagePlanStatus): ManagePlanInfo
 }
 
 function nextChargeOf(info: StoragePlanInfo): ManagePlanInfo["nextCharge"] {
-  if (!info.autopay?.enabled) return null;
+  if (!info.autopay?.enabled || !info.autopay.nextChargeAt) return null;
   let amountCents = info.autopay.amountCents;
   // The server quotes the current plan; a scheduled change is billed at the new plan's price.
   const change = info.scheduledChange;
@@ -73,34 +76,44 @@ export function managePlanInfo(info: StoragePlanInfo): ManagePlanInfo {
     interval: billed && (interval === "monthly" || interval === "yearly" || interval === "one_time") ? interval : null,
     status,
     date: dateOf(info, status),
-    nextCharge: free ? null : nextChargeOf(info),
+    nextCharge: free || status === "renewalFailed" || status === "paymentFailed" ? null : nextChargeOf(info),
     paidWith: !free && (paidBy === "card" || paidBy === "wallet") ? paidBy : null,
     autoRenew: free || (!info.periodEnd && !isAutoRenewOn(info)) ? null : isAutoRenewOn(info),
   };
 }
 
-export type ManagePlanActionId =
-  | "updatePayment"
-  | "keepPlan"
-  | "renew"
-  | "turnOnAutoRenew"
-  | "manageAutoRenew"
-  | "billing"
-  | "changePlan"
-  | "choosePlan";
+export type ManagePlanControl = "keepCurrentPlan" | "resumePlan" | "turnOffAutoRenew" | "cancelPlan";
 
-export type ManagePlanAction = { id: ManagePlanActionId; target: PlanHandoffTarget };
+export const CONTROL_LABEL: Record<ManagePlanControl, string> = {
+  keepCurrentPlan: "plans.manage.keepCurrent",
+  resumePlan: "plans.renew.resume",
+  turnOffAutoRenew: "plans.manage.turnOffAutoRenew",
+  cancelPlan: "plans.manage.cancelPlan",
+};
 
-const ACTION: Record<ManagePlanActionId, ManagePlanAction> = {
-  updatePayment: { id: "updatePayment", target: "billing" },
-  // On the web a cancelled plan is kept by switching auto-renew back on; `renew` has nothing to sell it.
-  keepPlan: { id: "keepPlan", target: "autopay" },
-  renew: { id: "renew", target: "renew" },
-  turnOnAutoRenew: { id: "turnOnAutoRenew", target: "autopay" },
-  manageAutoRenew: { id: "manageAutoRenew", target: "autopay" },
-  billing: { id: "billing", target: "billing" },
-  changePlan: { id: "changePlan", target: "plans" },
-  choosePlan: { id: "choosePlan", target: "plans" },
+export function managePlanControls(info: StoragePlanInfo): ManagePlanControl[] {
+  const out: ManagePlanControl[] = [];
+  if (info.scheduledChange) out.push("keepCurrentPlan");
+  if (canResumePlan(info)) out.push("resumePlan");
+  if (info.autopay?.canToggle) {
+    if (info.autopay.enabled) out.push("turnOffAutoRenew");
+  } else if (info.actions?.canCancel) out.push("cancelPlan");
+  return out;
+}
+
+export type ManagePlanAction = {
+  id: "updatePayment" | "renew" | "turnOnAutoRenew" | "billing" | "changePlan" | "choosePlan";
+  target: PlanHandoffTarget;
+  labelKey: string;
+};
+
+const ACTION: Record<ManagePlanAction["id"], ManagePlanAction> = {
+  updatePayment: { id: "updatePayment", target: "billing", labelKey: "plans.continue.updatePayment" },
+  renew: { id: "renew", target: "renew", labelKey: "plans.continue.renew" },
+  turnOnAutoRenew: { id: "turnOnAutoRenew", target: "autopay", labelKey: "plans.manage.turnOnAutoRenew" },
+  billing: { id: "billing", target: "billing", labelKey: "plans.manage.billingInvoices" },
+  changePlan: { id: "changePlan", target: "plans", labelKey: "plans.manage.changePlan" },
+  choosePlan: { id: "choosePlan", target: "plans", labelKey: "plans.continue.choosePlan" },
 };
 
 /** Buttons in display order, most important first. Always empty where the web handoff is not allowed. */
@@ -113,21 +126,17 @@ export function managePlanActions(info: StoragePlanInfo, platformOs: string | nu
     return [status === "ended" ? { ...ACTION.choosePlan, target: "renew" } : ACTION.choosePlan];
   }
 
-  const out: ManagePlanAction[] = [];
-  const failed = status === "paymentFailed";
-  const on = isAutoRenewOn(info);
-  const canToggle = !!info.autopay?.canToggle;
+  if (status === "paymentFailed") return [ACTION.updatePayment];
 
-  if (failed) out.push(ACTION.updatePayment);
-  if (canKeepPlan(info)) out.push(ACTION.keepPlan);
-  else {
-    if (!failed && (status === "renewalFailed" || (!on && info.periodEnd))) out.push(ACTION.renew);
-    if (canToggle) out.push(on ? ACTION.manageAutoRenew : ACTION.turnOnAutoRenew);
+  const out: ManagePlanAction[] = [];
+  const on = isAutoRenewOn(info);
+  // A cancelled plan is resumed in the app (`managePlanControls`); there is nothing to buy.
+  if (!canResumePlan(info)) {
+    if (status === "renewalFailed" || (!on && info.periodEnd)) out.push(ACTION.renew);
+    if (!on && info.autopay?.canToggle) out.push(ACTION.turnOnAutoRenew);
   }
-  if (!failed) {
-    if (info.actions?.canManageBilling) out.push(ACTION.billing);
-    out.push(ACTION.changePlan);
-  }
+  if (info.actions?.canManageBilling) out.push(ACTION.billing);
+  out.push(ACTION.changePlan);
   return out;
 }
 
@@ -143,7 +152,7 @@ export function planWaitId(info: StoragePlanInfo): WaitPromptId {
       info.billingInterval,
       info.periodEnd,
       info.billingStatus,
-      canKeepPlan(info),
+      canResumePlan(info),
       isAutoRenewOn(info),
       info.scheduledChange?.plan,
     ].join("|"),
@@ -151,9 +160,15 @@ export function planWaitId(info: StoragePlanInfo): WaitPromptId {
   };
 }
 
-/** Payment wording only when the page opened to take a payment; looking at invoices is not one. */
+const isPaying = (target: PlanHandoffTarget, info: StoragePlanInfo) =>
+  target === "renew" || (target === "billing" && isPastDue(info));
+
+/** Browsing plans or invoices changes nothing by itself: on return, go straight back to the buttons. */
+export function settingsExpectsChange(target: PlanHandoffTarget, info: StoragePlanInfo): boolean {
+  return target === "autopay" || isPaying(target, info);
+}
+
+/** Payment wording only when the page opened to take a payment. */
 export function settingsWaitCopyKeys(phase: "waiting" | "slow", target: PlanHandoffTarget, info: StoragePlanInfo) {
-  const paying =
-    target === "renew" || (target === "billing" && isPastDue(info)) || (target === "plans" && isFreePlan(info));
-  return waitCopyKeys(phase, paying ? target : "autopay");
+  return waitCopyKeys(phase, isPaying(target, info) ? target : "autopay");
 }

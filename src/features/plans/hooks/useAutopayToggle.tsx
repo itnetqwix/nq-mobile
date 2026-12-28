@@ -6,6 +6,7 @@ import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { queryKeys } from "../../../lib/queryKeys";
 import { setStorageAutopay, type StoragePlanInfo } from "../../home/api/homeApi";
 import { PinVerifyModal } from "../../wallet/security/PinVerifyModal";
+import { formatPlanDate } from "../planPromptCopy";
 import { requireValidPinSession } from "../../wallet/security/useWalletPinSession";
 
 /** `$3.99` from the server's renewal price; falls back to the catalog price for the current interval. */
@@ -19,9 +20,9 @@ export function renewalAmountLabel(info: StoragePlanInfo | undefined): string {
 }
 
 export function autopayDateLabel(info: StoragePlanInfo | undefined): string {
-  const iso = info?.autopay?.nextChargeAt ?? info?.periodEnd;
-  const d = iso ? new Date(iso) : null;
-  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString() : "";
+  // After a failed payment access runs to the end of the grace window, not the billing period.
+  const graceEnd = info?.billingStatus === "past_due" ? info.graceEndsAt : null;
+  return formatPlanDate(graceEnd ?? info?.autopay?.nextChargeAt ?? info?.periodEnd);
 }
 
 /**

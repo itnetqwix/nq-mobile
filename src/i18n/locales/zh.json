@@ -1573,7 +1573,12 @@
       "scheduled": "将于 {{date}} 转为 {{plan}}。",
       "scheduledNextRenewal": "将在下次续订时转为 {{plan}}。",
       "keepCurrent": "保留当前方案",
-      "keepError": "无法保留当前方案",
+      "actionError": "无法完成操作",
+      "turnOffAutoRenew": "关闭自动续订",
+      "cancelPlan": "取消方案",
+      "cancelTitle": "取消 {{plan}}？",
+      "cancelBody": "你可以使用 {{plan}} 至 {{date}}。之后将转为 Free。你的文件会保留，但超出 Free 上限时无法添加新文件，录制功能也会关闭。",
+      "cancelBodyNoDate": "你可以使用 {{plan}} 至本周期结束。之后将转为 Free。你的文件会保留，但超出 Free 上限时无法添加新文件，录制功能也会关闭。",
       "lockerFull": "你的存储空间已满。你仍可观看所有内容。请释放空间以添加新的视频和录像。"
     },
     "success": {

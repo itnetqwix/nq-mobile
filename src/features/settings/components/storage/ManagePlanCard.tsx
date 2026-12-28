@@ -2,22 +2,31 @@ import { useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { Alert, Platform, StyleSheet, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { AppText, Button, Card, Pill, StaggerIn, type PillTone } from "../../../../components/ui";
-import { canHandOffPlanToWeb } from "../../../../config/storePolicy";
+import { AppText, Button, Card, Pill, StaggerIn, type ButtonVariant, type PillTone } from "../../../../components/ui";
 import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import { formatCurrencyMinor } from "../../../../lib/intl/currency";
 import { queryKeys } from "../../../../lib/queryKeys";
 import { formatStorageGb } from "../../../../lib/storageLimits";
 import { radii, space, useThemeColors } from "../../../../theme";
-import { cancelScheduledStorageChange, type StoragePlanInfo } from "../../../home/api/homeApi";
+import {
+  cancelScheduledStorageChange,
+  cancelStoragePlan,
+  resumeStoragePlan,
+  type StoragePlanInfo,
+} from "../../../home/api/homeApi";
+import { useAutopayToggle } from "../../../plans/hooks/useAutopayToggle";
 import { usePlanWebHandoff } from "../../../plans/hooks/usePlanWebHandoff";
 import { formatPlanDate } from "../../../plans/planPromptCopy";
+import type { PlanHandoffTarget } from "../../../plans/planHandoff";
 import {
+  CONTROL_LABEL,
   managePlanActions,
+  managePlanControls,
   managePlanInfo,
   planWaitId,
+  settingsExpectsChange,
   settingsWaitCopyKeys,
-  type ManagePlanActionId,
+  type ManagePlanControl,
   type ManagePlanStatus,
 } from "../../lib/managePlanActions";
 
@@ -31,17 +40,6 @@ const STATUS_TONE: Record<ManagePlanStatus, PillTone> = {
   ended: "neutral",
 };
 
-const ACTION_LABEL: Record<ManagePlanActionId, string> = {
-  updatePayment: "plans.continue.updatePayment",
-  keepPlan: "plans.continue.keepPlan",
-  renew: "plans.continue.renew",
-  turnOnAutoRenew: "plans.manage.turnOnAutoRenew",
-  manageAutoRenew: "plans.continue.manage",
-  billing: "plans.manage.billingInvoices",
-  changePlan: "plans.manage.changePlan",
-  choosePlan: "plans.continue.choosePlan",
-};
-
 const INTERVAL_LABEL = {
   monthly: "storage.interval.monthly",
   yearly: "storage.interval.yearly",
@@ -49,24 +47,28 @@ const INTERVAL_LABEL = {
 } as const;
 
 /**
- * Everything about the current plan in one place. Android buttons open the exact web page, signed
- * in; iOS shows the same facts and nothing to tap (Apple 3.1.1). What to show and offer is decided
- * in `managePlanActions.ts` (unit-tested).
+ * Everything about the current plan in one place. Stopping or undoing something works right here
+ * on every platform; anything that leads to a payment opens the exact web page, on Android only
+ * (Apple 3.1.1). What to show and offer is decided in `managePlanActions.ts` (unit-tested).
  */
 export function ManagePlanCard({ info }: Props) {
   const c = useThemeColors();
   const { t } = useAppTranslation();
   const queryClient = useQueryClient();
-  const [keeping, setKeeping] = useState(false);
+  /** The button that is working, so only that one shows a spinner. */
+  const [pressed, setPressed] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const autopay = useAutopayToggle(info);
   const web = usePlanWebHandoff((i) => (i ? planWaitId(i) : null), info ? planWaitId(info).periodKey : null);
 
   if (!info) return null;
 
   const plan = managePlanInfo(info);
   const actions = managePlanActions(info, Platform.OS);
+  const controls = managePlanControls(info);
   const change = info.scheduledChange;
   const changeDate = formatPlanDate(change?.at);
-  const busy = keeping || web.busy;
+  const busy = running || autopay.busy || web.busy;
   const { waitState } = web;
 
   const rows: { label: string; value: string }[] = [
@@ -95,17 +97,58 @@ export function ManagePlanCard({ info }: Props) {
   }
   if (info.actions?.uploadsBlocked) notes.push(t("plans.manage.lockerFull"));
 
-  const keepCurrentPlan = async () => {
-    setKeeping(true);
+  const openWeb = (id: string, target: PlanHandoffTarget) => {
+    setPressed(id);
+    void web.goToWeb(target, planWaitId(info), { expectsChange: settingsExpectsChange(target, info) });
+  };
+
+  const run = async (call: () => Promise<unknown>) => {
+    setRunning(true);
     try {
-      await cancelScheduledStorageChange();
+      await call();
       await queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
     } catch (e) {
-      Alert.alert(t("plans.manage.keepError"), getApiErrorMessage(e));
+      Alert.alert(t("plans.manage.actionError"), getApiErrorMessage(e));
     } finally {
-      setKeeping(false);
+      setRunning(false);
     }
   };
+
+  const confirmCancel = () => {
+    const date = formatPlanDate(info.periodEnd);
+    Alert.alert(
+      t("plans.manage.cancelTitle", { plan: plan.planLabel }),
+      date
+        ? t("plans.manage.cancelBody", { plan: plan.planLabel, date })
+        : t("plans.manage.cancelBodyNoDate", { plan: plan.planLabel }),
+      [
+        { text: t("plans.continue.keepPlan"), style: "cancel" },
+        { text: t("plans.manage.cancelPlan"), style: "destructive", onPress: () => void run(cancelStoragePlan) },
+      ]
+    );
+  };
+
+  const CONTROL_PRESS: Record<ManagePlanControl, () => void> = {
+    keepCurrentPlan: () => void run(cancelScheduledStorageChange),
+    resumePlan: () => void run(resumeStoragePlan),
+    // Only ever OFF: turning it on is a new charge and is not offered here. Confirms first.
+    turnOffAutoRenew: () => autopay.toggle(false),
+    cancelPlan: confirmCancel,
+  };
+
+  const control = (id: ManagePlanControl, variant: ButtonVariant) =>
+    controls.includes(id) ? (
+      <Button
+        label={t(CONTROL_LABEL[id])}
+        variant={variant}
+        loading={busy && pressed === id}
+        disabled={busy}
+        onPress={() => {
+          setPressed(id);
+          CONTROL_PRESS[id]();
+        }}
+      />
+    ) : null;
 
   let footer: React.ReactNode = null;
   if (waitState.phase !== "idle") {
@@ -121,13 +164,14 @@ export function ManagePlanCard({ info }: Props) {
             {t(copy.body)}
           </AppText>
         </View>
-        <Button label={t("plans.continue.refresh")} loading={busy} disabled={busy} onPress={() => void web.checkAfterReturn()} />
+        <Button label={t("plans.continue.refresh")} disabled={busy} onPress={() => void web.checkAfterReturn()} />
         {phase === "slow" ? (
           <Button
             label={t("plans.continue.openWebAgain")}
             variant="secondary"
+            loading={web.busy && pressed === "again"}
             disabled={busy}
-            onPress={() => void web.goToWeb(target, planWaitId(info))}
+            onPress={() => openWeb("again", target)}
           />
         ) : null}
         <Button label={t("common.cancel")} variant="ghost" disabled={busy} onPress={web.cancelWait} />
@@ -139,10 +183,11 @@ export function ManagePlanCard({ info }: Props) {
         {actions.map((a, i) => (
           <Button
             key={a.id}
-            label={t(ACTION_LABEL[a.id])}
-            variant={i === 0 ? "primary" : "secondary"}
+            label={t(a.labelKey)}
+            variant={i === 0 && !controls.includes("resumePlan") ? "primary" : "secondary"}
+            loading={web.busy && pressed === a.id}
             disabled={busy}
-            onPress={() => void web.goToWeb(a.target, planWaitId(info))}
+            onPress={() => openWeb(a.id, a.target)}
           />
         ))}
       </View>
@@ -188,19 +233,18 @@ export function ManagePlanCard({ info }: Props) {
                 ? t("plans.manage.scheduled", { plan: change.planLabel, date: changeDate })
                 : t("plans.manage.scheduledNextRenewal", { plan: change.planLabel })}
             </AppText>
-            {canHandOffPlanToWeb(Platform.OS) ? (
-              <Button
-                label={t("plans.manage.keepCurrent")}
-                variant="secondary"
-                loading={keeping}
-                disabled={busy}
-                onPress={() => void keepCurrentPlan()}
-              />
-            ) : null}
+            {control("keepCurrentPlan", "secondary")}
           </View>
         ) : null}
 
+        {controls.includes("resumePlan") ? <View style={styles.actions}>{control("resumePlan", "primary")}</View> : null}
         {footer}
+        {controls.includes("turnOffAutoRenew") || controls.includes("cancelPlan") ? (
+          <View style={styles.actions}>
+            {control("turnOffAutoRenew", "ghost")}
+            {control("cancelPlan", "ghost")}
+          </View>
+        ) : null}
       </Card>
     </StaggerIn>
   );

@@ -1573,7 +1573,12 @@
       "scheduled": "Passage à {{plan}} le {{date}}.",
       "scheduledNextRenewal": "Passage à {{plan}} lors de votre prochain renouvellement.",
       "keepCurrent": "Garder mon offre actuelle",
-      "keepError": "Impossible de garder votre offre actuelle",
+      "actionError": "Impossible de terminer l'action",
+      "turnOffAutoRenew": "Désactiver le renouvellement automatique",
+      "cancelPlan": "Résilier l'offre",
+      "cancelTitle": "Résilier {{plan}} ?",
+      "cancelBody": "Vous gardez {{plan}} jusqu'au {{date}}. Ensuite, vous passez à Free. Vos fichiers sont conservés, mais vous ne pourrez pas en ajouter tant que vous dépassez la limite de Free, et l'enregistrement sera désactivé.",
+      "cancelBodyNoDate": "Vous gardez {{plan}} jusqu'à la fin de cette période. Ensuite, vous passez à Free. Vos fichiers sont conservés, mais vous ne pourrez pas en ajouter tant que vous dépassez la limite de Free, et l'enregistrement sera désactivé.",
       "lockerFull": "Votre Locker est plein. Vous pouvez toujours tout regarder. Libérez de l'espace pour ajouter de nouvelles vidéos et de nouveaux enregistrements."
     },
     "success": {

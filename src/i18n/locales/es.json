@@ -1709,7 +1709,12 @@
       "scheduled": "Cambiarás a {{plan}} el {{date}}.",
       "scheduledNextRenewal": "Cambiarás a {{plan}} en tu próxima renovación.",
       "keepCurrent": "Mantener mi plan actual",
-      "keepError": "No se pudo mantener tu plan actual",
+      "actionError": "No se pudo completar la acción",
+      "turnOffAutoRenew": "Desactivar la renovación automática",
+      "cancelPlan": "Cancelar plan",
+      "cancelTitle": "¿Cancelar {{plan}}?",
+      "cancelBody": "Conservas {{plan}} hasta el {{date}}. Después pasarás a Free. Tus archivos se mantienen, pero no podrás añadir otros mientras superes el límite de Free, y la grabación se desactivará.",
+      "cancelBodyNoDate": "Conservas {{plan}} hasta el final de este periodo. Después pasarás a Free. Tus archivos se mantienen, pero no podrás añadir otros mientras superes el límite de Free, y la grabación se desactivará.",
       "lockerFull": "Tu locker está lleno. Puedes seguir viendo todo. Libera espacio para añadir videos y grabaciones nuevos."
     },
     "success": {
