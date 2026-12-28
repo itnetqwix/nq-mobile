@@ -603,20 +603,38 @@
       "choosePlan": "Choose a plan",
       "manage": "Manage auto-renew",
       "autopayToggle": "Renew automatically",
+      "refresh": "Refresh",
+      "handoffError": "We couldn't open the website. Check your connection and try again.",
+      "handoffUnavailable": "Renewing from the app isn't available right now. Sign in on the website to continue.",
+      "waiting": {
+        "title": "Waiting for your payment…",
+        "body": "Finish on the website, then come back. Your plan updates here on its own."
+      },
+      "slow": {
+        "title": "Payment can take a minute",
+        "body": "If you've already paid, give it a moment, then refresh. Nothing is lost."
+      },
+      "when": {
+        "today": "today",
+        "tomorrow": "tomorrow",
+        "soon": "soon",
+        "inDays": "in {{days}} days",
+        "onDate": "on {{date}}"
+      },
       "paymentFailed": {
         "title": "Payment didn't go through",
         "body": "Update your card to keep {{plan}}. Your access continues until {{date}}."
       },
       "autopayFailed": {
         "title": "We couldn't renew your plan",
-        "body": "Your wallet didn't have enough for {{plan}}. Add funds or renew another way before {{date}}."
+        "body": "Your wallet didn't have enough for {{plan}}. Add funds or renew another way. Your plan ends {{when}}."
       },
       "ending": {
-        "title": "Your {{plan}} plan ends on {{date}}",
+        "title": "Your {{plan}} plan ends {{when}}",
         "body": "It won't renew on its own. Continue it to keep your space and lesson recordings."
       },
       "renewsSoon": {
-        "title": "{{plan}} renews on {{date}}",
+        "title": "{{plan}} renews {{when}}",
         "body": "Nothing to do. It renews automatically, and you can turn auto-renew off any time."
       },
       "ended": {
@@ -626,7 +644,7 @@
       "info": {
         "paymentFailed": "There's a payment problem with your {{plan}} plan.",
         "autopayFailed": "Your {{plan}} plan couldn't renew.",
-        "ending": "Your {{plan}} plan ends on {{date}}.",
+        "ending": "Your {{plan}} plan ends {{when}}.",
         "ended": "Your {{plan}} plan has ended. Your clips are safe."
       }
     },

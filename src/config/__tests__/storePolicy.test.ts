@@ -1,4 +1,4 @@
-import { canPurchaseLockerPlans, purchaseProvider } from "../storePolicy";
+import { canHandOffPlanToWeb, canPurchaseLockerPlans, purchaseProvider } from "../storePolicy";
 
 describe("canPurchaseLockerPlans (store billing gate)", () => {
   const prevLocker = process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE;
@@ -34,5 +34,20 @@ describe("canPurchaseLockerPlans (store billing gate)", () => {
   it("treats empty / false-ish values as disabled", () => {
     process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE = "false";
     expect(canPurchaseLockerPlans()).toBe(false);
+  });
+});
+
+describe("canHandOffPlanToWeb (signed-in web handoff)", () => {
+  it("is on for Android and off for iOS and anything else", () => {
+    expect(canHandOffPlanToWeb("android")).toBe(true);
+    expect(canHandOffPlanToWeb("ios")).toBe(false);
+    expect(canHandOffPlanToWeb("web")).toBe(false);
+    expect(canHandOffPlanToWeb(undefined)).toBe(false);
+  });
+
+  it("ignores the purchase env flag: iOS never gets the link", () => {
+    process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE = "true";
+    expect(canHandOffPlanToWeb("ios")).toBe(false);
+    delete process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE;
   });
 });

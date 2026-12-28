@@ -38,6 +38,16 @@ export function purchaseProvider(): PurchaseProvider {
 }
 
 /**
+ * May this device open the signed-in web billing page (`POST /user/storage/web-handoff`)?
+ * Android keeps the link (owner decision 2026-12-28). iOS never gets a link, price or buy
+ * button until legal approves (Apple 3.1.1), whatever the purchase env flag says; the server
+ * refuses iOS clients too. Takes the OS so it stays pure and testable.
+ */
+export function canHandOffPlanToWeb(platformOs: string | null | undefined): boolean {
+  return platformOs === "android";
+}
+
+/**
  * Server-driven banners, offers and tips carry arbitrary links. On store builds
  * that cannot sell Locker plans, never open a web link to plans, pricing or
  * checkout (Guideline 3.1.1 steering). Everything else still opens normally.

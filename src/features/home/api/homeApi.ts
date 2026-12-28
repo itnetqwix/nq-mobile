@@ -856,6 +856,8 @@ export type StorageContinuePrompt = {
   kind: ContinuePromptKind;
   endsAt: string | null;
   daysLeft: number | null;
+  /** Server-written wording ("in 5 days", "tomorrow", "today", "soon", "" when ended). Render it; do not recompute. */
+  timeLeftPhrase?: string;
   autopay: boolean;
   autopayMethod: StorageAutopay["method"];
   /** Stable per billing period / failure streak: keys the once-a-day and per-period caps. */

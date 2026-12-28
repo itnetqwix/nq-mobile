@@ -167,6 +167,7 @@ export const API_ROUTES = {
     storageCancel: "/user/storage/cancel",
     storageResume: "/user/storage/resume",
     storagePortal: "/user/storage/portal",
+    storageWebHandoff: "/user/storage/web-handoff",
     storageAutopay: "/user/storage/autopay",
     /** Phase 2 — current lifecycle state (deleted / hibernated / pending). */
     lifecycle: "/user/me/lifecycle",

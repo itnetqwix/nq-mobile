@@ -1580,20 +1580,38 @@
       "choosePlan": "选择方案",
       "manage": "管理自动续订",
       "autopayToggle": "自动续订",
+      "refresh": "刷新",
+      "handoffError": "无法打开网站。请检查网络后重试。",
+      "handoffUnavailable": "目前无法在应用内续订。请登录网站继续。",
+      "waiting": {
+        "title": "正在等待你的付款…",
+        "body": "请在网站上完成付款后返回。你的方案会在这里自动更新。"
+      },
+      "slow": {
+        "title": "付款可能需要一分钟",
+        "body": "如果你已经付款，请稍等片刻再刷新。不会有任何损失。"
+      },
+      "when": {
+        "today": "今天",
+        "tomorrow": "明天",
+        "soon": "近期",
+        "inDays": "{{days}} 天后",
+        "onDate": "{{date}}"
+      },
       "paymentFailed": {
         "title": "付款未成功",
         "body": "请更新你的银行卡以保留 {{plan}}。你可以继续使用至 {{date}}。"
       },
       "autopayFailed": {
         "title": "我们未能续订你的方案",
-        "body": "你的钱包余额不足以支付 {{plan}}。请在 {{date}} 之前充值或用其他方式续订。"
+        "body": "你的钱包余额不足以支付 {{plan}}。请充值或用其他方式续订。你的方案将于{{when}}到期。"
       },
       "ending": {
-        "title": "你的 {{plan}} 方案将于 {{date}} 到期",
+        "title": "你的 {{plan}} 方案将于{{when}}到期",
         "body": "它不会自动续订。继续使用即可保留你的空间和课程录像。"
       },
       "renewsSoon": {
-        "title": "{{plan}} 将于 {{date}} 续订",
+        "title": "{{plan}} 将于{{when}}续订",
         "body": "无需操作。它会自动续订，你可以随时关闭自动续订。"
       },
       "ended": {
@@ -1603,7 +1621,7 @@
       "info": {
         "paymentFailed": "你的 {{plan}} 方案付款出现问题。",
         "autopayFailed": "你的 {{plan}} 方案未能续订。",
-        "ending": "你的 {{plan}} 方案将于 {{date}} 到期。",
+        "ending": "你的 {{plan}} 方案将于{{when}}到期。",
         "ended": "你的 {{plan}} 方案已到期。你的视频是安全的。"
       }
     },

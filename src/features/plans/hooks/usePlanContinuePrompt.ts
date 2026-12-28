@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState } from "react-native";
-import { canPurchaseLockerPlans } from "../../../config/storePolicy";
+import { AppState, Platform } from "react-native";
+import { canHandOffPlanToWeb, canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { track } from "../../../lib/analytics";
 import { queryKeys } from "../../../lib/queryKeys";
 import { navigationRef } from "../../../navigation/navigationRef";
@@ -53,7 +53,8 @@ export function usePlanContinuePrompt() {
   const routeName = useCurrentRouteName();
   const userId = user && (user as { _id?: unknown })._id ? String((user as { _id?: unknown })._id) : null;
   const signedIn = status === "signedIn" && !!userId;
-  const sellable = canPurchaseLockerPlans();
+  // Android can hand off to the web billing page even when in-app checkout is off; iOS stays informational.
+  const sellable = canPurchaseLockerPlans() || canHandOffPlanToWeb(Platform.OS);
 
   const info = useQuery({
     queryKey: queryKeys.storage.info,
@@ -73,7 +74,7 @@ export function usePlanContinuePrompt() {
   useEffect(() => {
     if (!signedIn) return;
     const sub = AppState.addEventListener("change", (s) => {
-      if (s === "active") void queryClient.invalidateQueries({ queryKey: queryKeys.storage.info });
+      if (s === "active") void queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
     });
     return () => sub.remove();
   }, [signedIn, queryClient]);
