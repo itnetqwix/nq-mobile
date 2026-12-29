@@ -1676,6 +1676,10 @@
     "clipTooLarge": {
       "upgradeBody": "{{plan}}은 최대 {{next}}까지의 동영상을 지원해요.",
       "cta": "옵션 보기"
+    },
+    "insightsEnded": {
+      "title": "플랜이 종료되었어요",
+      "body": "{{plan}} 플랜이 {{date}}에 종료되었어요. 이제 통계는 현재 플랜에 맞게 표시돼요."
     }
   },
   "onboarding": {

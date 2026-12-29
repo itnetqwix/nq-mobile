@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -8,11 +8,12 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../lib/haptics";
 import { notify } from "../../../lib/ui/notify";
 import { queryKeys } from "../../../lib/queryKeys";
-import { canPurchaseLockerPlans } from "../../../config/storePolicy";
+import { canHandOffPlanToWeb, canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { openHomeStackScreen, openShellSurface } from "../../../navigation/openShellSurface";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { radii, space, useThemeColors } from "../../../theme";
 import { useAuthStore } from "../../auth/context/AuthContext";
+import { PlanWebAction } from "../../plans/components/PlanWebAction";
 import { fetchStorageInfo, type StoragePlanInfo } from "../../home/api/homeApi";
 import { useRefreshOnFocusAndForeground } from "../../../lib/useRefreshOnFocusAndForeground";
 import { sendTraineeNudge } from "../api/trainerNotesApi";
@@ -44,6 +45,7 @@ export function TrainerInsightsScreen() {
   const [lockedHint, setLockedHint] = useState<number | null>(null);
   const [nudged, setNudged] = useState<ReadonlySet<string>>(new Set());
   const canBuy = canPurchaseLockerPlans();
+  const canHandOff = canHandOffPlanToWeb(Platform.OS);
   const queryClient = useQueryClient();
   const { accountType } = useAuthStore();
   const wrongAccount = isWrongAccountType(accountType);
@@ -222,6 +224,7 @@ export function TrainerInsightsScreen() {
               rangeLabel={rangeLabel(lockedHint)}
               catalog={catalog}
               canBuy={canBuy}
+              canHandOff={canHandOff}
               hasNextPlan={upgradeAvailable(d.plan.nextPlan, true)}
               onDismiss={() => setLockedHint(null)}
               onSeePlans={() => open("plans")}
@@ -233,6 +236,7 @@ export function TrainerInsightsScreen() {
               data={d}
               rangeLabel={rangeLabel(d.days)}
               canBuy={canBuy}
+              canHandOff={canHandOff}
               nudged={nudged}
               onOpen={open}
               onNudge={(id) => void nudge(id)}
@@ -250,6 +254,7 @@ function LockedRangeBanner({
   rangeLabel,
   catalog,
   canBuy,
+  canHandOff,
   hasNextPlan,
   onDismiss,
   onSeePlans,
@@ -258,6 +263,7 @@ function LockedRangeBanner({
   rangeLabel: string;
   catalog: StoragePlanInfo["plans"] | undefined;
   canBuy: boolean;
+  canHandOff: boolean;
   hasNextPlan: boolean;
   onDismiss: () => void;
   onSeePlans: () => void;
@@ -270,23 +276,20 @@ function LockedRangeBanner({
       : target.state === "none"
         ? (t("trainerInsights.v2.rangeLockedNone", { defaultValue: "{{range}} of history isn't available on your plan", range: rangeLabel }) as string)
         : (t("trainerInsights.v2.rangeLockedGeneric", { defaultValue: "{{range}} of history needs a bigger plan", range: rangeLabel }) as string);
-  const cta = upgradeCta(canBuy, target.state !== "none" && hasNextPlan);
+  const cta = upgradeCta({ canBuy, canHandOff }, target.state !== "none" && hasNextPlan);
   return (
     <Banner
       tone="info"
       title={title}
-      description={
-        cta === "web_line"
-          ? (t("plans.manageOnWebLine", { defaultValue: "Manage your plan on the NetQwix website" }) as string)
-          : undefined
-      }
       onDismiss={onDismiss}
       action={
         cta === "button"
           ? { label: t("trainerInsights.actions.plans", { defaultValue: "See plans" }) as string, onPress: onSeePlans }
           : undefined
       }
-    />
+    >
+      {cta === "web" ? <PlanWebAction target="plans" /> : null}
+    </Banner>
   );
 }
 

@@ -3,6 +3,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Banner } from "../../../components/ui";
+import { PlanWebAction } from "../../plans/components/PlanWebAction";
 import { space, typography, useThemeColors } from "../../../theme";
 import {
   bandGrid,
@@ -47,19 +48,20 @@ type Props = {
   data: TrainerInsights;
   rangeLabel: string;
   canBuy: boolean;
+  /** Android: plan buttons open the signed-in web page. False on iOS. */
+  canHandOff: boolean;
   nudged: ReadonlySet<string>;
   onOpen: (target: InsightsTarget) => void;
   onNudge: (traineeId: string) => void;
 };
 
-export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNudge }: Props) {
+export function InsightsBody({ data: d, rangeLabel, canBuy, canHandOff, nudged, onOpen, onNudge }: Props) {
   const { t, i18n } = useAppTranslation();
   const c = useThemeColors();
   const tr = (key: string, defaultValue: string, vars?: Record<string, unknown>) =>
     t(`trainerInsights.v2.${key}`, { defaultValue, ...vars }) as string;
   /** Whole-number text for counts: a bad value from the server never prints as NaN. */
   const n0 = (n: unknown) => String(finiteOr0(n));
-  const webLine = t("plans.manageOnWebLine", { defaultValue: "Manage your plan on the NetQwix website" }) as string;
 
   const { plan, current: cur, previous: prev } = d;
   const currency = d.currency ?? "USD";
@@ -79,7 +81,7 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
   } as const;
   // Each locked row names the plan that unlocks it (from the server catalog), or says no plan does.
   const lockedRows = lockedLines(plan);
-  const moreCta = upgradeCta(canBuy, anyLockedUnlockable(lockedRows));
+  const moreCta = upgradeCta({ canBuy, canHandOff }, anyLockedUnlockable(lockedRows));
 
   const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((k) => t(`trainerInsights.weekday.${k}`) as string);
 
@@ -91,10 +93,11 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
   const showLessonValue = can("lessonValue", 2);
   const showTopStudents = can("topStudents", 2);
   // An explicit null `nextPlan` means nothing is left to buy; a missing field is an older server.
-  const bannerCta = upgradeCta(canBuy, upgradeAvailable(plan.nextPlan, rank < 3));
+  const bannerCta = upgradeCta({ canBuy, canHandOff }, upgradeAvailable(plan.nextPlan, rank < 3));
   const notice = planChangeNotice(plan.change, {
     planLabel: plan.planLabel,
     canBuy,
+    canHandOff,
     locale: i18n?.language,
     t: (key, defaultValue, vars) => t(key, { defaultValue, ...vars }) as string,
   });
@@ -122,11 +125,13 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
         <Banner
           tone="warning"
           title={notice.title}
-          description={notice.action === "web" ? `${notice.message}\n${webLine}` : notice.message}
+          description={notice.message}
           action={
             notice.action === "plans" ? { label: tr("renew", "Renew"), onPress: () => onOpen("plans") } : undefined
           }
-        />
+        >
+          {notice.action === "web" ? <PlanWebAction target="renew" /> : null}
+        </Banner>
       ) : null}
     </>
   );
@@ -445,9 +450,7 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
                 </Text>
               );
             })}
-            {moreCta === "web_line" ? (
-              <Text style={[typography.captionStrong, { color: c.textMuted }]}>{webLine}</Text>
-            ) : null}
+            {moreCta === "web" ? <PlanWebAction target="plans" /> : null}
           </InsightCard>
         ) : null}
       </InsightGroup>

@@ -1812,6 +1812,10 @@
     "clipTooLarge": {
       "upgradeBody": "{{plan}} permite videos de hasta {{next}}.",
       "cta": "Ver opciones"
+    },
+    "insightsEnded": {
+      "title": "Tu plan ha terminado",
+      "body": "Tu plan {{plan}} terminó el {{date}}. Tus estadísticas ahora corresponden a tu plan actual."
     }
   },
   "onboarding": {

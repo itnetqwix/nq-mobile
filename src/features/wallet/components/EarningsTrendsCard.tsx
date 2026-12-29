@@ -18,8 +18,9 @@ import {
   fetchTrainerEarningsSeries,
 } from "../walletApi";
 import { fetchStorageInfo } from "../../home/api/homeApi";
+import { PlanWebAction } from "../../plans/components/PlanWebAction";
 import { openHomeStackScreen } from "../../../navigation/openShellSurface";
-import { canPurchaseLockerPlans } from "../../../config/storePolicy";
+import { canHandOffPlanToWeb, canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { useRefreshOnFocusAndForeground } from "../../../lib/useRefreshOnFocusAndForeground";
 import {
   csvHasRows,
@@ -275,7 +276,7 @@ export function EarningsTrendsCard() {
     // A 403 body names the plan too, and `null` there means no plan unlocks it.
     const planName = target.state === "plan" ? target.label : planGate?.requiredPlan ?? null;
     const noPlan = target.state === "none" || (!!planGate && planGate.requiredPlan === null);
-    const cta = upgradeCta(canBuy, !noPlan);
+    const cta = upgradeCta({ canBuy, canHandOff: canHandOffPlanToWeb(Platform.OS) }, !noPlan);
     return (
       <View style={cardStyle}>
         <Text style={[styles.title, { color: c.textHeading }]}>{t("earningsTrends.title")}</Text>
@@ -286,11 +287,7 @@ export function EarningsTrendsCard() {
               ? t("earningsTrends.lockedOn", { defaultValue: "Earnings trends unlock on {{plan}} and above.", plan: planName })
               : t("earningsTrends.lockedGeneric", { defaultValue: "Earnings trends need a bigger plan." })}
         </Text>
-        {cta === "web_line" ? (
-          <Text style={[typography.captionStrong, { color: c.textMuted, marginTop: space.xs }]}>
-            {t("plans.manageOnWebLine", { defaultValue: "Manage your plan on the NetQwix website" })}
-          </Text>
-        ) : null}
+        {cta === "web" ? <PlanWebAction target="plans" /> : null}
         {cta === "button" ? (
           <View style={{ marginTop: space.md }}>
             <Button

@@ -700,7 +700,10 @@
       "upgradeBody": "{{plan}} allows videos up to {{next}}.",
       "cta": "See options"
     },
-    "manageOnWebLine": "Manage your plan on the NetQwix website",
+    "insightsEnded": {
+      "title": "Your plan has ended",
+      "body": "Your {{plan}} plan ended on {{date}}. Your insights now match your current plan."
+    },
     "compare": {
       "analyticsTitle": "Trainer analytics",
       "days_one": "{{count}} day",

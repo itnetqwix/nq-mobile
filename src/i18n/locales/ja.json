@@ -1676,6 +1676,10 @@
     "clipTooLarge": {
       "upgradeBody": "{{plan}}なら{{next}}までの動画を扱えます。",
       "cta": "選択肢を見る"
+    },
+    "insightsEnded": {
+      "title": "プランは終了しました",
+      "body": "{{plan}}プランは{{date}}に終了しました。統計は現在のプランに合わせて表示されます。"
     }
   },
   "onboarding": {

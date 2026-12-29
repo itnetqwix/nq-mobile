@@ -1676,6 +1676,10 @@
     "clipTooLarge": {
       "upgradeBody": "{{plan}} 支持最大 {{next}} 的视频。",
       "cta": "查看选项"
+    },
+    "insightsEnded": {
+      "title": "你的方案已到期",
+      "body": "你的 {{plan}} 方案已于 {{date}}到期。你的统计数据现在与当前方案一致。"
     }
   },
   "onboarding": {

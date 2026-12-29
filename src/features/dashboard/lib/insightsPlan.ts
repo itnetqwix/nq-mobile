@@ -42,7 +42,7 @@ export type PlanChangeNotice = {
   kind: PlanChange["kind"];
   title: string;
   message: string;
-  /** `plans`: open the plans screen. `web`: show "Manage your plan on the NetQwix website". */
+  /** `plans`: open the in-app plans screen. `web`: open the web renew page (Android). null: information only (iOS). */
   action: "plans" | "web" | null;
 };
 
@@ -50,6 +50,8 @@ export type PlanChangeCtx = {
   /** Current plan label from the server. */
   planLabel?: string | null;
   canBuy: boolean;
+  /** `canHandOffPlanToWeb(Platform.OS)`: false on iOS, where nothing may point to a purchase. */
+  canHandOff: boolean;
   locale?: string;
   t?: NoticeTranslate;
 };
@@ -90,6 +92,19 @@ export function planChangeNotice(change: PlanChange | null | undefined, ctx: Pla
     }
     case "ended": {
       const from = change.fromLabel || t("trainerInsights.v2.changePaidFallback", "paid");
+      if (!ctx.canBuy && !ctx.canHandOff) {
+        // No way to renew from here: state the fact, no "renew" call (Apple 3.1.1).
+        return {
+          kind: "ended",
+          title: t("plans.insightsEnded.title", "Your plan has ended"),
+          message: t(
+            "plans.insightsEnded.body",
+            "Your {{plan}} plan ended on {{date}}. Your insights now match your current plan.",
+            { plan: from, date }
+          ),
+          action: null,
+        };
+      }
       return {
         kind: "ended",
         title: t("trainerInsights.v2.changeEndedTitle", "Your plan ended"),
@@ -185,7 +200,7 @@ export function csvHasRows(text: string | null | undefined): boolean {
 /** Who unlocks a thing: a named plan, no plan at all, or not known (older server / catalog not loaded). */
 export type PlanTarget = { state: "plan"; label: string } | { state: "none" } | { state: "unknown" };
 
-export type UpgradeCta = "button" | "web_line" | "none";
+export type UpgradeCta = "button" | "web" | "none";
 
 /**
  * `available` is whether any plan unlocks the thing: `null` = no plan does, `undefined` = unknown
@@ -196,10 +211,14 @@ export function upgradeAvailable(target: unknown, fallback: boolean): boolean {
   return target !== null;
 }
 
-/** `button` opens the plans screen, `web_line` says to manage the plan on the website, `none` shows nothing. */
-export function upgradeCta(canBuy: boolean, available: boolean): UpgradeCta {
+/**
+ * `button` opens the in-app plans screen, `web` opens the web plans page (`PlanWebAction`, Android),
+ * `none` shows nothing. iOS store builds always get `none`: no mention of the website (Apple 3.1.1).
+ */
+export function upgradeCta(env: { canBuy: boolean; canHandOff: boolean }, available: boolean): UpgradeCta {
   if (!available) return "none";
-  return canBuy ? "button" : "web_line";
+  if (env.canBuy) return "button";
+  return env.canHandOff ? "web" : "none";
 }
 
 type CatalogPlan = StoragePlanInfo["plans"][number];

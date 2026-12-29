@@ -11,11 +11,13 @@ export type BannerProps = {
   onDismiss?: () => void;
   /** Action button next to the dismiss icon. */
   action?: { label: string; onPress: () => void };
+  /** Extra content under the text, e.g. an action with its own states. */
+  children?: React.ReactNode;
 };
 
 /** Inline status banner — drop above a form or list when something needs the
  *  user's attention but shouldn't pop a modal. */
-export function Banner({ tone = "info", title, description, onDismiss, action }: BannerProps) {
+export function Banner({ tone = "info", title, description, onDismiss, action, children }: BannerProps) {
   const c = useThemeColors();
   const palette = getTonePalette(tone, c);
   return (
@@ -40,6 +42,7 @@ export function Banner({ tone = "info", title, description, onDismiss, action }:
             <Text style={[typography.label, { color: palette.accent }]}>{action.label}</Text>
           </Pressable>
         ) : null}
+        {children}
       </View>
       {onDismiss ? (
         <Pressable hitSlop={10} onPress={onDismiss} accessibilityLabel="Dismiss">

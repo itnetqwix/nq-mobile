@@ -24,7 +24,7 @@ const plans: any[] = [
 ];
 
 describe("planChangeNotice", () => {
-  const ctx = { planLabel: "Gold", canBuy: true, locale: "en-US" };
+  const ctx = { planLabel: "Gold", canBuy: true, canHandOff: false, locale: "en-US" };
   it("ends", () => {
     const n = planChangeNotice({ kind: "ends", on: "2027-01-15T12:00:00.000Z", toPlanId: "free", toLabel: "Starter" }, ctx)!;
     expect(n.message).toBe("Your Gold plan ends on January 15, 2027. After that you'll have Starter insights (shorter history).");
@@ -40,7 +40,16 @@ describe("planChangeNotice", () => {
       "Your Gold plan ended on January 2, 2027. Renew to get your full history and insights back."
     );
     expect(planChangeNotice(c, ctx)!.action).toBe("plans");
-    expect(planChangeNotice(c, { ...ctx, canBuy: false })!.action).toBe("web");
+    expect(planChangeNotice(c, { ...ctx, canBuy: false, canHandOff: true })!.action).toBe("web");
+  });
+  it("ended on iOS: states the fact, no action and no call to renew", () => {
+    const n = planChangeNotice(
+      { kind: "ended", on: "2027-01-02T12:00:00.000Z", fromLabel: "Gold" },
+      { ...ctx, canBuy: false, canHandOff: false }
+    )!;
+    expect(n.action).toBeNull();
+    expect(n.message).toBe("Your Gold plan ended on January 2, 2027. Your insights now match your current plan.");
+    expect(`${n.title} ${n.message}`).not.toMatch(/renew|website|buy|upgrade|\$/i);
   });
   it("omits the notice for an invalid or missing date, or no change", () => {
     expect(planChangeNotice({ kind: "ends", on: "nope", toLabel: "Free" }, ctx)).toBeNull();
@@ -118,11 +127,12 @@ describe("upgrade call to action", () => {
     expect(upgradeAvailable(null, true)).toBe(false);
     expect(upgradeAvailable({ label: "Gold", planId: "pro" }, false)).toBe(true);
   });
-  it("picks button, web line or nothing", () => {
-    expect(upgradeCta(true, true)).toBe("button");
-    expect(upgradeCta(false, true)).toBe("web_line");
-    expect(upgradeCta(true, false)).toBe("none");
-    expect(upgradeCta(false, false)).toBe("none");
+  it("picks the in-app button, the web page (Android) or nothing (iOS)", () => {
+    expect(upgradeCta({ canBuy: true, canHandOff: false }, true)).toBe("button");
+    expect(upgradeCta({ canBuy: true, canHandOff: true }, true)).toBe("button");
+    expect(upgradeCta({ canBuy: false, canHandOff: true }, true)).toBe("web");
+    expect(upgradeCta({ canBuy: false, canHandOff: false }, true)).toBe("none");
+    expect(upgradeCta({ canBuy: true, canHandOff: true }, false)).toBe("none");
   });
   it("locked lines carry the server plan, null, or unknown", () => {
     const lines = lockedLines({

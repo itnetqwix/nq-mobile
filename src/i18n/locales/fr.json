@@ -1676,6 +1676,10 @@
     "clipTooLarge": {
       "upgradeBody": "{{plan}} accepte des vidéos jusqu'à {{next}}.",
       "cta": "Voir les options"
+    },
+    "insightsEnded": {
+      "title": "Votre offre est terminée",
+      "body": "Votre offre {{plan}} s'est terminée le {{date}}. Vos statistiques correspondent désormais à votre offre actuelle."
     }
   },
   "onboarding": {

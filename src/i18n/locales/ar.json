@@ -1676,6 +1676,10 @@
     "clipTooLarge": {
       "upgradeBody": "تدعم {{plan}} مقاطع فيديو حتى {{next}}.",
       "cta": "عرض الخيارات"
+    },
+    "insightsEnded": {
+      "title": "انتهت خطتك",
+      "body": "انتهت خطة {{plan}} في {{date}}. إحصاءاتك تتوافق الآن مع خطتك الحالية."
     }
   },
   "onboarding": {

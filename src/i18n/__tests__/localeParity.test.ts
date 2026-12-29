@@ -164,6 +164,8 @@ const GUARDED: string[] = [
   "plans.continue.when.tomorrow",
   "plans.continue.renewsSoon.title",
   "plans.continue.updatePayment",
+  "plans.insightsEnded.body",
+  "plans.insightsEnded.title",
   "plans.manage.accessUntil",
   "plans.manage.billing",
   "plans.manage.billingInvoices",

@@ -1676,6 +1676,10 @@
     "clipTooLarge": {
       "upgradeBody": "{{plan}} erlaubt Videos bis zu {{next}}.",
       "cta": "Optionen ansehen"
+    },
+    "insightsEnded": {
+      "title": "Dein Tarif ist abgelaufen",
+      "body": "Dein Tarif {{plan}} ist am {{date}} abgelaufen. Deine Statistiken entsprechen jetzt deinem aktuellen Tarif."
     }
   },
   "onboarding": {
