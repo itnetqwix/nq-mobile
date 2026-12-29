@@ -50,6 +50,14 @@ export function canHandOffPlanToWeb(platformOs: string | null | undefined): bool
 }
 
 /**
+ * May copy suggest a bigger plan or more storage? Only where the app can sell one or open the web
+ * page for it. False on iOS store builds: there the text states the fact and nothing else.
+ */
+export function canMentionPlanUpgrade(platformOs: string | null | undefined): boolean {
+  return canPurchaseLockerPlans() || canHandOffPlanToWeb(platformOs);
+}
+
+/**
  * Server-driven banners, offers and tips carry arbitrary links. On store builds
  * that cannot sell Locker plans, never open a web link to plans, pricing or
  * checkout (Guideline 3.1.1 steering). Everything else still opens normally.

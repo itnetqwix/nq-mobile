@@ -214,6 +214,21 @@
       "monthly": "按月",
       "yearly": "按年",
       "one_time": "One month"
+    },
+    "recording": {
+      "trainer": "在课程中选择“录制”时，实时录像会保存到你的教学存储空间。",
+      "trainerQuality": "在课程中选择“录制”时，最高 {{quality}} 的实时录像会保存到你的教学存储空间。",
+      "trainee": "包含实时录制。可在课程中录制，仅保存到你的存储空间。",
+      "traineeQuality": "包含实时录制（{{quality}}）。可在课程中录制，仅保存到你的存储空间。",
+      "upgradeTrainer": "升级到 Plus，获得更大的教学存储空间和实时课程录制。",
+      "upgradeTrainee": "升级到 Plus，将实时课程录制到你的存储空间。",
+      "notIncluded": "你当前的方案不包含实时课程录制。"
+    },
+    "warning": {
+      "almostFullUpgrade": "存储空间几乎已满：请释放空间或尽快升级。",
+      "gettingFullUpgrade": "你的存储空间快满了，可以考虑升级。",
+      "almostFull": "你的存储空间几乎已满。请删除一些内容以释放空间。",
+      "gettingFull": "你的存储空间快满了。请删除一些内容以释放空间。"
     }
   },
   "locker": {
@@ -267,7 +282,13 @@
       "recordingsA11y": "打开课程录制"
     },
     "clipTooLargeTitle": "文件过大",
-    "clipTooLargeBody": "每个视频最大 {{max}}。请选择更短或分辨率更低的视频。"
+    "clipTooLargeBody": "每个视频最大 {{max}}。请选择更短或分辨率更低的视频。",
+    "storageFullInfo": "空间不足，无法完成此次上传。视频和战术方案共用你的存储空间。请删除一些内容以释放空间。",
+    "viewer": {
+      "downloadNotIncluded": "你当前的方案不包含下载此录像。",
+      "downloadRequiresPro": "下载课程录像需要 Pro 或 Max。请升级你的存储方案。",
+      "downloadFailedTitle": "下载失败"
+    }
   },
   "chats": {
     "archived": "Archived",
@@ -1707,7 +1728,8 @@
       "errorBody": "点击重试。",
       "details": "详情",
       "full": "你的存储空间已满。请释放空间或增加存储空间。",
-      "left": "剩余 {{size}}"
+      "left": "剩余 {{size}}",
+      "fullInfo": "你的存储空间已满。请删除一些内容以释放空间。"
     },
     "manage": {
       "title": "你的方案",

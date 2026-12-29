@@ -214,6 +214,21 @@
       "monthly": "Monatlich",
       "yearly": "Jährlich",
       "one_time": "One month"
+    },
+    "recording": {
+      "trainer": "Live-Aufnahme in deinen Unterrichts-Locker, wenn du in einer Lektion „Aufnehmen“ wählst.",
+      "trainerQuality": "Live-Aufnahme bis {{quality}} in deinen Unterrichts-Locker, wenn du in einer Lektion „Aufnehmen“ wählst.",
+      "trainee": "Live-Aufnahme enthalten. Nimm während einer Lektion auf; gespeichert wird nur in deinem Locker.",
+      "traineeQuality": "Live-Aufnahme enthalten ({{quality}}). Nimm während einer Lektion auf; gespeichert wird nur in deinem Locker.",
+      "upgradeTrainer": "Upgrade auf Plus für einen größeren Unterrichts-Locker und Live-Aufnahmen von Lektionen.",
+      "upgradeTrainee": "Upgrade auf Plus, um Live-Lektionen in deinem Locker aufzunehmen.",
+      "notIncluded": "Live-Aufnahmen von Lektionen sind in deinem aktuellen Tarif nicht enthalten."
+    },
+    "warning": {
+      "almostFullUpgrade": "Locker fast voll: Gib Speicher frei oder mach bald ein Upgrade.",
+      "gettingFullUpgrade": "Dein Locker füllt sich, ein Upgrade könnte sich lohnen.",
+      "almostFull": "Dein Locker ist fast voll. Lösche Inhalte, um Speicher freizugeben.",
+      "gettingFull": "Dein Locker füllt sich. Lösche Inhalte, um Speicher freizugeben."
     }
   },
   "locker": {
@@ -267,7 +282,13 @@
       "recordingsA11y": "Sitzungsaufnahmen öffnen"
     },
     "clipTooLargeTitle": "Datei zu groß",
-    "clipTooLargeBody": "Jedes Video darf bis zu {{max}} groß sein. Wähle ein kürzeres Video oder eines mit niedrigerer Auflösung."
+    "clipTooLargeBody": "Jedes Video darf bis zu {{max}} groß sein. Wähle ein kürzeres Video oder eines mit niedrigerer Auflösung.",
+    "storageFullInfo": "Für diesen Upload ist nicht genug Speicher frei. Videos und Spielpläne teilen sich deinen Speicher. Lösche einige, um Speicher freizugeben.",
+    "viewer": {
+      "downloadNotIncluded": "Das Herunterladen dieser Aufnahme ist in deinem aktuellen Tarif nicht enthalten.",
+      "downloadRequiresPro": "Zum Herunterladen von Sitzungsaufnahmen ist Pro oder Max erforderlich. Mach ein Upgrade deines Locker-Tarifs.",
+      "downloadFailedTitle": "Download fehlgeschlagen"
+    }
   },
   "chats": {
     "archived": "Archived",
@@ -1707,7 +1728,8 @@
       "errorBody": "Tippe, um es erneut zu versuchen.",
       "details": "Details",
       "full": "Dein Locker ist voll. Gib Speicher frei oder füge Speicher hinzu.",
-      "left": "{{size}} frei"
+      "left": "{{size}} frei",
+      "fullInfo": "Dein Locker ist voll. Lösche Inhalte, um Speicher freizugeben."
     },
     "manage": {
       "title": "Dein Tarif",

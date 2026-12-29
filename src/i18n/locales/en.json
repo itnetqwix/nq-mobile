@@ -477,6 +477,21 @@
       "monthly": "Monthly",
       "yearly": "Yearly",
       "one_time": "One month"
+    },
+    "recording": {
+      "trainer": "Live recording into your teaching locker when you choose Record in a lesson.",
+      "trainerQuality": "Live recording up to {{quality}} into your teaching locker when you choose Record in a lesson.",
+      "trainee": "Live recording included. Record during a lesson; saved only to your locker.",
+      "traineeQuality": "Live recording included ({{quality}}). Record during a lesson; saved only to your locker.",
+      "upgradeTrainer": "Upgrade to Plus for a larger teaching locker and live lesson recording.",
+      "upgradeTrainee": "Upgrade to Plus to record live lessons into your locker.",
+      "notIncluded": "Live lesson recording isn't included in your current plan."
+    },
+    "warning": {
+      "almostFullUpgrade": "Locker almost full: free space or upgrade soon.",
+      "gettingFullUpgrade": "Locker is getting full, consider upgrading.",
+      "almostFull": "Your locker is almost full. Delete items to free up space.",
+      "gettingFull": "Your locker is getting full. Delete items to free up space."
     }
   },
   "plans": {
@@ -570,7 +585,8 @@
       "errorBody": "Tap to try again.",
       "details": "Details",
       "full": "Your locker is full. Free up space or add storage.",
-      "left": "{{size}} free"
+      "left": "{{size}} free",
+      "fullInfo": "Your locker is full. Delete items to free up space."
     },
     "manage": {
       "title": "Your plan",
@@ -1243,7 +1259,8 @@
       "shareWithFriendsBody": "Send this video to NetQwix friends?",
       "continue": "Continue",
       "delete": "Delete",
-      "remove": "Remove"
+      "remove": "Remove",
+      "downloadNotIncluded": "Downloading this recording isn't included in your current plan."
     },
     "chips": {
       "upload": "Upload",
@@ -1252,7 +1269,8 @@
       "uploadA11y": "Open video upload",
       "gamePlansA11y": "Open game plans",
       "recordingsA11y": "Open session recordings"
-    }
+    },
+    "storageFullInfo": "There isn't enough space for this upload. Videos and game plans share your storage. Delete some to free up space."
   },
   "points": {
     "balance": "Points balance",

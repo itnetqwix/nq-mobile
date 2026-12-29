@@ -214,6 +214,21 @@
       "monthly": "Mensuel",
       "yearly": "Annuel",
       "one_time": "One month"
+    },
+    "recording": {
+      "trainer": "Enregistrement en direct dans votre Locker d'enseignement quand vous choisissez Enregistrer pendant une leçon.",
+      "trainerQuality": "Enregistrement en direct jusqu'à {{quality}} dans votre Locker d'enseignement quand vous choisissez Enregistrer pendant une leçon.",
+      "trainee": "Enregistrement en direct inclus. Enregistrez pendant une leçon ; la vidéo est conservée uniquement dans votre Locker.",
+      "traineeQuality": "Enregistrement en direct inclus ({{quality}}). Enregistrez pendant une leçon ; la vidéo est conservée uniquement dans votre Locker.",
+      "upgradeTrainer": "Passez à Plus pour un Locker d'enseignement plus grand et l'enregistrement des leçons en direct.",
+      "upgradeTrainee": "Passez à Plus pour enregistrer vos leçons en direct dans votre Locker.",
+      "notIncluded": "L'enregistrement des leçons en direct n'est pas inclus dans votre offre actuelle."
+    },
+    "warning": {
+      "almostFullUpgrade": "Locker presque plein : libérez de l'espace ou passez bientôt à une offre supérieure.",
+      "gettingFullUpgrade": "Votre Locker se remplit, pensez à passer à une offre supérieure.",
+      "almostFull": "Votre Locker est presque plein. Supprimez des éléments pour libérer de l'espace.",
+      "gettingFull": "Votre Locker se remplit. Supprimez des éléments pour libérer de l'espace."
     }
   },
   "locker": {
@@ -267,7 +282,13 @@
       "recordingsA11y": "Ouvrir les enregistrements de séances"
     },
     "clipTooLargeTitle": "Fichier trop volumineux",
-    "clipTooLargeBody": "Chaque vidéo peut peser jusqu'à {{max}}. Choisissez une vidéo plus courte ou de plus faible résolution."
+    "clipTooLargeBody": "Chaque vidéo peut peser jusqu'à {{max}}. Choisissez une vidéo plus courte ou de plus faible résolution.",
+    "storageFullInfo": "Il n'y a pas assez d'espace pour cet envoi. Les vidéos et les plans de jeu partagent votre stockage. Supprimez-en pour libérer de l'espace.",
+    "viewer": {
+      "downloadNotIncluded": "Le téléchargement de cet enregistrement n'est pas inclus dans votre offre actuelle.",
+      "downloadRequiresPro": "Le téléchargement des enregistrements de séances nécessite Pro ou Max. Passez à une offre Locker supérieure.",
+      "downloadFailedTitle": "Échec du téléchargement"
+    }
   },
   "chats": {
     "archived": "Archived",
@@ -1707,7 +1728,8 @@
       "errorBody": "Touchez pour réessayer.",
       "details": "Détails",
       "full": "Votre Locker est plein. Libérez de l'espace ou ajoutez du stockage.",
-      "left": "{{size}} disponibles"
+      "left": "{{size}} disponibles",
+      "fullInfo": "Votre Locker est plein. Supprimez des éléments pour libérer de l'espace."
     },
     "manage": {
       "title": "Votre offre",

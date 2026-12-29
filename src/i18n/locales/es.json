@@ -269,6 +269,21 @@
       "monthly": "Mensual",
       "yearly": "Anual",
       "one_time": "One month"
+    },
+    "recording": {
+      "trainer": "Grabación en vivo en tu locker de enseñanza cuando eliges Grabar en una lección.",
+      "trainerQuality": "Grabación en vivo de hasta {{quality}} en tu locker de enseñanza cuando eliges Grabar en una lección.",
+      "trainee": "Grabación en vivo incluida. Graba durante una lección; se guarda solo en tu locker.",
+      "traineeQuality": "Grabación en vivo incluida ({{quality}}). Graba durante una lección; se guarda solo en tu locker.",
+      "upgradeTrainer": "Mejora a Plus para tener un locker de enseñanza más grande y grabar lecciones en vivo.",
+      "upgradeTrainee": "Mejora a Plus para grabar lecciones en vivo en tu locker.",
+      "notIncluded": "La grabación de lecciones en vivo no está incluida en tu plan actual."
+    },
+    "warning": {
+      "almostFullUpgrade": "Locker casi lleno: libera espacio o mejora tu plan pronto.",
+      "gettingFullUpgrade": "Tu locker se está llenando, considera mejorar tu plan.",
+      "almostFull": "Tu locker está casi lleno. Elimina elementos para liberar espacio.",
+      "gettingFull": "Tu locker se está llenando. Elimina elementos para liberar espacio."
     }
   },
   "locker": {
@@ -331,7 +346,13 @@
       "recordingsA11y": "Abrir grabaciones de sesiones"
     },
     "clipTooLargeTitle": "Archivo demasiado grande",
-    "clipTooLargeBody": "Cada video puede pesar hasta {{max}}. Elige un video más corto o de menor resolución."
+    "clipTooLargeBody": "Cada video puede pesar hasta {{max}}. Elige un video más corto o de menor resolución.",
+    "storageFullInfo": "No hay espacio suficiente para esta subida. Los videos y los planes de juego comparten tu almacenamiento. Elimina algunos para liberar espacio.",
+    "viewer": {
+      "downloadNotIncluded": "Descargar esta grabación no está incluido en tu plan actual.",
+      "downloadRequiresPro": "Para descargar grabaciones de sesiones necesitas Pro o Max. Mejora tu plan del locker.",
+      "downloadFailedTitle": "Error al descargar"
+    }
   },
   "chats": {
     "archived": "Archived",
@@ -1843,7 +1864,8 @@
       "errorBody": "Toca para volver a intentarlo.",
       "details": "Detalles",
       "full": "Tu locker está lleno. Libera espacio o añade almacenamiento.",
-      "left": "{{size}} libres"
+      "left": "{{size}} libres",
+      "fullInfo": "Tu locker está lleno. Elimina elementos para liberar espacio."
     },
     "manage": {
       "title": "Tu plan",

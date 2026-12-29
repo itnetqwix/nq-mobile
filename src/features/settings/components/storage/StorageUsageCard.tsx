@@ -1,7 +1,8 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { AppText, Card, StaggerIn, UsageBar } from "../../../../components/ui";
+import { canMentionPlanUpgrade } from "../../../../config/storePolicy";
 import { currentPlanRecordingCopy, storageUsageWarning } from "../../../../lib/locker/planDisplay";
 import { formatStorageGb } from "../../../../lib/storageLimits";
 import { radii, space, useThemeColors } from "../../../../theme";
@@ -20,7 +21,8 @@ export function StorageUsageCard({ info, used, quota, pct, isTrainer }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
   const critical = pct >= 95 || info?.fairUse?.level === "critical";
-  const warning = info?.fairUse?.message || storageUsageWarning(pct);
+  const canMentionUpgrade = canMentionPlanUpgrade(Platform.OS);
+  const warning = storageUsageWarning(pct, info?.fairUse?.message, canMentionUpgrade, t);
   const barColor = critical ? c.danger : pct >= 80 ? c.warning : c.brandNavy;
 
   return (
@@ -71,11 +73,15 @@ export function StorageUsageCard({ info, used, quota, pct, isTrainer }: Props) {
           </AppText>
         ) : null}
         <AppText variant="caption" tone="muted" style={styles.line}>
-          {currentPlanRecordingCopy({
-            recordingEnabled: info?.recordingEnabled,
-            recordingQualityLabel: info?.recordingQualityLabel,
-            isTrainer,
-          })}
+          {currentPlanRecordingCopy(
+            {
+              recordingEnabled: info?.recordingEnabled,
+              recordingQualityLabel: info?.recordingQualityLabel,
+              isTrainer,
+            },
+            canMentionUpgrade,
+            t
+          )}
         </AppText>
       </Card>
     </StaggerIn>

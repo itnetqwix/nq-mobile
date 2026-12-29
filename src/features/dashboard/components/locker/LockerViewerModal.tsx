@@ -6,6 +6,7 @@ import {
   PanResponder,
   Linking,
   Modal,
+  Platform,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -46,6 +47,8 @@ import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Icon } from "@/components/ui";
+import { canMentionPlanUpgrade } from "../../../../config/storePolicy";
+import { recordingDownloadBlocked, recordingDownloadError } from "./planLimitCopy";
 import { viewerTopBarHidden } from "./viewerChrome";
 
 /** Lazy load — avoids startup crash when Android dev client predates expo-screen-orientation. */
@@ -370,7 +373,8 @@ export function LockerViewerModal({
             ?.recordingDownloadEnabled === true
         );
       })
-      .catch(() => setCanDownloadRecording(false));
+      // iOS says "not included in your plan", so it must be known: leave it to the server when it is not.
+      .catch(() => setCanDownloadRecording(canMentionPlanUpgrade(Platform.OS) ? false : null));
   }, [visible, recordingSessionId]);
 
   const nativeMode = resolvedMode === "video" ? "video" : "image";
@@ -589,10 +593,7 @@ export function LockerViewerModal({
     if (recordingSessionId && canDownloadRecording === false) {
       Alert.alert(
         t("locker.viewer.downloadFailedTitle"),
-        t("locker.viewer.downloadRequiresPro", {
-          defaultValue:
-            "Downloading session recordings requires Pro or Max. Upgrade your locker plan.",
-        })
+        recordingDownloadBlocked(t)
       );
       return;
     }
@@ -623,13 +624,7 @@ export function LockerViewerModal({
               } catch (e: unknown) {
                 Alert.alert(
                   t("locker.viewer.downloadFailedTitle"),
-                  getApiErrorMessage(
-                    e,
-                    t("locker.viewer.downloadRequiresPro", {
-                      defaultValue:
-                        "Downloading session recordings requires Pro or Max. Upgrade your locker plan.",
-                    })
-                  )
+                  recordingDownloadError(e, t)
                 );
                 return;
               }

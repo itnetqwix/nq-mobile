@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { AppText, Icon, PressableScale, Pill, Skeleton, StaggerIn, UsageBar } from "../../../components/ui";
 import { haptics } from "../../../lib/haptics";
@@ -10,7 +10,7 @@ import { formatStorageGb } from "../../../lib/storageLimits";
 import { openHomeStackScreen } from "../../../navigation/openShellSurface";
 import { radii, space, useThemeColors } from "../../../theme";
 import { fetchStorageInfo } from "../../home/api/homeApi";
-import { canPurchaseLockerPlans } from "../../../config/storePolicy";
+import { canMentionPlanUpgrade, canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { usePlanSheet } from "../PlanSheetContext";
 
 type Props = { index?: number; /** Tighter spacing for list headers (Locker, Recordings). */ compact?: boolean };
@@ -95,7 +95,9 @@ export function PlanSummaryCard({ index = 0, compact }: Props) {
             <UsageBar pct={Math.max(pct, used > 0 ? 2 : 0)} height={8} color={meterColor} />
             <AppText variant="caption" tone="muted">
               {pct >= 100
-                ? t("plans.summary.full", { defaultValue: "Your locker is full. Free up space or add storage." })
+                ? canMentionPlanUpgrade(Platform.OS)
+                  ? t("plans.summary.full", { defaultValue: "Your locker is full. Free up space or add storage." })
+                  : t("plans.summary.fullInfo", { defaultValue: "Your locker is full. Delete items to free up space." })
                 : t("plans.summary.left", { defaultValue: "{{size}} free", size: formatStorageGb(left) })}
             </AppText>
             {!canBuy ? (

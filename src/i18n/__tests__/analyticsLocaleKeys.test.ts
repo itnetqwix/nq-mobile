@@ -29,6 +29,8 @@ const SOURCES = [
   "features/settings/components/storage",
   "features/settings/lib/managePlanActions.ts",
   "features/settings/screens/StoragePlanScreen.tsx",
+  "features/dashboard/components/locker/planLimitCopy.ts",
+  "lib/locker/planDisplay.ts",
 ];
 
 function filesUnder(rel: string): string[] {
@@ -155,6 +157,16 @@ describe("counts resolve in the language itself", () => {
  * `planWebAction.test.ts` checks the rendered screens; this checks every string, in every language.
  */
 describe("analytics copy that iOS can show has no steering", () => {
+  /** Storage and download limits: the wording for Android and purchase builds; iOS has its own keys. */
+  const LIMIT_COPY_WITH_UPGRADE = [
+    "storage.recording.upgradeTrainer",
+    "storage.recording.upgradeTrainee",
+    "storage.warning.almostFullUpgrade",
+    "storage.warning.gettingFullUpgrade",
+    "plans.summary.full",
+    "locker.storageFullBody",
+    "locker.viewer.downloadRequiresPro",
+  ];
   /** Shown only behind `canPurchaseLockerPlans()` or `canHandOffPlanToWeb()`, both false on iOS store builds. */
   const NOT_ON_IOS = [
     "trainerInsights.v2.upgrade",
@@ -164,21 +176,22 @@ describe("analytics copy that iOS can show has no steering", () => {
     "trainerInsights.v2.changeEnded",
     "trainerInsights.actions.plans",
     "earningsTrends.viewPlans",
+    ...LIMIT_COPY_WITH_UPGRADE,
   ];
   const ANYWHERE = /https?:|www\.|netqwix\.(com|online)|[$€£¥₽₩]\s?\d/i;
   const STEERING: Record<string, RegExp> = {
-    en: /web ?site|\bweb\b|\bvisit\b|renew|\bbuy\b|purchase|upgrade|see plans|view locker plans/i,
-    ar: /الموقع|الويب|جدّد|تجديد|شراء|اشترِ|ترقية|عرض الخطط/,
-    de: /website|webseite|\bweb\b|verlänger|kaufen|upgrad|tarife ansehen/i,
-    es: /sitio|\bweb\b|renuev|renov|comprar|mejorar|ver planes/i,
-    fr: /\bsite\b|\bweb\b|renouvel|achet|passer à|voir les offres/i,
-    ja: /サイト|ウェブ|購入|アップグレード|更新すると|今すぐ更新|プランを見る/,
-    ko: /사이트|웹|구매|갱신|업그레이드|플랜 보기/,
-    ru: /сайт|веб|продл|купи|повысить|посмотреть тарифы/i,
-    zh: /网站|网页|购买|续订|升级|查看方案/,
+    en: /web ?site|\bweb\b|\bvisit\b|renew|\bbuy\b|purchase|upgrad|add storage|see plans|view locker plans/i,
+    ar: /الموقع|الويب|جدّد|تجديد|شراء|اشترِ|ترقية|الترقية|أضف مساحة تخزين|عرض الخطط/,
+    de: /website|webseite|\bweb\b|verlänger|kaufen|upgrad|erweitere|füge speicher|tarife ansehen/i,
+    es: /sitio|\bweb\b|renuev|renov|comprar|mejorar|mejora (a|tu plan)|añade almacenamiento|ver planes/i,
+    fr: /\bsite\b|\bweb\b|renouvel|achet|passer à|passez (bientôt )?à (?!votre)|ajoutez du stockage|voir les offres/i,
+    ja: /サイト|ウェブ|購入|アップグレード|更新すると|今すぐ更新|プランを見る|容量を空けるか追加/,
+    ko: /사이트|웹|구매|갱신|업그레이드|플랜 보기|저장 공간을 추가/,
+    ru: /сайт|веб|продл|купи|повысить|перейдите на|перейти на|добавьте хранилище|посмотреть тарифы/i,
+    zh: /网站|网页|购买|续订|升级|查看方案|增加存储空间/,
   };
   const iosKeys = KEYS.filter(
-    (k) => /^(trainerInsights\.(v2|range|weekday|screenTitle|error|rangeShort|refresh)|earningsTrends\.|plans\.insightsEnded|plans\.summary\.(error|details|full|left))/.test(k) && !NOT_ON_IOS.includes(k)
+    (k) => /^(trainerInsights\.(v2|range|weekday|screenTitle|error|rangeShort|refresh)|earningsTrends\.|plans\.insightsEnded|plans\.summary\.(error|details|full|left)|storage\.(recording|warning)\.|locker\.(storageFull|viewer\.download))/.test(k) && !NOT_ON_IOS.includes(k)
   );
 
   it.each(["en", ...CODES])("%s", (code) => {
@@ -187,7 +200,9 @@ describe("analytics copy that iOS can show has no steering", () => {
     expect(bad).toEqual([]);
   });
 
-  it.each(["en", ...CODES])("%s: the patterns do catch the Android-only renew text", (code) => {
-    expect(variants(tree(code), "trainerInsights.v2.changeEnded")[0]).toMatch(STEERING[code]);
+  it.each(["en", ...CODES])("%s: the patterns do catch the Android-only wording", (code) => {
+    for (const key of ["trainerInsights.v2.changeEnded", ...LIMIT_COPY_WITH_UPGRADE]) {
+      expect([key, variants(tree(code), key)[0]]).toEqual([key, expect.stringMatching(STEERING[code])]);
+    }
   });
 });

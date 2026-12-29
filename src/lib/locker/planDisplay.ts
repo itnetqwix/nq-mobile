@@ -59,29 +59,49 @@ export function planBullets(
   };
 }
 
-export function currentPlanRecordingCopy(opts: {
-  recordingEnabled?: boolean;
-  recordingQualityLabel?: string | null;
-  isTrainer?: boolean;
-}): string {
+type Translate = (key: string, vars?: Record<string, unknown>) => string;
+
+/** `canMentionUpgrade`: `canMentionPlanUpgrade(Platform.OS)`. Without it the text only states the fact. */
+export function currentPlanRecordingCopy(
+  opts: {
+    recordingEnabled?: boolean;
+    recordingQualityLabel?: string | null;
+    isTrainer?: boolean;
+  },
+  canMentionUpgrade: boolean,
+  t: Translate
+): string {
   const quality = opts.recordingQualityLabel;
   if (opts.recordingEnabled) {
-    const tier = quality ? ` up to ${quality}` : "";
-    return opts.isTrainer
-      ? `Live recording${tier} into your teaching locker when you choose Record in a lesson.`
-      : `Live recording included${quality ? ` (${quality})` : ""}. Record during a lesson; saved only to your locker.`;
+    if (opts.isTrainer) {
+      return quality ? t("storage.recording.trainerQuality", { quality }) : t("storage.recording.trainer");
+    }
+    return quality ? t("storage.recording.traineeQuality", { quality }) : t("storage.recording.trainee");
   }
-  return opts.isTrainer
-    ? "Upgrade to Plus for a larger teaching locker and live lesson recording."
-    : "Upgrade to Plus to record live lessons into your locker.";
+  if (!canMentionUpgrade) return t("storage.recording.notIncluded");
+  return t(opts.isTrainer ? "storage.recording.upgradeTrainer" : "storage.recording.upgradeTrainee");
 }
 
 export const RECOMMENDED_STORAGE_PLAN_ID = "pro_10gb";
 
-export function storageUsageWarning(pct: number): string | null {
-  if (pct >= 95) return "Locker almost full: free space or upgrade soon.";
-  if (pct >= 80) return "Locker is getting full, consider upgrading.";
-  return null;
+/**
+ * Text under the usage bar. The server's own message suggests upgrading, so it is only used where
+ * that is allowed.
+ */
+export function storageUsageWarning(
+  pct: number,
+  serverMessage: string | null | undefined,
+  canMentionUpgrade: boolean,
+  t: Translate
+): string | null {
+  if (canMentionUpgrade) {
+    if (serverMessage) return serverMessage;
+    if (pct >= 95) return t("storage.warning.almostFullUpgrade");
+    return pct >= 80 ? t("storage.warning.gettingFullUpgrade") : null;
+  }
+  if (pct >= 100) return t("plans.summary.fullInfo");
+  if (pct >= 95) return t("storage.warning.almostFull");
+  return pct >= 80 ? t("storage.warning.gettingFull") : null;
 }
 
 const PLAN_RANK: Record<string, number> = {

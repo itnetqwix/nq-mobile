@@ -59,6 +59,7 @@ import { track } from "../../../../lib/analytics";
 import { usePlanSheet } from "../../../plans/PlanSheetContext";
 import { suggestPlanForClip } from "../../../plans/clipLimit";
 import { markUploadBlocked } from "../../../plans/uploadBlockedStore";
+import { storageFullBody } from "./planLimitCopy";
 import { nextTier } from "../../../plans/upgradeNudge";
 
 async function generateVideoThumbUri(
@@ -884,7 +885,7 @@ export function ClipUploadModal({
               if (user?._id) markUploadBlocked(String(user._id));
               Alert.alert(
                 t("locker.storageFullTitle"),
-                t("locker.storageFullBody"),
+                storageFullBody(t),
                 [
                   { text: t("common.ok") },
                   ...(canBuy && suggested
@@ -1122,7 +1123,7 @@ export function ClipUploadModal({
           if (user?._id) markUploadBlocked(String(user._id));
           Alert.alert(
             t("locker.storageFullTitle"),
-            t("locker.storageFullBody"),
+            storageFullBody(t),
             [{ text: t("common.ok") }]
           );
           return;
