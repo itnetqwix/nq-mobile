@@ -6,6 +6,7 @@ import React from "react";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 
 const mockPlatform = { OS: "ios" };
+const mockLang = { code: "en" };
 const mockOpenURL = jest.fn((_url: string) => Promise.resolve());
 const mockAlert = jest.fn();
 let mockAppStateListener: ((s: string) => void) | null = null;
@@ -24,13 +25,12 @@ jest.mock("react-native", () =>
   })
 );
 jest.mock("@/i18n/useAppTranslation", () => {
-  const en = require("../../../i18n/locales/en.json");
   const t = (key: string, vars: Record<string, unknown> = {}) => {
-    const hit = key.split(".").reduce((n: any, k) => n?.[k], en);
+    const hit = key.split(".").reduce((n: any, k) => n?.[k], require(`../../../i18n/locales/${mockLang.code}.json`));
     const text = typeof hit === "string" ? hit : String(vars.defaultValue ?? key);
     return text.replace(/\{\{\s*(\w+)\s*\}\}/g, (_: string, k: string) => String(vars[k] ?? ""));
   };
-  return { useAppTranslation: () => ({ t, i18n: { language: "en-US" } }) };
+  return { useAppTranslation: () => ({ t, i18n: { language: mockLang.code === "en" ? "en-US" : mockLang.code } }) };
 }, { virtual: true });
 const mockUi = () => {
   const { host } = require("../../auth/__tests__/support/rn");
@@ -135,6 +135,7 @@ const press = (label: string) =>
   });
 
 beforeEach(() => {
+  mockLang.code = "en";
   delete process.env.EXPO_PUBLIC_LOCKER_PLAN_PURCHASE;
   delete process.env.EXPO_PUBLIC_IOS_PLAN_PURCHASE;
   jest.clearAllMocks();
@@ -168,6 +169,26 @@ describe("iOS: information only", () => {
     expect(copy).not.toMatch(STEERING);
     expect(copy).not.toContain("$");
     expect(labels()).toEqual([]);
+  });
+
+  it.each(["ar", "de", "es", "fr", "ja", "ko", "ru", "zh"])("%s: translated, and still no way to pay", (code) => {
+    mockLang.code = code;
+    const locale = require(`../../../i18n/locales/${code}.json`);
+    const { v2, actions } = locale.trainerInsights;
+    const callsToPay = [
+      v2.renew, v2.upgrade, v2.seePlans, actions.plans, locale.earningsTrends.viewPlans,
+      locale.plans.continue.renew, locale.plans.continue.choosePlan, v2.changeEnded.split(/[.。]/).slice(-2)[0].trim(),
+    ];
+    for (const Screen of [TrainerInsightsScreen, EarningsTrendsCard]) {
+      render(Screen);
+      if (Screen === TrainerInsightsScreen) tapLockedRange();
+      const copy = copyOnScreen();
+      expect(copy).toContain(Screen === TrainerInsightsScreen ? v2.more : locale.earningsTrends.lockedOn.replace("{{plan}}", "Pro"));
+      expect(callsToPay.filter((text) => copy.includes(text))).toEqual([]);
+      expect(copy).not.toMatch(STEERING);
+      expect(labels()).toEqual([]);
+      act(() => tree!.unmount());
+    }
   });
 });
 
