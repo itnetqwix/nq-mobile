@@ -288,7 +288,18 @@
       "downloadNotIncluded": "Скачивание этой записи не входит в ваш текущий тариф.",
       "downloadRequiresPro": "Для скачивания записей сеансов нужен Pro или Max. Перейдите на другой тариф хранилища.",
       "downloadFailedTitle": "Не удалось скачать"
-    }
+    },
+    "limit": {
+      "storage": "Недостаточно места в хранилище, чтобы сохранить это.",
+      "downloadQuality": "Качество этой записи выше, чем доступно для скачивания в вашем текущем тарифе. Её по-прежнему можно смотреть в приложении.",
+      "sharing": "Возможность делиться записями уроков не входит в ваш текущий тариф.",
+      "dailyShare": "Вы достигли сегодняшнего лимита на отправку клипов друзьям.",
+      "portfolio": "Вы достигли числа объектов портфолио, доступного в вашем текущем тарифе.",
+      "friendStorage": "{{name}}: занято {{used}} из {{quota}}. Для этого не хватает места.",
+      "other": "Это не входит в ваш текущий тариф."
+    },
+    "emailShareStorageFullTitle": "{{name}}: хранилище заполнено",
+    "emailShareStorageFullBody": "{{name}}: занято {{used}} из {{quota}}. Чтобы вы могли поделиться, владельцу хранилища нужно освободить место или повысить тариф."
   },
   "chats": {
     "archived": "Archived",
@@ -773,6 +784,10 @@
     "userDefault": "User",
     "privacy": {
       "sectionHint": "Что друзья могут просматривать и загружать."
+    },
+    "uploadForFriend": {
+      "storageFullTitle": "{{name}}: хранилище заполнено",
+      "storageFullBody": "{{name}}: занято {{used}} из {{quota}}. Чтобы вы могли загрузить файл, владельцу хранилища нужно освободить место или повысить тариф."
     }
   },
   "dashboardHome": {
@@ -808,8 +823,12 @@
     "acceptRequestA11y": "Accept friend request from {{name}}",
     "rejectRequestA11y": "Reject friend request from {{name}}",
     "pendingSessionRequestsBanner_one": "Ожидает запрос на занятие: {{count}}",
+    "pendingSessionRequestsBanner_few": "Ожидают запросы на занятия: {{count}}",
+    "pendingSessionRequestsBanner_many": "Ожидают запросы на занятия: {{count}}",
     "pendingSessionRequestsBanner_other": "Ожидают запросы на занятия: {{count}}",
     "pendingRequestA11y_one": "Запрос на занятие ждёт подтверждения эксперта: {{count}}",
+    "pendingRequestA11y_few": "Запросы на занятия ждут подтверждения эксперта: {{count}}",
+    "pendingRequestA11y_many": "Запросы на занятия ждут подтверждения эксперта: {{count}}",
     "pendingRequestA11y_other": "Запросы на занятия ждут подтверждения эксперта: {{count}}"
   },
   "notifications": {
@@ -941,7 +960,9 @@
     "errLink": "Введите верную ссылку или ник",
     "hourlyRateRange": "От ${{min}} до ${{max}} в час",
     "teachingStylePlaceholder": "Как вы обычно тренируете?",
-    "curriculumPlaceholder": "Что обычно входит в занятия?"
+    "curriculumPlaceholder": "Что обычно входит в занятия?",
+    "featuredMediaLimitTitle": "Достигнут лимит тарифа",
+    "featuredMediaLimitBody": "Максимум объектов портфолио по вашему тарифу: {{count}}. Чтобы добавить больше, нужно повысить тариф."
   },
   "invites": {
     "title": "Invite friends",
@@ -1221,8 +1242,12 @@
     "tipAddSlots": "Add more open slots this week to get more bookings.",
     "tipGoLive": "Turn on Go live when you're ready for instant lessons.",
     "pendingRequests_one": "Запросы на занятия: {{count}}",
+    "pendingRequests_few": "Запросы на занятия: {{count}}",
+    "pendingRequests_many": "Запросы на занятия: {{count}}",
     "pendingRequests_other": "Запросы на занятия: {{count}}",
     "pendingA11y_one": "Проверить запросы на занятия: {{count}}",
+    "pendingA11y_few": "Проверить запросы на занятия: {{count}}",
+    "pendingA11y_many": "Проверить запросы на занятия: {{count}}",
     "pendingA11y_other": "Проверить запросы на занятия: {{count}}"
   },
   "continueBooking": {
@@ -2149,6 +2174,8 @@
     "gracePeriodBody": "На завершение проверки осталось: {{days}}. До этого вы можете пользоваться приложением.",
     "gracePeriodCta": "Начать проверку →",
     "days_one": "{{count}} день",
+    "days_few": "{{count}} дн.",
+    "days_many": "{{count}} дн.",
     "days_other": "{{count}} дн.",
     "contactSupport": "Написать в поддержку"
   },
@@ -2193,5 +2220,11 @@
     "planCheckFailedBody": "Попробуйте ещё раз чуть позже.",
     "planCheckFailedToast": "Сейчас не удалось проверить ваш тариф. Попробуйте ещё раз чуть позже.",
     "retry": "Повторить"
+  },
+  "calling": {
+    "gamePlan": {
+      "storageFull": "Хранилище заполнено",
+      "storageFullBody": "Вы достигли лимита хранилища. Повысить тариф можно в разделе «Настройки → Тариф хранилища»."
+    }
   }
 }

@@ -2,6 +2,8 @@ import { Alert } from "react-native";
 import type { TFunction } from "i18next";
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
+import { emailShareStorageFullBody } from "../dashboard/components/locker/planLimitCopy";
+import { planSafeServerText } from "../../lib/locker/planRefusal";
 import { formatStorageGb } from "../../lib/storageLimits";
 import type { FriendUploadStorageInfo } from "../friends/friendUploadStorageLogic";
 import { wouldExceedFriendStorage } from "../friends/friendUploadStorageLogic";
@@ -27,7 +29,8 @@ export async function fetchEmailSharePreview(
     email,
     ...(fileSizeBytes != null && fileSizeBytes > 0 ? { fileSizeBytes } : {}),
   });
-  return (res.data?.data ?? res.data) as EmailSharePreview;
+  const preview = (res.data?.data ?? res.data) as EmailSharePreview;
+  return preview?.message ? { ...preview, message: planSafeServerText(preview.message) } : preview;
 }
 
 export async function assertEmailShareFitsStorage(args: {
@@ -59,13 +62,14 @@ export async function assertEmailShareFitsStorage(args: {
           name,
           defaultValue: "{{name}}'s storage is full",
         }),
-        args.t("locker.emailShareStorageFullBody", {
-          name,
-          used: formatStorageGb(preview.storage.usedBytes),
-          quota: formatStorageGb(preview.storage.quotaBytes),
-          defaultValue:
-            "{{name}} has used {{used}} of {{quota}}. They need to free space or upgrade before you can share.",
-        })
+        emailShareStorageFullBody(
+          {
+            name,
+            used: formatStorageGb(preview.storage.usedBytes),
+            quota: formatStorageGb(preview.storage.quotaBytes),
+          },
+          args.t
+        )
       );
       return false;
     }

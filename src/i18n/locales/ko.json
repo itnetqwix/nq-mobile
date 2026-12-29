@@ -288,7 +288,18 @@
       "downloadNotIncluded": "현재 플랜에는 이 녹화의 다운로드가 포함되지 않아요.",
       "downloadRequiresPro": "세션 녹화를 다운로드하려면 Pro 또는 Max가 필요해요. 보관함 플랜을 업그레이드하세요.",
       "downloadFailedTitle": "다운로드하지 못했어요"
-    }
+    },
+    "limit": {
+      "storage": "저장할 공간이 부족해요.",
+      "downloadQuality": "이 녹화는 현재 플랜의 다운로드 화질보다 높아요. 앱에서는 계속 재생할 수 있어요.",
+      "sharing": "레슨 녹화 공유는 현재 플랜에 포함되어 있지 않아요.",
+      "dailyShare": "오늘 친구에게 공유할 수 있는 클립 한도에 도달했어요.",
+      "portfolio": "현재 플랜에서 등록할 수 있는 포트폴리오 항목 수에 도달했어요.",
+      "friendStorage": "{{name}} 님이 {{quota}} 중 {{used}}를 사용했어요. 남은 공간이 부족해요.",
+      "other": "현재 플랜에 포함되어 있지 않아요."
+    },
+    "emailShareStorageFullTitle": "{{name}} 님의 저장 공간이 가득 찼어요",
+    "emailShareStorageFullBody": "{{name}} 님이 {{quota}} 중 {{used}}를 사용했어요. 공유하려면 상대방이 공간을 비우거나 업그레이드해야 해요."
   },
   "chats": {
     "archived": "Archived",
@@ -773,6 +784,10 @@
     "userDefault": "User",
     "privacy": {
       "sectionHint": "친구가 볼 수 있거나 업로드할 수 있는 항목을 관리합니다."
+    },
+    "uploadForFriend": {
+      "storageFullTitle": "{{name}} 님의 저장 공간이 가득 찼어요",
+      "storageFullBody": "{{name}} 님이 {{quota}} 중 {{used}}를 사용했어요. 업로드하려면 상대방이 공간을 비우거나 플랜을 업그레이드해야 해요."
     }
   },
   "dashboardHome": {
@@ -941,7 +956,9 @@
     "errLink": "올바른 링크나 아이디를 입력하세요",
     "hourlyRateRange": "시간당 ${{min}}~${{max}}",
     "teachingStylePlaceholder": "주로 어떻게 코칭하나요?",
-    "curriculumPlaceholder": "레슨에서 주로 무엇을 다루나요?"
+    "curriculumPlaceholder": "레슨에서 주로 무엇을 다루나요?",
+    "featuredMediaLimitTitle": "플랜 한도에 도달했어요",
+    "featuredMediaLimitBody": "보관함 플랜에서는 포트폴리오 항목을 {{count}}개까지 등록할 수 있어요. 더 추가하려면 업그레이드하세요."
   },
   "invites": {
     "title": "Invite friends",
@@ -2189,5 +2206,11 @@
     "planCheckFailedBody": "잠시 후 다시 시도하세요.",
     "planCheckFailedToast": "지금은 플랜을 확인할 수 없어요. 잠시 후 다시 시도하세요.",
     "retry": "다시 시도"
+  },
+  "calling": {
+    "gamePlan": {
+      "storageFull": "저장 공간이 가득 찼어요",
+      "storageFullBody": "저장 한도에 도달했어요. 설정 → 저장 공간 플랜에서 업그레이드하세요."
+    }
   }
 }

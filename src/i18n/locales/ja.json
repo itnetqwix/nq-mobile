@@ -288,7 +288,18 @@
       "downloadNotIncluded": "現在のプランには、この録画のダウンロードは含まれていません。",
       "downloadRequiresPro": "セッション録画のダウンロードにはProまたはMaxが必要です。ロッカープランをアップグレードしてください。",
       "downloadFailedTitle": "ダウンロードできませんでした"
-    }
+    },
+    "limit": {
+      "storage": "保存するための空き容量が足りません。",
+      "downloadQuality": "この録画は、現在のプランのダウンロード画質を超えています。アプリ内では引き続き再生できます。",
+      "sharing": "レッスン録画の共有は、現在のプランに含まれていません。",
+      "dailyShare": "友だちへのクリップ共有は、本日の上限に達しました。",
+      "portfolio": "現在のプランで登録できるポートフォリオの件数に達しました。",
+      "friendStorage": "{{name}}さんは{{quota}}中{{used}}を使用しています。空き容量が足りません。",
+      "other": "これは現在のプランに含まれていません。"
+    },
+    "emailShareStorageFullTitle": "{{name}}さんのストレージがいっぱいです",
+    "emailShareStorageFullBody": "{{name}}さんは{{quota}}中{{used}}を使用しています。共有するには、相手が空き容量を増やすか、アップグレードする必要があります。"
   },
   "chats": {
     "archived": "Archived",
@@ -773,6 +784,10 @@
     "userDefault": "User",
     "privacy": {
       "sectionHint": "友達が閲覧・アップロードできる内容を管理します。"
+    },
+    "uploadForFriend": {
+      "storageFullTitle": "{{name}}さんのストレージがいっぱいです",
+      "storageFullBody": "{{name}}さんは{{quota}}中{{used}}を使用しています。アップロードするには、相手が空き容量を増やすか、プランをアップグレードする必要があります。"
     }
   },
   "dashboardHome": {
@@ -941,7 +956,9 @@
     "errLink": "有効なリンクかユーザー名を入力してください",
     "hourlyRateRange": "1時間あたり ${{min}}〜${{max}}",
     "teachingStylePlaceholder": "普段の指導方法は？",
-    "curriculumPlaceholder": "レッスンで扱う内容は？"
+    "curriculumPlaceholder": "レッスンで扱う内容は？",
+    "featuredMediaLimitTitle": "プランの上限に達しました",
+    "featuredMediaLimitBody": "ロッカープランで登録できるポートフォリオは{{count}}件までです。追加するにはアップグレードしてください。"
   },
   "invites": {
     "title": "Invite friends",
@@ -2189,5 +2206,11 @@
     "planCheckFailedBody": "しばらくしてからもう一度お試しください。",
     "planCheckFailedToast": "現在プランを確認できません。しばらくしてからもう一度お試しください。",
     "retry": "もう一度試す"
+  },
+  "calling": {
+    "gamePlan": {
+      "storageFull": "ストレージがいっぱいです",
+      "storageFullBody": "保存容量の上限に達しました。「設定 → ストレージプラン」でアップグレードできます。"
+    }
   }
 }

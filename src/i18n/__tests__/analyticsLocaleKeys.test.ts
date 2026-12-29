@@ -31,6 +31,7 @@ const SOURCES = [
   "features/settings/screens/StoragePlanScreen.tsx",
   "features/dashboard/components/locker/planLimitCopy.ts",
   "lib/locker/planDisplay.ts",
+  "lib/locker/planRefusal.ts",
 ];
 
 function filesUnder(rel: string): string[] {
@@ -50,6 +51,8 @@ const leaves = (node: string | Tree, prefix: string): string[] =>
 
 const SUFFIXES = ["", "_zero", "_one", "_two", "_few", "_many", "_other"];
 const baseKey = (key: string) => key.replace(/_(zero|one|two|few|many|other)$/, "");
+/** An Arabic noun in the dual already says "two", so that form leaves the number out. */
+const dual = (root: Tree, key: string) => (root === LOCALES.ar ? get(root, `${key}_two`) : undefined);
 /** The texts behind a key: the plain one and any plural forms. */
 const variants = (root: Tree, key: string) =>
   SUFFIXES.map((s) => get(root, key + s)).filter((v): v is string => typeof v === "string" && v.length > 0);
@@ -77,6 +80,11 @@ const RUNTIME_KEYS = [
   ...["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => `trainerInsights.weekday.${d}`),
   ...["d7", "d30", "d90", "d180", "d365"].map((d) => `trainerInsights.rangeShort.${d}`),
   ...FEATURE_ROWS.map((r) => `plans.compare.feature.${r.id}`),
+  // Titles of the limit alerts; their screens read many other keys that are not translated yet.
+  "calling.gamePlan.storageFull",
+  "profile.featuredMediaLimitTitle",
+  "friends.uploadForFriend.storageFullTitle",
+  "locker.emailShareStorageFullTitle",
 ];
 
 const SOURCE_KEYS = [...keysInSource(), ...RUNTIME_KEYS];
@@ -123,7 +131,7 @@ describe("analytics, earnings and plan keys", () => {
       const source = variants(en, key);
       const texts = variants(LOCALES[code], key);
       if (!texts.length) problems.push(`missing ${key}`);
-      else if (texts.some((v) => placeholders(v) !== placeholders(source[0]))) problems.push(`placeholders ${key}`);
+      else if (texts.some((v) => v !== dual(LOCALES[code], key) && placeholders(v) !== placeholders(source[0]))) problems.push(`placeholders ${key}`);
       else if (texts.some((v) => source.includes(v)) && !COGNATES[code]?.includes(key)) problems.push(`still English ${key}`);
     }
     expect(problems).toEqual([]);
@@ -166,6 +174,10 @@ describe("analytics copy that iOS can show has no steering", () => {
     "plans.summary.full",
     "locker.storageFullBody",
     "locker.viewer.downloadRequiresPro",
+    "calling.gamePlan.storageFullBody",
+    "profile.featuredMediaLimitBody",
+    "friends.uploadForFriend.storageFullBody",
+    "locker.emailShareStorageFullBody",
   ];
   /** Shown only behind `canPurchaseLockerPlans()` or `canHandOffPlanToWeb()`, both false on iOS store builds. */
   const NOT_ON_IOS = [
@@ -191,7 +203,7 @@ describe("analytics copy that iOS can show has no steering", () => {
     zh: /网站|网页|购买|续订|升级|查看方案|增加存储空间/,
   };
   const iosKeys = KEYS.filter(
-    (k) => /^(trainerInsights\.(v2|range|weekday|screenTitle|error|rangeShort|refresh)|earningsTrends\.|plans\.insightsEnded|plans\.summary\.(error|details|full|left)|storage\.(recording|warning)\.|locker\.(storageFull|viewer\.download))/.test(k) && !NOT_ON_IOS.includes(k)
+    (k) => /^(trainerInsights\.(v2|range|weekday|screenTitle|error|rangeShort|refresh)|earningsTrends\.|plans\.insightsEnded|plans\.summary\.(error|details|full|left)|storage\.(recording|warning)\.|locker\.(limit|storageFull|emailShareStorageFull|viewer\.download)|calling\.gamePlan\.storageFull|friends\.uploadForFriend\.storageFull|profile\.featuredMediaLimit)/.test(k) && !NOT_ON_IOS.includes(k)
   );
 
   it.each(["en", ...CODES])("%s", (code) => {

@@ -288,7 +288,18 @@
       "downloadNotIncluded": "Le téléchargement de cet enregistrement n'est pas inclus dans votre offre actuelle.",
       "downloadRequiresPro": "Le téléchargement des enregistrements de séances nécessite Pro ou Max. Passez à une offre Locker supérieure.",
       "downloadFailedTitle": "Échec du téléchargement"
-    }
+    },
+    "limit": {
+      "storage": "L'espace de stockage est insuffisant pour enregistrer ceci.",
+      "downloadQuality": "Cet enregistrement dépasse la qualité de téléchargement de votre offre actuelle. Vous pouvez toujours le lire dans l'application.",
+      "sharing": "Le partage des enregistrements de leçons n'est pas inclus dans votre offre actuelle.",
+      "dailyShare": "Vous avez atteint la limite du jour pour le partage de clips avec vos amis.",
+      "portfolio": "Vous avez atteint le nombre d'éléments de portfolio prévu par votre offre actuelle.",
+      "friendStorage": "{{name}} a utilisé {{used}} sur {{quota}}. Il ne reste pas assez d'espace pour ceci.",
+      "other": "Ceci n'est pas inclus dans votre offre actuelle."
+    },
+    "emailShareStorageFullTitle": "Le stockage de {{name}} est plein",
+    "emailShareStorageFullBody": "{{name}} a utilisé {{used}} sur {{quota}}. Il lui faut libérer de l'espace ou passer à une offre supérieure avant que vous puissiez partager."
   },
   "chats": {
     "archived": "Archived",
@@ -773,6 +784,10 @@
     "userDefault": "User",
     "privacy": {
       "sectionHint": "Choisissez ce que vos amis peuvent voir ou importer."
+    },
+    "uploadForFriend": {
+      "storageFullTitle": "Le stockage de {{name}} est plein",
+      "storageFullBody": "{{name}} a utilisé {{used}} sur {{quota}}. Il lui faut libérer de l'espace ou passer à une offre supérieure avant que vous puissiez envoyer."
     }
   },
   "dashboardHome": {
@@ -941,7 +956,9 @@
     "errLink": "Saisissez un lien ou identifiant valide",
     "hourlyRateRange": "Entre {{min}} $ et {{max}} $ de l'heure",
     "teachingStylePlaceholder": "Comment coachez-vous habituellement ?",
-    "curriculumPlaceholder": "Qu'abordez-vous en séance ?"
+    "curriculumPlaceholder": "Qu'abordez-vous en séance ?",
+    "featuredMediaLimitTitle": "Limite de l'offre atteinte",
+    "featuredMediaLimitBody": "Votre offre de locker permet jusqu'à {{count}} éléments de portfolio. Passez à une offre supérieure pour en ajouter."
   },
   "invites": {
     "title": "Invite friends",
@@ -2189,5 +2206,11 @@
     "planCheckFailedBody": "Réessayez dans un instant.",
     "planCheckFailedToast": "Impossible de vérifier votre offre pour le moment. Réessayez dans un instant.",
     "retry": "Réessayer"
+  },
+  "calling": {
+    "gamePlan": {
+      "storageFull": "Stockage plein",
+      "storageFullBody": "Vous avez atteint votre limite de stockage. Passez à une offre supérieure dans Réglages → Offre de stockage."
+    }
   }
 }

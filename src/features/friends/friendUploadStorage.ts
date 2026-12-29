@@ -2,6 +2,7 @@ import { Alert } from "react-native";
 import type { TFunction } from "i18next";
 import { apiClient } from "../../api/client";
 import { API_ROUTES } from "../../config/apiRoutes";
+import { friendStorageFullBody } from "../dashboard/components/locker/planLimitCopy";
 import { formatStorageGb } from "../../lib/storageLimits";
 import {
   type FriendUploadStorageInfo,
@@ -35,13 +36,14 @@ export async function assertFriendUploadFitsStorage(args: {
         name: args.friendName,
         defaultValue: "{{name}}'s storage is full",
       }),
-      args.t("friends.uploadForFriend.storageFullBody", {
-        name: args.friendName,
-        used: formatStorageGb(storage.usedBytes),
-        quota: formatStorageGb(storage.quotaBytes),
-        defaultValue:
-          "{{name}} has used {{used}} of {{quota}}. They need to free space or upgrade before you can upload.",
-      })
+      friendStorageFullBody(
+        {
+          name: args.friendName,
+          used: formatStorageGb(storage.usedBytes),
+          quota: formatStorageGb(storage.quotaBytes),
+        },
+        args.t
+      )
     );
     return false;
   } catch {

@@ -5,6 +5,7 @@ import { getBrowserLikeRequestHeaders } from "./browserRequestHeaders";
 import { emitSessionExpired, emitUnauthorized } from "../lib/auth/sessionEvents";
 import { emitLegalRecheck, LEGAL_RECONSENT_REQUIRED } from "../lib/legal/legalRecheckEvents";
 import { isMaintenanceResponse } from "../features/system-states/hooks/useSystemStateFromError";
+import { makeErrorBodyPlanSafe } from "../lib/locker/planRefusal";
 import { assertCertificatePinningAllowed } from "../lib/security/certPinning";
 import { getAccessToken, getSessionId } from "../features/auth/session/tokenStorage";
 import { getClientSessionHeaders } from "../features/auth/session/clientSessionHeaders";
@@ -252,6 +253,7 @@ apiClient.interceptors.response.use(
       error.isLegalReconsent = true;
       emitLegalRecheck(Array.isArray(body.pending_slugs) ? body.pending_slugs.map(String) : []);
     }
+    makeErrorBodyPlanSafe(error?.response?.data);
     return Promise.reject(error);
   }
 );

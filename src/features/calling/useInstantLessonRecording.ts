@@ -10,6 +10,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, Platform } from "react-native";
 import type { Socket } from "socket.io-client";
+import i18next from "i18next";
+import { recordingRejectedBody } from "../dashboard/components/locker/planLimitCopy";
 
 import {
   INSTANT_LESSON_SOCKET_EVENTS,
@@ -1019,9 +1021,7 @@ export function useInstantLessonRecording({
         clearIntentionalCapture(0);
         Alert.alert(
           "Recording",
-          payload.reason === "plan"
-            ? "Recording needs Locker & recording (Plus+)."
-            : "Recording is not available for this lesson."
+          recordingRejectedBody(payload.reason, (key) => i18next.t(key))
         );
         return;
       }

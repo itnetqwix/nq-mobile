@@ -352,7 +352,18 @@
       "downloadNotIncluded": "Descargar esta grabación no está incluido en tu plan actual.",
       "downloadRequiresPro": "Para descargar grabaciones de sesiones necesitas Pro o Max. Mejora tu plan del locker.",
       "downloadFailedTitle": "Error al descargar"
-    }
+    },
+    "limit": {
+      "storage": "No hay suficiente espacio de almacenamiento para guardar esto.",
+      "downloadQuality": "Esta grabación supera la calidad de descarga de tu plan actual. Puedes seguir reproduciéndola en la app.",
+      "sharing": "Compartir grabaciones de lecciones no está incluido en tu plan actual.",
+      "dailyShare": "Has alcanzado el límite de hoy para compartir clips con amigos.",
+      "portfolio": "Has alcanzado el número de elementos de portafolio de tu plan actual.",
+      "friendStorage": "{{name}} ha usado {{used}} de {{quota}}. No queda espacio suficiente para esto.",
+      "other": "Esto no está incluido en tu plan actual."
+    },
+    "emailShareStorageFullTitle": "El almacenamiento de {{name}} está lleno",
+    "emailShareStorageFullBody": "{{name}} ha usado {{used}} de {{quota}}. Tiene que liberar espacio o mejorar su plan antes de que puedas compartir."
   },
   "chats": {
     "archived": "Archived",
@@ -837,6 +848,10 @@
     "userDefault": "User",
     "privacy": {
       "sectionHint": "Controla qué pueden ver o subir tus amigos."
+    },
+    "uploadForFriend": {
+      "storageFullTitle": "El almacenamiento de {{name}} está lleno",
+      "storageFullBody": "{{name}} ha usado {{used}} de {{quota}}. Tiene que liberar espacio o mejorar su plan antes de que puedas subir."
     }
   },
   "discoverHome": {
@@ -1028,7 +1043,9 @@
     "errLink": "Introduce un enlace o usuario válido",
     "hourlyRateRange": "Entre ${{min}} y ${{max}} por hora",
     "teachingStylePlaceholder": "¿Cómo sueles entrenar?",
-    "curriculumPlaceholder": "¿Qué sueles tratar en las clases?"
+    "curriculumPlaceholder": "¿Qué sueles tratar en las clases?",
+    "featuredMediaLimitTitle": "Límite del plan alcanzado",
+    "featuredMediaLimitBody": "Tu plan de locker permite hasta {{count}} elementos de portafolio. Mejora tu plan para añadir más."
   },
   "invites": {
     "title": "Invite friends",
@@ -2294,5 +2311,11 @@
     "planCheckFailedBody": "Inténtalo de nuevo en un momento.",
     "planCheckFailedToast": "No pudimos comprobar tu plan en este momento. Inténtalo de nuevo en un momento.",
     "retry": "Reintentar"
+  },
+  "calling": {
+    "gamePlan": {
+      "storageFull": "Almacenamiento lleno",
+      "storageFullBody": "Has alcanzado tu límite de almacenamiento. Mejora tu plan en Ajustes → Plan de almacenamiento."
+    }
   }
 }

@@ -31,7 +31,8 @@ jest.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: mockInfo, i
 
 const CODES = ["en", "ar", "de", "es", "fr", "ja", "ko", "ru", "zh"];
 const locale = (code: string) => require(`../../../i18n/locales/${code}.json`);
-const i18n = i18next.createInstance();
+/** The app's own instance: `planRefusal` reads it directly. */
+const i18n = i18next;
 beforeAll(() =>
   i18n.init({
     resources: Object.fromEntries(CODES.map((c) => [c, { translation: locale(c) }])),
@@ -77,7 +78,9 @@ const summaryCard = (pct: number) => {
   mockInfo = storage(pct);
   return text(React.createElement(PlanSummaryCard));
 };
-/** All text of the four places, at every level that changes the wording. */
+const USAGE = { name: "Sam", used: "2.00 GB", quota: "2.00 GB" };
+const QUALITY_403 = refusal("This recording exceeds your plan download quality. Use in-app playback or upgrade.");
+/** All text of these places, at every level that changes the wording. */
 const everything = () =>
   [
     ...[50, 85, 96, 100].flatMap((pct) => [usageCard(pct), usageCard(pct, true)]),
@@ -85,11 +88,22 @@ const everything = () =>
     copy.storageFullBody(mockT()),
     copy.recordingDownloadBlocked(mockT()),
     copy.recordingDownloadError(UPGRADE_403, mockT()),
+    copy.recordingDownloadError(QUALITY_403, mockT()),
+    copy.gamePlanStorageFullBody(mockT()),
+    copy.portfolioLimitBody(3, mockT()),
+    copy.friendStorageFullBody(USAGE, mockT()),
+    copy.emailShareStorageFullBody(USAGE, mockT()),
+    copy.recordingRejectedBody("plan", mockT()),
   ].join("\n");
+
+const filled = (s: string) =>
+  s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => String({ ...USAGE, count: 3 }[k as "name"]));
 
 const withUpgrade = (code: string): string[] => {
   const l = locale(code);
   return [
+    filled(l.calling.gamePlan.storageFullBody), filled(l.profile.featuredMediaLimitBody),
+    filled(l.friends.uploadForFriend.storageFullBody), filled(l.locker.emailShareStorageFullBody),
     l.storage.recording.upgradeTrainer, l.storage.recording.upgradeTrainee,
     l.storage.warning.almostFullUpgrade, l.storage.warning.gettingFullUpgrade,
     l.plans.summary.full, l.locker.storageFullBody, l.locker.viewer.downloadRequiresPro,
@@ -98,6 +112,7 @@ const withUpgrade = (code: string): string[] => {
 const factsOnly = (code: string): string[] => {
   const l = locale(code);
   return [
+    l.locker.limit.portfolio, l.locker.limit.downloadQuality, filled(l.locker.limit.friendStorage),
     l.storage.recording.notIncluded, l.storage.warning.almostFull, l.storage.warning.gettingFull,
     l.plans.summary.fullInfo, l.locker.storageFullInfo, l.locker.viewer.downloadNotIncluded,
   ];
@@ -112,8 +127,9 @@ beforeEach(() => {
 describe("iOS store build: the fact only", () => {
   beforeEach(() => void (mockPlatform.OS = "ios"));
 
-  it.each(CODES)("%s", (code) => {
+  it.each(CODES)("%s", async (code) => {
     mockLang.code = code;
+    await i18n.changeLanguage(code);
     const shown = everything();
     expect(factsOnly(code).filter((s) => !shown.includes(s))).toEqual([]);
     expect(withUpgrade(code).filter((s) => shown.includes(s))).toEqual([]);
@@ -146,9 +162,46 @@ describe("Android, and iOS builds that can sell a plan: wording unchanged", () =
   });
 });
 
-/** The two modals are too heavy to render here, so check that they only get this text from the helper. */
-it.each(["ClipUploadModal.tsx", "LockerViewerModal.tsx"])("%s does not read the upgrade text itself", (file) => {
-  const src = fs.readFileSync(path.resolve(__dirname, "../../dashboard/components/locker", file), "utf8");
-  expect(src).not.toMatch(/locker\.storageFullBody|downloadRequiresPro|Upgrade your locker plan/);
-  expect(src).toContain('from "./planLimitCopy"');
+describe("recording download when the plan lookup fails", () => {
+  const failed = () => Promise.reject(new Error("offline"));
+  const plan = (recordingDownloadEnabled?: boolean) => async () => ({ entitlements: { recordingDownloadEnabled } });
+
+  it("iOS asks the server instead of claiming the plan does not include it", async () => {
+    mockPlatform.OS = "ios";
+    expect(await copy.recordingDownloadAccess(failed)).toBeNull();
+  });
+
+  it("Android shows the plan alert, as before", async () => {
+    mockPlatform.OS = "android";
+    expect(await copy.recordingDownloadAccess(failed)).toBe(false);
+  });
+
+  it.each(["ios", "android"])("%s follows the plan when it is known", async (os) => {
+    mockPlatform.OS = os;
+    expect(await copy.recordingDownloadAccess(plan(true))).toBe(true);
+    expect(await copy.recordingDownloadAccess(plan(false))).toBe(false);
+    expect(await copy.recordingDownloadAccess(plan())).toBe(false);
+  });
+
+  it("the viewer only stops a download on a known false", () => {
+    const src = fs.readFileSync(path.resolve(__dirname, "../../dashboard/components/locker/LockerViewerModal.tsx"), "utf8");
+    expect(src).toContain("recordingDownloadAccess(fetchStorageInfo).then(setCanDownloadRecording)");
+    expect(src).toContain("if (recordingSessionId && canDownloadRecording === false)");
+  });
+});
+
+/** These files are too heavy to render here, so check that they only get this text from the helpers. */
+it.each([
+  ["dashboard/components/locker/ClipUploadModal.tsx", "storageFullBody(t)"],
+  ["dashboard/components/locker/LockerViewerModal.tsx", "recordingDownloadBlocked(t)"],
+  ["dashboard/components/trainer/FeaturedMediaSection.tsx", "portfolioLimitBody(max, t)"],
+  ["calling/components/SessionGamePlanModal.tsx", "gamePlanStorageFullBody(t)"],
+  ["calling/useInstantLessonRecording.ts", "recordingRejectedBody(payload.reason"],
+  ["friends/friendUploadStorage.ts", "friendStorageFullBody("],
+  ["capture/emailShareStorage.ts", "planSafeServerText(preview.message)"],
+  ["clips/components/ClipShareFriendsModal.tsx", "planSafeServerText(reason)"],
+])("%s does not read the upgrade text itself", (file, call) => {
+  const src = fs.readFileSync(path.resolve(__dirname, "../..", file), "utf8");
+  expect(src).not.toMatch(/["'][\w.]*(storageFullBody|StorageFullBody|featuredMediaLimitBody|downloadRequiresPro)["']|Upgrade (to|your|in)|or upgrade/);
+  expect(src).toContain(call);
 });

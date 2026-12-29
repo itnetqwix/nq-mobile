@@ -45,6 +45,7 @@ import { fetchSessionJoinReadiness, fetchSessionTimeline } from "../sessionLiveA
 import type { GamePlanSessionMetaInput } from "../gamePlanSessionMeta";
 import { getNetQwixLogoDataUrl } from "../gamePlanBrandLogo";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
+import { gamePlanStorageFullBody } from "../../dashboard/components/locker/planLimitCopy";
 import { LockerViewerModal } from "../../dashboard/components/locker/LockerViewerModal";
 import { ReportImageCropModal } from "./ReportImageCropModal";
 import { ScreenshotPdfPreview } from "./ScreenshotPdfPreview";
@@ -922,7 +923,7 @@ export function SessionGamePlanModal({
               if (storage.usedBytes + pdfBytes > storage.quotaBytes) {
                 Alert.alert(
                   t("calling.gamePlan.storageFull"),
-                  t("calling.gamePlan.storageFullBody")
+                  gamePlanStorageFullBody(t)
                 );
                 return;
               }

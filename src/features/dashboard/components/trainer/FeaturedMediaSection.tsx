@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { Button, Card, FormField } from "../../../../components/ui";
+import { portfolioLimitBody } from "../locker/planLimitCopy";
 import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import { getS3ImageUrl } from "../../../../lib/imageUtils";
 import { brandImages } from "@/constants/images";
@@ -122,10 +123,7 @@ export function FeaturedMediaSection({ user, onUpdated }: Props) {
             t("profile.featuredMediaLimitTitle", {
               defaultValue: "Plan limit reached",
             }),
-            t("profile.featuredMediaLimitBody", {
-              defaultValue: `Your locker plan allows up to ${max} portfolio items. Upgrade to add more.`,
-              count: max,
-            })
+            portfolioLimitBody(max, t)
           );
           return;
         }

@@ -3,6 +3,7 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { applyRtlLocale } from "./applyRtlLocale";
 import { normalizeAppLocale } from "./languages";
+import { installPluralRules } from "./pluralRules";
 import en from "./locales/en.json";
 import fr from "./locales/fr.json";
 import es from "./locales/es.json";
@@ -16,6 +17,7 @@ import ru from "./locales/ru.json";
 const deviceTag = Localization.getLocales()[0]?.languageTag ?? "en";
 const initialLng = normalizeAppLocale(deviceTag.split("-")[0]);
 applyRtlLocale(initialLng);
+installPluralRules();
 
 void i18n.use(initReactI18next).init({
   compatibilityJSON: "v4",

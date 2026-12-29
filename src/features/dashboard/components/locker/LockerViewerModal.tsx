@@ -6,7 +6,6 @@ import {
   PanResponder,
   Linking,
   Modal,
-  Platform,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -43,12 +42,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { isPortraitPhone, type RecordingFraming } from "../../../../components/media/videoZoom";
 import { FLAGS, useFeatureFlag } from "../../../../lib/featureFlags";
 import { fetchStorageInfo } from "../../../home/api/homeApi";
-import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import { layout, radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Icon } from "@/components/ui";
-import { canMentionPlanUpgrade } from "../../../../config/storePolicy";
-import { recordingDownloadBlocked, recordingDownloadError } from "./planLimitCopy";
+import { recordingDownloadAccess, recordingDownloadBlocked, recordingDownloadError } from "./planLimitCopy";
 import { viewerTopBarHidden } from "./viewerChrome";
 
 /** Lazy load — avoids startup crash when Android dev client predates expo-screen-orientation. */
@@ -366,15 +363,7 @@ export function LockerViewerModal({
       setCanDownloadRecording(null);
       return;
     }
-    void fetchStorageInfo()
-      .then((info) => {
-        setCanDownloadRecording(
-          (info.entitlements as { recordingDownloadEnabled?: boolean } | undefined)
-            ?.recordingDownloadEnabled === true
-        );
-      })
-      // iOS says "not included in your plan", so it must be known: leave it to the server when it is not.
-      .catch(() => setCanDownloadRecording(canMentionPlanUpgrade(Platform.OS) ? false : null));
+    void recordingDownloadAccess(fetchStorageInfo).then(setCanDownloadRecording);
   }, [visible, recordingSessionId]);
 
   const nativeMode = resolvedMode === "video" ? "video" : "image";

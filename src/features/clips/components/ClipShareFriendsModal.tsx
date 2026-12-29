@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { canReceiveClipUploads } from "../../../constants/accountType";
 import { Button, FriendRowSkeleton, ImageWithSkeleton, SkeletonGroup } from "../../../components/ui";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
+import { planSafeServerText } from "../../../lib/locker/planRefusal";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { queryKeys } from "../../../lib/queryKeys";
 import { fetchFriends } from "../../home/api/homeApi";
@@ -98,7 +99,8 @@ export function ClipShareFriendsModal({ visible, clipIds, onClose, onSent }: Pro
       const skipped = result.skipped ?? [];
       const delivered = result.deliveredByFriend ?? {};
       if (skipped.length && !Object.keys(delivered).length) {
-        Alert.alert(t("locker.shareFailedTitle"), skipped[0]?.reason ?? t("locker.shareFailedBody"));
+        const reason = skipped[0]?.reason;
+        Alert.alert(t("locker.shareFailedTitle"), reason ? planSafeServerText(reason) : t("locker.shareFailedBody"));
         return;
       }
       setSelected({});

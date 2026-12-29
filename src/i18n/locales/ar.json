@@ -288,7 +288,18 @@
       "downloadNotIncluded": "تنزيل هذا التسجيل غير مشمول في خطتك الحالية.",
       "downloadRequiresPro": "يتطلب تنزيل تسجيلات الجلسات Pro أو Max. قم بترقية خطة خزانتك.",
       "downloadFailedTitle": "فشل التنزيل"
-    }
+    },
+    "limit": {
+      "storage": "لا توجد مساحة تخزين كافية لحفظ هذا.",
+      "downloadQuality": "جودة هذا التسجيل أعلى من جودة التنزيل المشمولة في خطتك الحالية. لا يزال بإمكانك تشغيله في التطبيق.",
+      "sharing": "مشاركة تسجيلات الدروس غير مشمولة في خطتك الحالية.",
+      "dailyShare": "لقد وصلت إلى حد اليوم لمشاركة المقاطع مع الأصدقاء.",
+      "portfolio": "لقد وصلت إلى عدد عناصر معرض الأعمال المشمول في خطتك الحالية.",
+      "friendStorage": "{{name}}: المساحة المستخدمة {{used}} من {{quota}}. لا توجد مساحة كافية لهذا.",
+      "other": "هذا غير مشمول في خطتك الحالية."
+    },
+    "emailShareStorageFullTitle": "مساحة تخزين {{name}} ممتلئة",
+    "emailShareStorageFullBody": "{{name}}: المساحة المستخدمة {{used}} من {{quota}}. يلزم توفير مساحة أو ترقية الخطة قبل أن تتمكن من المشاركة."
   },
   "chats": {
     "archived": "Archived",
@@ -773,6 +784,10 @@
     "userDefault": "User",
     "privacy": {
       "sectionHint": "تحكّم فيما يمكن لأصدقائك عرضه أو رفعه."
+    },
+    "uploadForFriend": {
+      "storageFullTitle": "مساحة تخزين {{name}} ممتلئة",
+      "storageFullBody": "{{name}}: المساحة المستخدمة {{used}} من {{quota}}. يلزم توفير مساحة أو ترقية الخطة قبل أن تتمكن من الرفع."
     }
   },
   "dashboardHome": {
@@ -808,8 +823,16 @@
     "acceptRequestA11y": "Accept friend request from {{name}}",
     "rejectRequestA11y": "Reject friend request from {{name}}",
     "pendingSessionRequestsBanner_one": "طلب جلسة قيد الانتظار ({{count}})",
+    "pendingSessionRequestsBanner_zero": "طلبات جلسات قيد الانتظار: {{count}}",
+    "pendingSessionRequestsBanner_two": "طلبات جلسات قيد الانتظار: {{count}}",
+    "pendingSessionRequestsBanner_few": "طلبات جلسات قيد الانتظار: {{count}}",
+    "pendingSessionRequestsBanner_many": "طلبات جلسات قيد الانتظار: {{count}}",
     "pendingSessionRequestsBanner_other": "طلبات جلسات قيد الانتظار: {{count}}",
     "pendingRequestA11y_one": "طلب جلسة بانتظار تأكيد الخبير ({{count}})",
+    "pendingRequestA11y_zero": "طلبات جلسات بانتظار تأكيد الخبير: {{count}}",
+    "pendingRequestA11y_two": "طلبات جلسات بانتظار تأكيد الخبير: {{count}}",
+    "pendingRequestA11y_few": "طلبات جلسات بانتظار تأكيد الخبير: {{count}}",
+    "pendingRequestA11y_many": "طلبات جلسات بانتظار تأكيد الخبير: {{count}}",
     "pendingRequestA11y_other": "طلبات جلسات بانتظار تأكيد الخبير: {{count}}"
   },
   "notifications": {
@@ -941,7 +964,9 @@
     "errLink": "أدخل رابطًا أو معرّفًا صحيحًا",
     "hourlyRateRange": "بين ${{min}} و${{max}} في الساعة",
     "teachingStylePlaceholder": "كيف تدرّب عادةً؟",
-    "curriculumPlaceholder": "ما الذي تغطيه في الدروس؟"
+    "curriculumPlaceholder": "ما الذي تغطيه في الدروس؟",
+    "featuredMediaLimitTitle": "تم بلوغ حد الخطة",
+    "featuredMediaLimitBody": "الحد الأقصى لعناصر معرض الأعمال في خطة خزانتك: {{count}}. قم بالترقية لإضافة المزيد."
   },
   "invites": {
     "title": "Invite friends",
@@ -1221,8 +1246,16 @@
     "tipAddSlots": "Add more open slots this week to get more bookings.",
     "tipGoLive": "Turn on Go live when you're ready for instant lessons.",
     "pendingRequests_one": "طلب جلسة ({{count}})",
+    "pendingRequests_zero": "طلبات الجلسات: {{count}}",
+    "pendingRequests_two": "طلبات الجلسات: {{count}}",
+    "pendingRequests_few": "طلبات الجلسات: {{count}}",
+    "pendingRequests_many": "طلبات الجلسات: {{count}}",
     "pendingRequests_other": "طلبات الجلسات: {{count}}",
     "pendingA11y_one": "مراجعة طلب الجلسة المعلق ({{count}})",
+    "pendingA11y_zero": "مراجعة طلبات الجلسات المعلقة: {{count}}",
+    "pendingA11y_two": "مراجعة طلبات الجلسات المعلقة: {{count}}",
+    "pendingA11y_few": "مراجعة طلبات الجلسات المعلقة: {{count}}",
+    "pendingA11y_many": "مراجعة طلبات الجلسات المعلقة: {{count}}",
     "pendingA11y_other": "مراجعة طلبات الجلسات المعلقة: {{count}}"
   },
   "continueBooking": {
@@ -1540,7 +1573,7 @@
       },
       "lessonCount_zero": "{{count}} درس",
       "lessonCount_one": "{{count}} درس",
-      "lessonCount_two": "{{count}} درس",
+      "lessonCount_two": "درسان",
       "lessonCount_few": "{{count}} دروس",
       "lessonCount_many": "{{count}} درسًا",
       "lessonCount_other": "{{count}} درس"
@@ -1890,7 +1923,7 @@
       },
       "days_zero": "{{count}} يوم",
       "days_one": "{{count}} يوم",
-      "days_two": "{{count}} يوم",
+      "days_two": "يومان",
       "days_few": "{{count}} أيام",
       "days_many": "{{count}} يومًا",
       "days_other": "{{count}} يوم"
@@ -2153,7 +2186,11 @@
     "gracePeriodBody": "أمامك {{days}} لإكمال التحقق. يمكنك الاستمرار في استخدام التطبيق حتى ذلك الحين.",
     "gracePeriodCta": "بدء التحقق ←",
     "days_one": "{{count}} يوم",
-    "days_other": "{{count}} يومًا",
+    "days_zero": "{{count}} يوم",
+    "days_two": "يومان",
+    "days_few": "{{count}} أيام",
+    "days_many": "{{count}} يومًا",
+    "days_other": "{{count}} يوم",
     "contactSupport": "تواصل مع الدعم"
   },
   "pendingReview": {
@@ -2197,5 +2234,11 @@
     "planCheckFailedBody": "حاول مرة أخرى بعد قليل.",
     "planCheckFailedToast": "تعذّر التحقق من خطتك الآن. حاول مرة أخرى بعد قليل.",
     "retry": "حاول مرة أخرى"
+  },
+  "calling": {
+    "gamePlan": {
+      "storageFull": "مساحة التخزين ممتلئة",
+      "storageFullBody": "وصلت إلى حد التخزين. قم بالترقية من الإعدادات ← خطة التخزين."
+    }
   }
 }

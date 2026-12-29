@@ -288,7 +288,18 @@
       "downloadNotIncluded": "你当前的方案不包含下载此录像。",
       "downloadRequiresPro": "下载课程录像需要 Pro 或 Max。请升级你的存储方案。",
       "downloadFailedTitle": "下载失败"
-    }
+    },
+    "limit": {
+      "storage": "存储空间不足，无法保存。",
+      "downloadQuality": "此录像超出了你当前方案的下载画质。你仍可在应用内播放。",
+      "sharing": "你当前的方案不包含分享课程录像。",
+      "dailyShare": "你今天与好友分享片段的次数已达上限。",
+      "portfolio": "你的作品集项目数已达到当前方案的上限。",
+      "friendStorage": "{{name}} 已使用 {{used}}（共 {{quota}}）。剩余空间不足。",
+      "other": "你当前的方案不包含此功能。"
+    },
+    "emailShareStorageFullTitle": "{{name}} 的存储空间已满",
+    "emailShareStorageFullBody": "{{name}} 已使用 {{used}}（共 {{quota}}）。对方需要释放空间或升级后，你才能分享。"
   },
   "chats": {
     "archived": "Archived",
@@ -773,6 +784,10 @@
     "userDefault": "User",
     "privacy": {
       "sectionHint": "控制好友可以查看或上传的内容。"
+    },
+    "uploadForFriend": {
+      "storageFullTitle": "{{name}} 的存储空间已满",
+      "storageFullBody": "{{name}} 已使用 {{used}}（共 {{quota}}）。对方需要释放空间或升级方案后，你才能上传。"
     }
   },
   "dashboardHome": {
@@ -941,7 +956,9 @@
     "errLink": "请输入有效的链接或账号",
     "hourlyRateRange": "每小时 ${{min}} 至 ${{max}}",
     "teachingStylePlaceholder": "您通常如何指导学员？",
-    "curriculumPlaceholder": "课程通常包含哪些内容？"
+    "curriculumPlaceholder": "课程通常包含哪些内容？",
+    "featuredMediaLimitTitle": "已达到方案上限",
+    "featuredMediaLimitBody": "你的存储方案最多允许 {{count}} 个作品集项目。升级后可添加更多。"
   },
   "invites": {
     "title": "Invite friends",
@@ -2189,5 +2206,11 @@
     "planCheckFailedBody": "请稍后重试。",
     "planCheckFailedToast": "暂时无法确认你的方案。请稍后重试。",
     "retry": "重试"
+  },
+  "calling": {
+    "gamePlan": {
+      "storageFull": "存储空间已满",
+      "storageFullBody": "你已达到存储上限。请在“设置 → 存储方案”中升级。"
+    }
   }
 }

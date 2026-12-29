@@ -288,7 +288,18 @@
       "downloadNotIncluded": "Das Herunterladen dieser Aufnahme ist in deinem aktuellen Tarif nicht enthalten.",
       "downloadRequiresPro": "Zum Herunterladen von Sitzungsaufnahmen ist Pro oder Max erforderlich. Mach ein Upgrade deines Locker-Tarifs.",
       "downloadFailedTitle": "Download fehlgeschlagen"
-    }
+    },
+    "limit": {
+      "storage": "Es ist nicht genug Speicherplatz frei, um das zu speichern.",
+      "downloadQuality": "Diese Aufnahme liegt über der Download-Qualität deines aktuellen Tarifs. Du kannst sie weiterhin in der App abspielen.",
+      "sharing": "Das Teilen von Lektionsaufnahmen ist in deinem aktuellen Tarif nicht enthalten.",
+      "dailyShare": "Du hast das heutige Limit für das Teilen von Clips mit Freunden erreicht.",
+      "portfolio": "Du hast die Anzahl der Portfolio-Elemente deines aktuellen Tarifs erreicht.",
+      "friendStorage": "{{name}} hat {{used}} von {{quota}} belegt. Dafür ist nicht genug Platz frei.",
+      "other": "Das ist in deinem aktuellen Tarif nicht enthalten."
+    },
+    "emailShareStorageFullTitle": "Der Speicher von {{name}} ist voll",
+    "emailShareStorageFullBody": "{{name}} hat {{used}} von {{quota}} belegt. Bevor du teilen kannst, muss dort Speicher freigegeben oder ein Upgrade gemacht werden."
   },
   "chats": {
     "archived": "Archived",
@@ -773,6 +784,10 @@
     "userDefault": "User",
     "privacy": {
       "sectionHint": "Lege fest, was Freunde ansehen oder hochladen dürfen."
+    },
+    "uploadForFriend": {
+      "storageFullTitle": "Der Speicher von {{name}} ist voll",
+      "storageFullBody": "{{name}} hat {{used}} von {{quota}} belegt. Bevor du hochladen kannst, muss dort Speicher freigegeben oder ein Upgrade des Tarifs gemacht werden."
     }
   },
   "dashboardHome": {
@@ -941,7 +956,9 @@
     "errLink": "Gültigen Link oder Namen eingeben",
     "hourlyRateRange": "Zwischen {{min}} $ und {{max}} $ pro Stunde",
     "teachingStylePlaceholder": "Wie coachst du normalerweise?",
-    "curriculumPlaceholder": "Was behandelst du in den Stunden?"
+    "curriculumPlaceholder": "Was behandelst du in den Stunden?",
+    "featuredMediaLimitTitle": "Tariflimit erreicht",
+    "featuredMediaLimitBody": "Dein Locker-Tarif erlaubt bis zu {{count}} Portfolio-Elemente. Mach ein Upgrade, um mehr hinzuzufügen."
   },
   "invites": {
     "title": "Invite friends",
@@ -2189,5 +2206,11 @@
     "planCheckFailedBody": "Versuche es gleich noch einmal.",
     "planCheckFailedToast": "Dein Tarif konnte gerade nicht geprüft werden. Versuche es gleich noch einmal.",
     "retry": "Erneut versuchen"
+  },
+  "calling": {
+    "gamePlan": {
+      "storageFull": "Speicher voll",
+      "storageFullBody": "Du hast dein Speicherlimit erreicht. Mach ein Upgrade unter Einstellungen → Speichertarif."
+    }
   }
 }

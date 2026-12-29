@@ -1270,7 +1270,16 @@
       "gamePlansA11y": "Open game plans",
       "recordingsA11y": "Open session recordings"
     },
-    "storageFullInfo": "There isn't enough space for this upload. Videos and game plans share your storage. Delete some to free up space."
+    "storageFullInfo": "There isn't enough space for this upload. Videos and game plans share your storage. Delete some to free up space.",
+    "limit": {
+      "storage": "There isn't enough storage space to save this.",
+      "downloadQuality": "This recording is above the download quality in your current plan. You can still play it in the app.",
+      "sharing": "Sharing lesson recordings isn't included in your current plan.",
+      "dailyShare": "You've reached today's limit for sharing clips with friends.",
+      "portfolio": "You've reached the number of portfolio items in your current plan.",
+      "friendStorage": "{{name}} has used {{used}} of {{quota}}. There isn't enough space left for this.",
+      "other": "This isn't included in your current plan."
+    }
   },
   "points": {
     "balance": "Points balance",
@@ -3382,7 +3391,9 @@
     "errLink": "Enter a valid link or handle",
     "hourlyRateRange": "Between ${{min}} and ${{max}} per hour",
     "teachingStylePlaceholder": "How do you typically coach enthusiasts?",
-    "curriculumPlaceholder": "What do you usually cover in lessons?"
+    "curriculumPlaceholder": "What do you usually cover in lessons?",
+    "featuredMediaLimitTitle": "Plan limit reached",
+    "featuredMediaLimitBody": "Your locker plan allows up to {{count}} portfolio items. Upgrade to add more."
   },
   "invites": {
     "title": "Invite friends",
