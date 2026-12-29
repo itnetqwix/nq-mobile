@@ -862,6 +862,27 @@ export type StorageContinuePrompt = {
   periodKey: string;
 };
 
+/** Per-plan trainer analytics entitlements from `GET /user/storage` (absent on older servers). */
+export type PlanAnalyticsFeatures = {
+  trend?: boolean;
+  funnel?: boolean;
+  fullLapsedList?: boolean;
+  earningsSeries?: boolean;
+  breakdown?: boolean;
+  lessonValue?: boolean;
+  topStudents?: boolean;
+  csv?: boolean;
+  outlook?: boolean;
+};
+
+export type PlanAnalytics = {
+  level?: "basic" | "standard" | "advanced" | "full";
+  historyDays?: number;
+  earningsSeriesMonths?: number;
+  csvMonths?: number;
+  features?: PlanAnalyticsFeatures;
+};
+
 export type StoragePlanInfo = {
   planId: string;
   planLabel: string;
@@ -926,6 +947,8 @@ export type StoragePlanInfo = {
     recordingMaxHeight?: number;
     marketingFeatures?: string[];
     entitlements?: Record<string, unknown>;
+    /** Trainer analytics this plan unlocks. Missing on older servers. */
+    analytics?: PlanAnalytics;
   }[];
 };
 

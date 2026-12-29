@@ -2,18 +2,28 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
+import { Banner } from "../../../components/ui";
 import { space, typography, useThemeColors } from "../../../theme";
 import {
   bandGrid,
+  finiteOr0,
   isEmptyWindow,
   money,
   moneyCompact,
+  pct,
   replyTime,
   type TrainerInsights,
 } from "../lib/trainerInsights";
+import {
+  anyLockedUnlockable,
+  lockedLines,
+  planChangeNotice,
+  upgradeAvailable,
+  upgradeCta,
+} from "../lib/insightsPlan";
 import { ActionList, type InsightAction } from "./ActionList";
 import { BarTrend, TimeGrid } from "./Charts";
-import { busiestTimes, lessonEconomics, outlook, planRank, profileTip } from "../lib/insightsHighlights";
+import { busiestTimes, lessonEconomics, outlook, outlookIsEmpty, planRank, profileTip } from "../lib/insightsHighlights";
 import { GetBookedCard } from "./GetBookedCard";
 import { PlanBanner } from "./PlanBanner";
 import { EarningsCard } from "./EarningsCard";
@@ -43,10 +53,13 @@ type Props = {
 };
 
 export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNudge }: Props) {
-  const { t } = useAppTranslation();
+  const { t, i18n } = useAppTranslation();
   const c = useThemeColors();
   const tr = (key: string, defaultValue: string, vars?: Record<string, unknown>) =>
     t(`trainerInsights.v2.${key}`, { defaultValue, ...vars }) as string;
+  /** Whole-number text for counts: a bad value from the server never prints as NaN. */
+  const n0 = (n: unknown) => String(finiteOr0(n));
+  const webLine = t("plans.manageOnWebLine", { defaultValue: "Manage your plan on the NetQwix website" }) as string;
 
   const { plan, current: cur, previous: prev } = d;
   const currency = d.currency ?? "USD";
@@ -59,31 +72,66 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
   const actions = (d.actions ?? []).filter((a) => a.target !== "packages");
   const targetById = new Map(actions.map((a) => [a.id, a.target as InsightsTarget]));
 
-  const locked = [
-    !plan.trend && tr("lockedTrend", "Earnings and lessons over time"),
-    !plan.funnel && tr("lockedDemand", "How views turn into bookings"),
-    !plan.breakdown && tr("lockedTimes", "Your best days and times"),
-  ].filter(Boolean) as string[];
+  const LOCKED_COPY = {
+    trend: tr("lockedTrend", "Earnings and lessons over time"),
+    funnel: tr("lockedDemand", "How views turn into bookings"),
+    breakdown: tr("lockedTimes", "Your best days and times"),
+  } as const;
+  // Each locked row names the plan that unlocks it (from the server catalog), or says no plan does.
+  const lockedRows = lockedLines(plan);
+  const moreCta = upgradeCta(canBuy, anyLockedUnlockable(lockedRows));
 
   const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((k) => t(`trainerInsights.weekday.${k}`) as string);
 
   const rank = planRank(plan.analyticsLevel);
-  const planName = ["Free", "Plus", "Pro", "Max"][rank];
+  // Server feature flags win; older servers only send the level, so fall back to the rank.
+  const can = (key: "lessonValue" | "topStudents" | "outlook", minRank: number) =>
+    plan.features?.[key] ?? rank >= minRank;
+  const showOutlook = can("outlook", 3);
+  const showLessonValue = can("lessonValue", 2);
+  const showTopStudents = can("topStudents", 2);
+  // An explicit null `nextPlan` means nothing is left to buy; a missing field is an older server.
+  const bannerCta = upgradeCta(canBuy, upgradeAvailable(plan.nextPlan, rank < 3));
+  const notice = planChangeNotice(plan.change, {
+    planLabel: plan.planLabel,
+    canBuy,
+    locale: i18n?.language,
+    t: (key, defaultValue, vars) => t(key, { defaultValue, ...vars }) as string,
+  });
   const banner = (
-    <PlanBanner
-      title={tr("planTitle", "{{plan}} insights", { plan: planName })}
-      detail={[
-        tr("planFree", "Last 30 days: earnings, to-dos and your reputation."),
-        tr("planPlus", "90 days, with trends and how views become bookings."),
-        tr("planPro", "6 months, with lesson value, best times and top enthusiasts."),
-        tr("planMax", "12 months, with your growth outlook and everything in Pro."),
-      ][rank]}
-      actionLabel={canBuy && rank < 3 ? tr("upgrade", "Upgrade") : undefined}
-      onAction={canBuy && rank < 3 ? () => onOpen("plans") : undefined}
-    />
+    <>
+      <PlanBanner
+        title={
+          plan.planLabel
+            ? tr("planTitle", "{{plan}} insights", { plan: plan.planLabel })
+            : tr("planTitleNoName", "Your insights")
+        }
+        detail={[
+          tr("planFree", "Last 30 days: earnings, to-dos and your reputation."),
+          tr("planPlus", "90 days, with trends and how views become bookings."),
+          tr("planPro", "6 months, with lesson value, best times and top enthusiasts."),
+          tr("planMax", "12 months, with your growth outlook and every other insight."),
+        ][rank]}
+        actionLabel={bannerCta === "button" ? tr("upgrade", "Upgrade") : undefined}
+        actionA11yLabel={
+          plan.nextPlan?.label ? tr("upgradeTo", "Upgrade to {{plan}}", { plan: plan.nextPlan.label }) : undefined
+        }
+        onAction={bannerCta === "button" ? () => onOpen("plans") : undefined}
+      />
+      {notice ? (
+        <Banner
+          tone="warning"
+          title={notice.title}
+          description={notice.action === "web" ? `${notice.message}\n${webLine}` : notice.message}
+          action={
+            notice.action === "plans" ? { label: tr("renew", "Renew"), onPress: () => onOpen("plans") } : undefined
+          }
+        />
+      ) : null}
+    </>
   );
   const money0 = (n: number | null) => (n == null ? "—" : money(n, currency));
-  const share = (n: number | null) => (n == null ? "—" : `${Math.round(n * 100)}%`);
+  const share = pct;
   const economics = lessonEconomics(d);
   const busiest = busiestTimes(d);
   const ahead = outlook(d);
@@ -132,18 +180,23 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
                 { label: tr("tips", "Tips"), value: money(d.earnings.tipsMinor, currency) },
               ]
             : []),
-          { label: tr("lessonsDone", "Lessons"), value: String(cur.completed) },
+          { label: tr("lessonsDone", "Lessons"), value: n0(cur.completed) },
         ]}
         actionLabel={tr("viewEarnings", "View earnings")}
         onPress={() => onOpen("earnings")}
       />
 
-      {rank >= 3 ? (
+      {showOutlook ? (
         <InsightGroup title={tr("outlook", "Growth outlook")}>
           <InsightCard
             title={tr("pace", "Where you are heading")}
             help={tr("paceHelp", "Your average over this range, stretched to 30 days. It is a pace, not a forecast.")}
           >
+            {outlookIsEmpty(ahead) ? (
+              <Text style={[typography.bodyMd, { color: c.textMuted }]}>
+                {tr("noOutlook", "Your pace and best period show up after your first paid lessons in this range.")}
+              </Text>
+            ) : (
             <StatRows
               stats={[
                 { label: tr("monthlyPace", "Monthly pace"), value: money0(ahead.monthlyPaceMinor) },
@@ -157,10 +210,11 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
                 },
                 {
                   label: tr("quietDay", "Quietest day to promote"),
-                  value: ahead.quietestWeekday == null ? "—" : days[ahead.quietestWeekday],
+                  value: ahead.quietestWeekday == null ? "—" : days[ahead.quietestWeekday] ?? "—",
                 },
               ]}
             />
+            )}
           </InsightCard>
         </InsightGroup>
       ) : null}
@@ -186,8 +240,8 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
             <StatRows
               stats={[
                 { label: tr("ratingRange", "Rating in this range"), value: cur.avgRating != null ? `★ ${cur.avgRating.toFixed(1)}` : "—" },
-                { label: tr("newReviews", "New reviews"), value: String(cur.ratingCount) },
-                { label: tr("lessonsDone", "Lessons"), value: String(cur.completed) },
+                { label: tr("newReviews", "New reviews"), value: n0(cur.ratingCount) },
+                { label: tr("lessonsDone", "Lessons"), value: n0(cur.completed) },
               ]}
             />
           </InsightCard>
@@ -220,7 +274,7 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
                       ? `${rel.instantAccepted}/${rel.instantAsked}`
                       : `${Math.round((rel.instantAccepted / rel.instantAsked) * 100)}%`,
                 },
-                { label: tr("noShows", "Lessons you missed"), value: String(rel.noShows) },
+                { label: tr("noShows", "Lessons you missed"), value: n0(rel.noShows) },
               ]}
             />
           </InsightCard>
@@ -234,9 +288,9 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
           >
             <StatStrip
               stats={[
-                { label: tr("active", "Active"), value: String(students.active) },
-                { label: tr("new", "New"), value: String(students.new) },
-                { label: tr("repeat", "Came back"), value: String(students.repeat) },
+                { label: tr("active", "Active"), value: n0(students.active) },
+                { label: tr("new", "New"), value: n0(students.new) },
+                { label: tr("repeat", "Came back"), value: n0(students.repeat) },
               ]}
             />
             {students.lapsedCount ? (
@@ -247,9 +301,9 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
             {students.lapsed.slice(0, 3).map((p) => (
               <PersonRow
                 key={p.id}
-                name={p.name}
+                name={p.name || tr("someone", "Someone")}
                 avatar={p.avatar}
-                detail={tr("lastSeen", "Last lesson {{days}} days ago", { days: p.daysSince })}
+                detail={tr("lastSeen", "Last lesson {{days}} days ago", { days: Math.max(0, Math.round(finiteOr0(p.daysSince))) })}
                 button={nudged.has(p.id) ? tr("sent", "Sent") : tr("nudge", "Say hello")}
                 done={nudged.has(p.id)}
                 onPress={() => onNudge(p.id)}
@@ -262,9 +316,9 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
           <GetBookedCard
             title={tr("booked", "Getting booked")}
             steps={[
-              { label: tr("viewsShort", "Viewers"), value: String(cur.profileViews) },
-              { label: tr("bookings", "Bookings"), value: String(cur.bookings) },
-              { label: tr("doneShort", "Completed"), value: String(cur.completed) },
+              { label: tr("viewsShort", "Viewers"), value: n0(cur.profileViews) },
+              { label: tr("bookings", "Bookings"), value: n0(cur.bookings) },
+              { label: tr("doneShort", "Completed"), value: n0(cur.completed) },
             ]}
             summary={
               cur.profileViews > 0
@@ -276,9 +330,9 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
             demand={
               d.demand
                 ? [
-                    { label: tr("favorites", "Saved you"), value: String(d.demand.favorites) },
-                    { label: tr("waitlistShort", "Waitlist"), value: String(d.demand.waitlist) },
-                    { label: tr("packageShort", "Package views"), value: String(d.demand.packageViews) },
+                    { label: tr("favorites", "Saved you"), value: n0(d.demand.favorites) },
+                    { label: tr("waitlistShort", "Waitlist"), value: n0(d.demand.waitlist) },
+                    { label: tr("packageShort", "Package views"), value: n0(d.demand.packageViews) },
                   ]
                 : null
             }
@@ -303,25 +357,31 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
           />
         ) : null}
 
-        {rank >= 2 ? (
+        {showLessonValue ? (
           <InsightCard title={tr("lessonValue", "What your lessons are worth")}>
-            <StatStrip
-              stats={[
-                { label: tr("perLesson", "Per lesson"), value: money0(economics.perLessonMinor) },
-                { label: tr("completion", "Went ahead"), value: share(economics.completionRate) },
-                { label: tr("repeatRate", "Came back"), value: share(economics.repeatRate) },
-              ]}
-            />
+            {finiteOr0(cur.completed) > 0 ? (
+              <StatStrip
+                stats={[
+                  { label: tr("perLesson", "Per lesson"), value: money0(economics.perLessonMinor) },
+                  { label: tr("completion", "Went ahead"), value: share(economics.completionRate) },
+                  { label: tr("repeatRate", "Came back"), value: share(economics.repeatRate) },
+                ]}
+              />
+            ) : (
+              <Text style={[typography.bodyMd, { color: c.textMuted }]}>{tr("noLessons", "No lessons in this range yet.")}</Text>
+            )}
           </InsightCard>
         ) : null}
 
-        {rank >= 2 && d.breakdown ? (
+        {showTopStudents && d.breakdown ? (
           <InsightCard title={tr("top", "Top enthusiasts")}>
-            {d.breakdown.topStudents.length ? (
+            {d.breakdown.topStudents?.length ? (
               <StatRows
-                stats={d.breakdown.topStudents.map((p) => ({
-                  label: p.name,
-                  value: tr("lessonCount", "{{count}} lessons", { count: p.sessions }),
+                stats={d.breakdown.topStudents.map((p, i) => ({
+                  // Index in the key: two people can share a name, and a nameless row still needs a label.
+                  label: p.name || tr("someone", "Someone"),
+                  value: tr("lessonCount", "{{count}} lessons", { count: Math.max(0, Math.round(finiteOr0(p.sessions))) }),
+                  key: `${p.id ?? i}`,
                 }))}
               />
             ) : (
@@ -330,7 +390,7 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
           </InsightCard>
         ) : null}
 
-        {rank >= 2 && d.breakdown ? (
+        {(plan.features?.breakdown ?? rank >= 2) && d.breakdown ? (
           <InsightCard
             title={tr("bestTimes", "When you are booked")}
             actionLabel={tr("openSchedule", "Open schedule")}
@@ -341,25 +401,53 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, nudged, onOpen, onNu
                 {tr("busiest", "Busiest: {{day}}, around {{hour}}.", { day: days[busiest.weekday], hour: busiest.hour })}
               </Text>
             ) : null}
-            {d.breakdown.byWeekdayHour ? (
+            {!busiest ? (
+              <Text style={[typography.bodyMd, { color: c.textMuted }]}>
+                {tr("noTimes", "Your busiest days and times show up after your first lessons in this range.")}
+              </Text>
+            ) : d.breakdown.byWeekdayHour ? (
               <TimeGrid
                 grid={bandGrid(d.breakdown.byWeekdayHour)}
                 days={days}
                 bands={[tr("morning", "Morning"), tr("noon", "Midday"), tr("evening", "Evening"), tr("night", "Night")]}
               />
             ) : (
-              <BarTrend values={d.breakdown.byWeekday} labels={days} format={String} />
+              <BarTrend values={d.breakdown.byWeekday} labels={days} format={n0} />
             )}
           </InsightCard>
         ) : null}
 
-        {locked.length && canBuy ? (
-          <InsightCard title={tr("more", "More with a bigger plan")} actionLabel={tr("seePlans", "See plans")} onAction={() => onOpen("plans")}>
-            {locked.map((line) => (
-              <Text key={line} style={[typography.bodyMd, { color: c.textMuted }]}>
-                • {line}
-              </Text>
-            ))}
+        {lockedRows.length ? (
+          <InsightCard
+            title={
+              anyLockedUnlockable(lockedRows)
+                ? tr("more", "More with a bigger plan")
+                : tr("moreNone", "Not included in your plan")
+            }
+            actionLabel={moreCta === "button" ? tr("seePlans", "See plans") : undefined}
+            onAction={moreCta === "button" ? () => onOpen("plans") : undefined}
+          >
+            {lockedRows.map((row) => {
+              const state = row.requiredPlan
+                ? tr("includedIn", "Included in {{plan}}", { plan: row.requiredPlan })
+                : row.requiredPlan === null
+                  ? tr("notOnPlan", "Not available on your plan")
+                  : null;
+              return (
+                <Text
+                  key={row.key}
+                  style={[typography.bodyMd, { color: c.textMuted }]}
+                  accessible
+                  accessibilityLabel={state ? `${LOCKED_COPY[row.key]}. ${state}` : LOCKED_COPY[row.key]}
+                >
+                  • {LOCKED_COPY[row.key]}
+                  {state ? ` · ${state}` : ""}
+                </Text>
+              );
+            })}
+            {moreCta === "web_line" ? (
+              <Text style={[typography.captionStrong, { color: c.textMuted }]}>{webLine}</Text>
+            ) : null}
           </InsightCard>
         ) : null}
       </InsightGroup>
