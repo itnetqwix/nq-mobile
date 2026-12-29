@@ -296,7 +296,9 @@
       "dailyShare": "Du hast das heutige Limit für das Teilen von Clips mit Freunden erreicht.",
       "portfolio": "Du hast die Anzahl der Portfolio-Elemente deines aktuellen Tarifs erreicht.",
       "friendStorage": "{{name}} hat {{used}} von {{quota}} belegt. Dafür ist nicht genug Platz frei.",
-      "other": "Das ist in deinem aktuellen Tarif nicht enthalten."
+      "other": "Das ist in deinem aktuellen Tarif nicht enthalten.",
+      "passwordOptional": "Optional. Leer lassen, um ohne Passwort zu teilen.",
+      "screenCapture": "Bildschirmaufnahmen sind in NetQwix-Lektionen nicht erlaubt. Die Lektion bleibt ausgeblendet, bis die Bildschirmaufnahme beendet ist. Spielplan-Screenshots und die Aufnahme in der App funktionieren weiterhin."
     },
     "emailShareStorageFullTitle": "Der Speicher von {{name}} ist voll",
     "emailShareStorageFullBody": "{{name}} hat {{used}} von {{quota}} belegt. Bevor du teilen kannst, muss dort Speicher freigegeben oder ein Upgrade gemacht werden."

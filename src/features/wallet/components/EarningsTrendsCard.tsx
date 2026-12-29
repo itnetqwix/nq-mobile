@@ -20,7 +20,7 @@ import {
 import { fetchStorageInfo } from "../../home/api/homeApi";
 import { PlanWebAction } from "../../plans/components/PlanWebAction";
 import { openHomeStackScreen } from "../../../navigation/openShellSurface";
-import { canHandOffPlanToWeb, canPurchaseLockerPlans } from "../../../config/storePolicy";
+import { canHandOffPlanToWeb, canMentionPlanUpgrade, canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { useRefreshOnFocusAndForeground } from "../../../lib/useRefreshOnFocusAndForeground";
 import {
   csvHasRows,
@@ -28,6 +28,7 @@ import {
   isPlanLookupFailed,
   planRequiredInfo,
   planTargetForFeature,
+  shownTarget,
   upgradeCta,
 } from "../../dashboard/lib/insightsPlan";
 import { finiteOr0 } from "../../dashboard/lib/trainerInsights";
@@ -63,6 +64,12 @@ export function EarningsTrendsCard() {
   const [range, setRange] = useState<Range>("weekly");
   const [downloading, setDownloading] = useState(false);
   const canBuy = canPurchaseLockerPlans();
+  const canMentionPlan = canMentionPlanUpgrade(Platform.OS);
+  /** `planRequiredInfo` without the plan name on iOS store builds: no text here may point to a bigger plan. */
+  const planGateOf = (error: unknown) => {
+    const gate = planRequiredInfo(error);
+    return gate && !canMentionPlan ? { requiredPlan: null } : gate;
+  };
 
   const storageQ = useQuery({
     queryKey: queryKeys.storage.info,
@@ -93,7 +100,7 @@ export function EarningsTrendsCard() {
     retry: (count, err) => !isFinalPlanError(err) && count < 2,
   });
 
-  const planGate = planRequiredInfo(seriesError);
+  const planGate = planGateOf(seriesError);
   const lookupFailed = isPlanLookupFailed(seriesError);
   const planCopyKey = planGate?.requiredPlan
     ? { key: "earningsTrends.planRequired", def: "Earnings charts need the {{plan}} locker plan." }
@@ -142,7 +149,7 @@ export function EarningsTrendsCard() {
 
   const handleExport = async () => {
     if (!canCsv) {
-      const target = planTargetForFeature("csv", plans);
+      const target = shownTarget(planTargetForFeature("csv", plans), canMentionPlan);
       notify.info(
         target.state === "plan"
           ? (t("earningsTrends.csvLockedOn", { defaultValue: "CSV export is included with {{plan}} and above.", plan: target.label }) as string)
@@ -187,7 +194,7 @@ export function EarningsTrendsCard() {
           );
           return;
         }
-        const gate = planRequiredInfo(body);
+        const gate = planGateOf(body);
         if (gate) {
           void queryClient.invalidateQueries({ queryKey: queryKeys.storage.info });
           planGateToast(gate);
@@ -211,7 +218,7 @@ export function EarningsTrendsCard() {
         notify.success(t("earningsTrends.exportSavedTo", { uri: downloaded.uri }));
       }
     } catch (err) {
-      const gate = planRequiredInfo(err);
+      const gate = planGateOf(err);
       if (gate) {
         planGateToast(gate);
       } else if (isPlanLookupFailed(err)) {
@@ -272,7 +279,7 @@ export function EarningsTrendsCard() {
 
   const gatedWeekly = !!planGate && range === "weekly";
   if (!canTrends || gatedWeekly) {
-    const target = planTargetForFeature("earningsSeries", plans);
+    const target = shownTarget(planTargetForFeature("earningsSeries", plans), canMentionPlan);
     // A 403 body names the plan too, and `null` there means no plan unlocks it.
     const planName = target.state === "plan" ? target.label : planGate?.requiredPlan ?? null;
     const noPlan = target.state === "none" || (!!planGate && planGate.requiredPlan === null);

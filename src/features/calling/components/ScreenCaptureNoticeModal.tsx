@@ -1,7 +1,9 @@
 import React from "react";
 import { Modal, StyleSheet, Text, View } from "react-native";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { Button } from "../../../components/ui";
 import { space, typography, useThemedStyles, useThemeColors } from "../../../theme";
+import { screenCaptureNoticeBody } from "../../dashboard/components/locker/planLimitCopy";
 import { meetingTheme } from "../meetingTheme";
 
 type Props = {
@@ -21,6 +23,7 @@ type Props = {
 export function ScreenCaptureNoticeModal({ visible, peerCapture, onDismiss }: Props) {
   const c = useThemeColors();
   const styles = useStyles();
+  const { t } = useAppTranslation();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss}>
       <View style={styles.backdrop}>
@@ -29,7 +32,7 @@ export function ScreenCaptureNoticeModal({ visible, peerCapture, onDismiss }: Pr
           <Text style={[styles.body, { color: c.textMuted }]}>
             {peerCapture
               ? "Your partner’s device reported screen recording. Their lesson view is hidden until they stop."
-              : "Screen recording isn’t allowed on NetQwix lessons. The lesson stays hidden until screen recording stops. In-app game-plan screenshots and Plus+ Record still work."}
+              : screenCaptureNoticeBody(t)}
           </Text>
           <Button label="OK" onPress={onDismiss} fullWidth />
         </View>

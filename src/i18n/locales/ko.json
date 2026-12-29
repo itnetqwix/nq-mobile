@@ -296,7 +296,9 @@
       "dailyShare": "오늘 친구에게 공유할 수 있는 클립 한도에 도달했어요.",
       "portfolio": "현재 플랜에서 등록할 수 있는 포트폴리오 항목 수에 도달했어요.",
       "friendStorage": "{{name}} 님이 {{quota}} 중 {{used}}를 사용했어요. 남은 공간이 부족해요.",
-      "other": "현재 플랜에 포함되어 있지 않아요."
+      "other": "현재 플랜에 포함되어 있지 않아요.",
+      "passwordOptional": "선택 사항이에요. 비워 두면 비밀번호 없이 공유돼요.",
+      "screenCapture": "NetQwix 레슨에서는 화면 녹화를 할 수 없어요. 화면 녹화를 멈출 때까지 레슨이 숨겨져요. 앱 안의 게임 플랜 스크린샷과 녹화 기능은 계속 사용할 수 있어요."
     },
     "emailShareStorageFullTitle": "{{name}} 님의 저장 공간이 가득 찼어요",
     "emailShareStorageFullBody": "{{name}} 님이 {{quota}} 중 {{used}}를 사용했어요. 공유하려면 상대방이 공간을 비우거나 업그레이드해야 해요."

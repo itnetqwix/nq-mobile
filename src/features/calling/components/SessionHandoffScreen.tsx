@@ -3,6 +3,7 @@ import { DateTime } from "luxon";
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -25,7 +26,7 @@ import { openHomeStackScreen } from "../../../navigation/openShellSurface";
 import { useNavigation } from "@react-navigation/native";
 import { useShallow } from "zustand/react/shallow";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { canPurchaseLockerPlans } from "../../../config/storePolicy";
+import { canMentionPlanUpgrade, canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { useGamePlanViewer } from "../../sessions/hooks/useGamePlanViewer";
 import {
   uploadPercent,
@@ -71,6 +72,8 @@ export function SessionHandoffScreen({
   const [canDownload, setCanDownload] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const [canPasswordShare, setCanPasswordShare] = useState(false);
+  // iOS store builds list only what this plan has: a locked extra would name the plan to buy.
+  const showLockedPerks = canMentionPlanUpgrade(Platform.OS);
   const { t } = useAppTranslation();
   const activeUploads = useRecordingUploadStore(
     useShallow((s) => Object.values(s.uploads).filter((u) => u.status === "uploading"))
@@ -239,23 +242,31 @@ export function SessionHandoffScreen({
                     ? t("calling.handoff.recordingsHadTake")
                     : t("calling.handoff.recordingsPlus")}
               </Text>
-              <View style={[styles.perkList, { borderColor: c.border }]}>
-              <PerkRow
-                unlocked={canDownload}
-                label={t("calling.handoff.download")}
-                lockedLabel={t("calling.handoff.proMax")}
-              />
-              <PerkRow
-                unlocked={canShare}
-                label={t("calling.handoff.sharePartner")}
-                lockedLabel={t("calling.handoff.proMax")}
-              />
-              <PerkRow
-                unlocked={canPasswordShare}
-                label={t("calling.handoff.passwordShare")}
-                lockedLabel={t("calling.handoff.maxOnly")}
-              />
-              </View>
+              {showLockedPerks || canDownload || canShare || canPasswordShare ? (
+                <View style={[styles.perkList, { borderColor: c.border }]}>
+                  {showLockedPerks || canDownload ? (
+                    <PerkRow
+                      unlocked={canDownload}
+                      label={t("calling.handoff.download")}
+                      lockedLabel={t("calling.handoff.proMax")}
+                    />
+                  ) : null}
+                  {showLockedPerks || canShare ? (
+                    <PerkRow
+                      unlocked={canShare}
+                      label={t("calling.handoff.sharePartner")}
+                      lockedLabel={t("calling.handoff.proMax")}
+                    />
+                  ) : null}
+                  {showLockedPerks || canPasswordShare ? (
+                    <PerkRow
+                      unlocked={canPasswordShare}
+                      label={t("calling.handoff.passwordShare")}
+                      lockedLabel={t("calling.handoff.maxOnly")}
+                    />
+                  ) : null}
+                </View>
+              ) : null}
               {canPurchaseLockerPlans() ? (
               <Pressable
                 onPress={() => openHomeStackScreen(navigation as any, "StoragePlan")}

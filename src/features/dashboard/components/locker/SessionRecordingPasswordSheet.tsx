@@ -8,8 +8,10 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { KeyboardLiftView } from "../../../../components/ui/KeyboardLiftView";
+import { passwordShareHint } from "./planLimitCopy";
 
 type Mode = "open" | "share";
 
@@ -32,6 +34,7 @@ export function SessionRecordingPasswordSheet({
   onSubmit,
 }: Props) {
   const c = useThemeColors();
+  const { t } = useAppTranslation();
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       backdrop: {
@@ -84,7 +87,7 @@ export function SessionRecordingPasswordSheet({
             <Text style={[typography.bodySm, { color: c.textMuted, marginTop: 6 }]}>
               {isOpen
                 ? "This shared recording is password-protected. Enter the password from the owner."
-                : "Optional Max protection. Leave blank to share without a password."}
+                : passwordShareHint(t)}
             </Text>
             <TextInput
               value={value}

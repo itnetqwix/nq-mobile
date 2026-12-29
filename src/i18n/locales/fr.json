@@ -296,7 +296,9 @@
       "dailyShare": "Vous avez atteint la limite du jour pour le partage de clips avec vos amis.",
       "portfolio": "Vous avez atteint le nombre d'éléments de portfolio prévu par votre offre actuelle.",
       "friendStorage": "{{name}} a utilisé {{used}} sur {{quota}}. Il ne reste pas assez d'espace pour ceci.",
-      "other": "Ceci n'est pas inclus dans votre offre actuelle."
+      "other": "Ceci n'est pas inclus dans votre offre actuelle.",
+      "passwordOptional": "Facultatif. Laissez vide pour partager sans mot de passe.",
+      "screenCapture": "L'enregistrement de l'écran n'est pas autorisé pendant les leçons NetQwix. La leçon reste masquée jusqu'à l'arrêt de l'enregistrement de l'écran. Les captures du plan de jeu et l'enregistrement dans l'application fonctionnent toujours."
     },
     "emailShareStorageFullTitle": "Le stockage de {{name}} est plein",
     "emailShareStorageFullBody": "{{name}} a utilisé {{used}} sur {{quota}}. Il lui faut libérer de l'espace ou passer à une offre supérieure avant que vous puissiez partager."

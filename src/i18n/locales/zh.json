@@ -296,7 +296,9 @@
       "dailyShare": "你今天与好友分享片段的次数已达上限。",
       "portfolio": "你的作品集项目数已达到当前方案的上限。",
       "friendStorage": "{{name}} 已使用 {{used}}（共 {{quota}}）。剩余空间不足。",
-      "other": "你当前的方案不包含此功能。"
+      "other": "你当前的方案不包含此功能。",
+      "passwordOptional": "可选。留空则不设密码直接分享。",
+      "screenCapture": "NetQwix 课程不允许录屏。停止录屏之前，课程画面会一直隐藏。应用内的战术方案截图和录制功能仍可使用。"
     },
     "emailShareStorageFullTitle": "{{name}} 的存储空间已满",
     "emailShareStorageFullBody": "{{name}} 已使用 {{used}}（共 {{quota}}）。对方需要释放空间或升级后，你才能分享。"

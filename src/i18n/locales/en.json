@@ -1278,7 +1278,9 @@
       "dailyShare": "You've reached today's limit for sharing clips with friends.",
       "portfolio": "You've reached the number of portfolio items in your current plan.",
       "friendStorage": "{{name}} has used {{used}} of {{quota}}. There isn't enough space left for this.",
-      "other": "This isn't included in your current plan."
+      "other": "This isn't included in your current plan.",
+      "passwordOptional": "Optional. Leave blank to share without a password.",
+      "screenCapture": "Screen recording isn't allowed on NetQwix lessons. The lesson stays hidden until screen recording stops. In-app game plan screenshots and Record still work."
     }
   },
   "points": {

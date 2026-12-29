@@ -200,6 +200,14 @@ export function csvHasRows(text: string | null | undefined): boolean {
 /** Who unlocks a thing: a named plan, no plan at all, or not known (older server / catalog not loaded). */
 export type PlanTarget = { state: "plan"; label: string } | { state: "none" } | { state: "unknown" };
 
+/**
+ * What may be said about `target`. Where nothing may point to a bigger plan (`canMentionPlanUpgrade`
+ * is false: iOS store builds) the thing is just not on your plan, with no plan named.
+ */
+export function shownTarget(target: PlanTarget, canMentionPlan: boolean): PlanTarget {
+  return canMentionPlan ? target : { state: "none" };
+}
+
 export type UpgradeCta = "button" | "web" | "none";
 
 /**
@@ -249,19 +257,22 @@ export type LockedLine = { key: "trend" | "funnel" | "breakdown"; requiredPlan: 
 
 /**
  * Locked Insights sections with the plan that unlocks each: a label, `null` when no plan does,
- * `undefined` when an older server did not say.
+ * `undefined` when an older server did not say. Without `canMentionPlan` (see `shownTarget`) always `null`.
  */
-export function lockedLines(plan: {
-  trend?: boolean;
-  funnel?: boolean;
-  breakdown?: boolean;
-  lockedFeatures?: Array<{ key: string; requiredPlan: string | null }> | null;
-}): LockedLine[] {
+export function lockedLines(
+  plan: {
+    trend?: boolean;
+    funnel?: boolean;
+    breakdown?: boolean;
+    lockedFeatures?: Array<{ key: string; requiredPlan: string | null }> | null;
+  },
+  canMentionPlan = true
+): LockedLine[] {
   const out: LockedLine[] = [];
   for (const key of ["trend", "funnel", "breakdown"] as const) {
     if (plan[key]) continue;
     const entry = plan.lockedFeatures?.find((f) => f.key === key);
-    out.push({ key, requiredPlan: entry ? entry.requiredPlan : undefined });
+    out.push({ key, requiredPlan: canMentionPlan ? entry?.requiredPlan : null });
   }
   return out;
 }

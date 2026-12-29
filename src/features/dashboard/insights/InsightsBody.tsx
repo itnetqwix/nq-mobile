@@ -50,12 +50,14 @@ type Props = {
   canBuy: boolean;
   /** Android: plan buttons open the signed-in web page. False on iOS. */
   canHandOff: boolean;
+  /** `canMentionPlanUpgrade(Platform.OS)`: may the text name the plan that unlocks something? False on iOS. */
+  canMentionPlan: boolean;
   nudged: ReadonlySet<string>;
   onOpen: (target: InsightsTarget) => void;
   onNudge: (traineeId: string) => void;
 };
 
-export function InsightsBody({ data: d, rangeLabel, canBuy, canHandOff, nudged, onOpen, onNudge }: Props) {
+export function InsightsBody({ data: d, rangeLabel, canBuy, canHandOff, canMentionPlan, nudged, onOpen, onNudge }: Props) {
   const { t, i18n } = useAppTranslation();
   const c = useThemeColors();
   const tr = (key: string, defaultValue: string, vars?: Record<string, unknown>) =>
@@ -79,8 +81,8 @@ export function InsightsBody({ data: d, rangeLabel, canBuy, canHandOff, nudged, 
     funnel: tr("lockedDemand", "How views turn into bookings"),
     breakdown: tr("lockedTimes", "Your best days and times"),
   } as const;
-  // Each locked row names the plan that unlocks it (from the server catalog), or says no plan does.
-  const lockedRows = lockedLines(plan);
+  // Each locked row names the plan that unlocks it (from the server catalog), or says it is not on this plan.
+  const lockedRows = lockedLines(plan, canMentionPlan);
   const moreCta = upgradeCta({ canBuy, canHandOff }, anyLockedUnlockable(lockedRows));
 
   const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((k) => t(`trainerInsights.weekday.${k}`) as string);

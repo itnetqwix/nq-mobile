@@ -36,6 +36,24 @@ export const recordingRejectedBody = (reason: string | undefined, t: Translate):
     : t("storage.recording.notIncluded");
 };
 
+/** Why Record is off in the lesson. iOS claims "not in your plan" only when the server said so. */
+export const recordingBlockedMessage = (reason: string | undefined, t: Translate): string => {
+  if (reason === "quota") return "Free up locker space (need ~200 MB free) to record this lesson.";
+  return canMentionPlanUpgrade(Platform.OS)
+    ? "Needs a Locker & recording plan (Plus, Pro, or Max) — saved only in your locker."
+    : recordingRejectedBody(reason, t);
+};
+
+export const passwordShareHint = (t: Translate): string =>
+  canMentionPlanUpgrade(Platform.OS)
+    ? "Optional Max protection. Leave blank to share without a password."
+    : t("locker.limit.passwordOptional");
+
+export const screenCaptureNoticeBody = (t: Translate): string =>
+  canMentionPlanUpgrade(Platform.OS)
+    ? "Screen recording isn’t allowed on NetQwix lessons. The lesson stays hidden until screen recording stops. In-app game-plan screenshots and Plus+ Record still work."
+    : t("locker.limit.screenCapture");
+
 export const recordingDownloadBlocked = (t: Translate): string =>
   t(pick("locker.viewer.downloadRequiresPro", "locker.viewer.downloadNotIncluded"));
 

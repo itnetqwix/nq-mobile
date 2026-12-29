@@ -179,8 +179,24 @@ describe("analytics copy that iOS can show has no steering", () => {
     "friends.uploadForFriend.storageFullBody",
     "locker.emailShareStorageFullBody",
   ];
+  /** Names the plan that unlocks something: only where `canMentionPlanUpgrade()` is true. */
+  const PLAN_TEASERS = [
+    "trainerInsights.v2.more",
+    "trainerInsights.v2.includedIn",
+    "trainerInsights.v2.rangeLocked",
+    "trainerInsights.v2.rangeLockedGeneric",
+    "earningsTrends.planRequired",
+    "earningsTrends.lockedOn",
+    "earningsTrends.lockedGeneric",
+    "earningsTrends.csvLockedOn",
+    "earningsTrends.csvLockedGeneric",
+  ];
   /** Shown only behind `canPurchaseLockerPlans()` or `canHandOffPlanToWeb()`, both false on iOS store builds. */
   const NOT_ON_IOS = [
+    ...PLAN_TEASERS,
+    // Not used by any screen any more.
+    "earningsTrends.csvLocked",
+    "earningsTrends.lockedPlus",
     "trainerInsights.v2.upgrade",
     "trainerInsights.v2.upgradeTo",
     "trainerInsights.v2.renew",
@@ -190,6 +206,18 @@ describe("analytics copy that iOS can show has no steering", () => {
     "earningsTrends.viewPlans",
     ...LIMIT_COPY_WITH_UPGRADE,
   ];
+  /** "a bigger plan", "{{plan}} and above", "included in {{plan}}". */
+  const TEASER: Record<string, RegExp> = {
+    en: /(bigger|higher) plan|and above|unlock on|(part of|included in|need the) \{\{plan/i,
+    ar: /خطة أعلى|باقة أعلى|وما فوق|(جزء من|مشمول في|خطة الخزانة) \{\{plan/,
+    de: /(größeren?|größerer|höheren) Tarif|\bab \{\{plan|(Teil von|Locker-Tarif|In) \{\{plan/,
+    es: /plan superior|a partir de|(parte de|Incluido en|plan del locker) \{\{plan/,
+    fr: /offre supérieure|à partir de|(partie de|Inclus dans|offre Locker) \{\{plan/,
+    ja: /上位プラン|以上のプラン|\{\{plan\}\}(に含まれます|ロッカープラン)/,
+    ko: /상위 (플랜|요금제)|이상 플랜|\{\{plan\}\}(에 포함| 보관함 플랜)/,
+    ru: /более высок|старших тариф|\{\{plan\}\} и выше|(входит в|хранилища) \{\{plan/i,
+    zh: /更高级|及以上方案|包含在 \{\{plan|需要 \{\{plan/,
+  };
   const ANYWHERE = /https?:|www\.|netqwix\.(com|online)|[$€£¥₽₩]\s?\d/i;
   const STEERING: Record<string, RegExp> = {
     en: /web ?site|\bweb\b|\bvisit\b|renew|\bbuy\b|purchase|upgrad|add storage|see plans|view locker plans/i,
@@ -207,7 +235,7 @@ describe("analytics copy that iOS can show has no steering", () => {
   );
 
   it.each(["en", ...CODES])("%s", (code) => {
-    const bad = iosKeys.filter((k) => variants(tree(code), k).some((v) => ANYWHERE.test(v) || STEERING[code].test(v)));
+    const bad = iosKeys.filter((k) => variants(tree(code), k).some((v) => ANYWHERE.test(v) || STEERING[code].test(v) || TEASER[code].test(v)));
     expect(iosKeys.length).toBeGreaterThan(130);
     expect(bad).toEqual([]);
   });
@@ -215,6 +243,9 @@ describe("analytics copy that iOS can show has no steering", () => {
   it.each(["en", ...CODES])("%s: the patterns do catch the Android-only wording", (code) => {
     for (const key of ["trainerInsights.v2.changeEnded", ...LIMIT_COPY_WITH_UPGRADE]) {
       expect([key, variants(tree(code), key)[0]]).toEqual([key, expect.stringMatching(STEERING[code])]);
+    }
+    for (const key of PLAN_TEASERS) {
+      expect([key, variants(tree(code), key)[0]]).toEqual([key, expect.stringMatching(TEASER[code])]);
     }
   });
 });

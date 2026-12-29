@@ -8,7 +8,7 @@ import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { haptics } from "../../../lib/haptics";
 import { notify } from "../../../lib/ui/notify";
 import { queryKeys } from "../../../lib/queryKeys";
-import { canHandOffPlanToWeb, canPurchaseLockerPlans } from "../../../config/storePolicy";
+import { canHandOffPlanToWeb, canMentionPlanUpgrade, canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { openHomeStackScreen, openShellSurface } from "../../../navigation/openShellSurface";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { radii, space, useThemeColors } from "../../../theme";
@@ -26,6 +26,7 @@ import {
   isFinalPlanError,
   isWrongAccountType,
   planTargetForRange,
+  shownTarget,
   shownRange,
   upgradeAvailable,
   upgradeCta,
@@ -46,6 +47,7 @@ export function TrainerInsightsScreen() {
   const [nudged, setNudged] = useState<ReadonlySet<string>>(new Set());
   const canBuy = canPurchaseLockerPlans();
   const canHandOff = canHandOffPlanToWeb(Platform.OS);
+  const canMentionPlan = canMentionPlanUpgrade(Platform.OS);
   const queryClient = useQueryClient();
   const { accountType } = useAuthStore();
   const wrongAccount = isWrongAccountType(accountType);
@@ -184,7 +186,7 @@ export function TrainerInsightsScreen() {
               options={ALL_RANGES.map((n) => {
                 const locked = !d.plan.ranges.includes(n);
                 const label = t(`trainerInsights.rangeShort.${RANGE_SHORT_KEY[n]}`, { defaultValue: RANGE_SHORT_DEFAULT[n] }) as string;
-                const target = planTargetForRange(n, catalog);
+                const target = shownTarget(planTargetForRange(n, catalog), canMentionPlan);
                 const state = !locked
                   ? null
                   : target.state === "plan"
@@ -225,6 +227,7 @@ export function TrainerInsightsScreen() {
               catalog={catalog}
               canBuy={canBuy}
               canHandOff={canHandOff}
+              canMentionPlan={canMentionPlan}
               hasNextPlan={upgradeAvailable(d.plan.nextPlan, true)}
               onDismiss={() => setLockedHint(null)}
               onSeePlans={() => open("plans")}
@@ -237,6 +240,7 @@ export function TrainerInsightsScreen() {
               rangeLabel={rangeLabel(d.days)}
               canBuy={canBuy}
               canHandOff={canHandOff}
+              canMentionPlan={canMentionPlan}
               nudged={nudged}
               onOpen={open}
               onNudge={(id) => void nudge(id)}
@@ -248,13 +252,14 @@ export function TrainerInsightsScreen() {
   );
 }
 
-/** Why a range is locked: names the plan from the catalog, or says no plan has it. No button without a plan to buy. */
+/** Why a range is locked: names the plan from the catalog, or says it is not on this plan. No button without a plan to buy. */
 function LockedRangeBanner({
   range,
   rangeLabel,
   catalog,
   canBuy,
   canHandOff,
+  canMentionPlan,
   hasNextPlan,
   onDismiss,
   onSeePlans,
@@ -264,12 +269,13 @@ function LockedRangeBanner({
   catalog: StoragePlanInfo["plans"] | undefined;
   canBuy: boolean;
   canHandOff: boolean;
+  canMentionPlan: boolean;
   hasNextPlan: boolean;
   onDismiss: () => void;
   onSeePlans: () => void;
 }) {
   const { t } = useAppTranslation();
-  const target = planTargetForRange(range, catalog);
+  const target = shownTarget(planTargetForRange(range, catalog), canMentionPlan);
   const title =
     target.state === "plan"
       ? (t("trainerInsights.v2.rangeLocked", { defaultValue: "{{range}} of history is part of {{plan}}", range: rangeLabel, plan: target.label }) as string)

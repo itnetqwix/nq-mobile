@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Alert, Platform, StyleSheet, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { AppText, Button, Card, Pill, StaggerIn, type ButtonVariant, type PillTone } from "../../../../components/ui";
+import { canMentionPlanUpgrade } from "../../../../config/storePolicy";
 import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
 import { formatCurrencyMinor } from "../../../../lib/intl/currency";
 import { queryKeys } from "../../../../lib/queryKeys";
@@ -77,7 +78,8 @@ export function ManagePlanCard({ info }: Props) {
   ];
   if (plan.interval) rows.push({ label: t("plans.manage.billing"), value: t(INTERVAL_LABEL[plan.interval]) });
   if (plan.date) rows.push({ label: t(`plans.manage.${plan.date.kind}`), value: formatPlanDate(plan.date.iso) });
-  if (plan.nextCharge) {
+  // iOS store builds show no plan price at all, not even the renewal amount; the date is in the row above.
+  if (plan.nextCharge && canMentionPlanUpgrade(Platform.OS)) {
     rows.push({
       label: t("plans.manage.nextCharge"),
       value: formatCurrencyMinor(plan.nextCharge.amountCents, { currency: plan.nextCharge.currency }),
