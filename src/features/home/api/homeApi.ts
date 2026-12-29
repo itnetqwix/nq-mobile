@@ -856,6 +856,8 @@ export type StorageContinuePrompt = {
   kind: ContinuePromptKind;
   endsAt: string | null;
   daysLeft: number | null;
+  /** Server-written wording ("in 5 days", "tomorrow", "today", "soon", "" when ended). Render it; do not recompute. */
+  timeLeftPhrase?: string;
   autopay: boolean;
   autopayMethod: StorageAutopay["method"];
   /** Stable per billing period / failure streak: keys the once-a-day and per-period caps. */
@@ -914,6 +916,10 @@ export type StoragePlanInfo = {
   /** Locker Stripe status: active | past_due | canceled | null */
   billingStatus?: "active" | "past_due" | "canceled" | null;
   paymentMethods?: Array<"card" | "wallet">;
+  /** How the current plan was last paid for ("admin" = granted, nothing billed). */
+  lastPaymentMethod?: string | null;
+  /** ISO code of every price in this response. */
+  currency?: string;
   plans: {
     id: string;
     label: string;

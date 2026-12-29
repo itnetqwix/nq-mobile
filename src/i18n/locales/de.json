@@ -1540,7 +1540,46 @@
     "summary": {
       "a11y": "Dein Locker-Tarif und Speicher",
       "upgrade": "Mehr Speicher holen",
-      "manage": "Verwalten"
+      "manage": "Verwalten",
+      "manageOnWeb": "Tarifänderungen sind in der App nicht verfügbar."
+    },
+    "manage": {
+      "title": "Dein Tarif",
+      "plan": "Tarifname",
+      "storage": "Enthaltener Speicher",
+      "billing": "Abrechnung",
+      "oneTime": "Einmalzahlung",
+      "statusLabel": "Tarifstatus",
+      "status": {
+        "active": "Aktiv",
+        "notRenewing": "Aktiv, verlängert sich nicht",
+        "paymentFailed": "Zahlung fehlgeschlagen",
+        "renewalFailed": "Verlängerung fehlgeschlagen",
+        "ended": "Beendet"
+      },
+      "renewsOn": "Verlängert sich am",
+      "endsOn": "Endet am",
+      "accessUntil": "Zugriff bis",
+      "endedOn": "Beendet am",
+      "nextCharge": "Nächste Abbuchung",
+      "paidWith": "Bezahlt mit",
+      "card": "Deine Karte",
+      "wallet": "Dein Wallet",
+      "on": "An",
+      "off": "Aus",
+      "turnOnAutoRenew": "Automatische Verlängerung einschalten",
+      "changePlan": "Tarif wechseln",
+      "billingInvoices": "Abrechnung und Rechnungen",
+      "scheduled": "Wechsel zu {{plan}} am {{date}}.",
+      "scheduledNextRenewal": "Wechsel zu {{plan}} bei deiner nächsten Verlängerung.",
+      "keepCurrent": "Meinen aktuellen Tarif behalten",
+      "actionError": "Das hat nicht geklappt",
+      "turnOffAutoRenew": "Automatische Verlängerung ausschalten",
+      "cancelPlan": "Tarif kündigen",
+      "cancelTitle": "{{plan}} kündigen?",
+      "cancelBody": "Du behältst {{plan}} bis zum {{date}}. Danach wechselst du zu Free. Deine Dateien bleiben erhalten, aber du kannst keine neuen hinzufügen, solange du über dem Free-Limit liegst, und Aufnahmen werden ausgeschaltet.",
+      "cancelBodyNoDate": "Du behältst {{plan}} bis zum Ende dieses Zeitraums. Danach wechselst du zu Free. Deine Dateien bleiben erhalten, aber du kannst keine neuen hinzufügen, solange du über dem Free-Limit liegst, und Aufnahmen werden ausgeschaltet.",
+      "lockerFull": "Dein Locker ist voll. Du kannst weiterhin alles ansehen. Gib Speicher frei, um neue Videos und Aufnahmen hinzuzufügen."
     },
     "success": {
       "title": "Alles bereit",
@@ -1580,20 +1619,47 @@
       "choosePlan": "Tarif wählen",
       "manage": "Automatische Verlängerung verwalten",
       "autopayToggle": "Automatisch verlängern",
+      "refresh": "Aktualisieren",
+      "openWebAgain": "Website erneut öffnen",
+      "waitingAutopay": {
+        "title": "Wir warten auf deine Änderungen…",
+        "body": "Schließe die Änderung auf der Website ab und komm dann zurück. Dein Tarif aktualisiert sich hier von selbst."
+      },
+      "slowAutopay": {
+        "title": "Änderungen können einen Moment dauern",
+        "body": "Falls du deine Änderungen auf der Website schon gespeichert hast, warte kurz und aktualisiere dann. Es geht nichts verloren."
+      },
+      "handoffError": "Wir konnten die Website nicht öffnen. Prüfe deine Verbindung und versuche es erneut.",
+      "handoffUnavailable": "Verlängern über die App ist gerade nicht möglich. Melde dich auf der Website an, um fortzufahren.",
+      "waiting": {
+        "title": "Wir warten auf deine Zahlung…",
+        "body": "Schließe die Zahlung auf der Website ab und komm dann zurück. Dein Tarif aktualisiert sich hier von selbst."
+      },
+      "slow": {
+        "title": "Die Zahlung kann einen Moment dauern",
+        "body": "Falls du schon bezahlt hast, warte kurz und aktualisiere dann. Es geht nichts verloren."
+      },
+      "when": {
+        "today": "heute",
+        "tomorrow": "morgen",
+        "soon": "bald",
+        "inDays": "in {{days}} Tagen",
+        "onDate": "am {{date}}"
+      },
       "paymentFailed": {
         "title": "Zahlung fehlgeschlagen",
         "body": "Aktualisiere deine Karte, um {{plan}} zu behalten. Dein Zugang bleibt bis zum {{date}} bestehen."
       },
       "autopayFailed": {
         "title": "Wir konnten deinen Tarif nicht verlängern",
-        "body": "Dein Wallet hatte nicht genug Guthaben für {{plan}}. Lade Guthaben auf oder verlängere vor dem {{date}} auf andere Weise."
+        "body": "Dein Wallet hatte nicht genug Guthaben für {{plan}}. Lade Guthaben auf oder verlängere auf andere Weise. Dein Tarif endet {{when}}."
       },
       "ending": {
-        "title": "Dein Tarif {{plan}} endet am {{date}}",
+        "title": "Dein Tarif {{plan}} endet {{when}}",
         "body": "Er verlängert sich nicht von selbst. Setze ihn fort, um Speicherplatz und Lektionsaufnahmen zu behalten."
       },
       "renewsSoon": {
-        "title": "{{plan}} verlängert sich am {{date}}",
+        "title": "{{plan}} verlängert sich {{when}}",
         "body": "Nichts zu tun. Die Verlängerung erfolgt automatisch, und du kannst sie jederzeit ausschalten."
       },
       "ended": {
@@ -1603,7 +1669,7 @@
       "info": {
         "paymentFailed": "Es gibt ein Zahlungsproblem bei deinem Tarif {{plan}}.",
         "autopayFailed": "Dein Tarif {{plan}} konnte nicht verlängert werden.",
-        "ending": "Dein Tarif {{plan}} endet am {{date}}.",
+        "ending": "Dein Tarif {{plan}} endet {{when}}.",
         "ended": "Dein Tarif {{plan}} ist abgelaufen. Deine Clips sind sicher."
       }
     },

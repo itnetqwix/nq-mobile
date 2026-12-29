@@ -1540,7 +1540,46 @@
     "summary": {
       "a11y": "Votre offre Locker et votre stockage",
       "upgrade": "Obtenir plus d'espace",
-      "manage": "Gérer"
+      "manage": "Gérer",
+      "manageOnWeb": "Les changements d'offre ne sont pas disponibles dans l'application."
+    },
+    "manage": {
+      "title": "Votre offre",
+      "plan": "Nom de l'offre",
+      "storage": "Stockage inclus",
+      "billing": "Facturation",
+      "oneTime": "Paiement unique",
+      "statusLabel": "État de l'offre",
+      "status": {
+        "active": "En cours",
+        "notRenewing": "En cours, sans renouvellement",
+        "paymentFailed": "Échec du paiement",
+        "renewalFailed": "Renouvellement impossible",
+        "ended": "Terminée"
+      },
+      "renewsOn": "Renouvellement le",
+      "endsOn": "Se termine le",
+      "accessUntil": "Accès jusqu'au",
+      "endedOn": "Terminée le",
+      "nextCharge": "Prochain prélèvement",
+      "paidWith": "Payé avec",
+      "card": "Votre carte",
+      "wallet": "Votre portefeuille",
+      "on": "Activé",
+      "off": "Désactivé",
+      "turnOnAutoRenew": "Activer le renouvellement automatique",
+      "changePlan": "Changer d'offre",
+      "billingInvoices": "Facturation et factures",
+      "scheduled": "Passage à {{plan}} le {{date}}.",
+      "scheduledNextRenewal": "Passage à {{plan}} lors de votre prochain renouvellement.",
+      "keepCurrent": "Garder mon offre actuelle",
+      "actionError": "Impossible de terminer l'action",
+      "turnOffAutoRenew": "Désactiver le renouvellement automatique",
+      "cancelPlan": "Résilier l'offre",
+      "cancelTitle": "Résilier {{plan}} ?",
+      "cancelBody": "Vous gardez {{plan}} jusqu'au {{date}}. Ensuite, vous passez à Free. Vos fichiers sont conservés, mais vous ne pourrez pas en ajouter tant que vous dépassez la limite de Free, et l'enregistrement sera désactivé.",
+      "cancelBodyNoDate": "Vous gardez {{plan}} jusqu'à la fin de cette période. Ensuite, vous passez à Free. Vos fichiers sont conservés, mais vous ne pourrez pas en ajouter tant que vous dépassez la limite de Free, et l'enregistrement sera désactivé.",
+      "lockerFull": "Votre Locker est plein. Vous pouvez toujours tout regarder. Libérez de l'espace pour ajouter de nouvelles vidéos et de nouveaux enregistrements."
     },
     "success": {
       "title": "Tout est prêt",
@@ -1580,20 +1619,47 @@
       "choosePlan": "Choisir une offre",
       "manage": "Gérer le renouvellement automatique",
       "autopayToggle": "Renouveler automatiquement",
+      "refresh": "Actualiser",
+      "openWebAgain": "Rouvrir le site web",
+      "waitingAutopay": {
+        "title": "En attente de vos modifications…",
+        "body": "Terminez sur le site web, puis revenez. Votre offre se mettra à jour ici toute seule."
+      },
+      "slowAutopay": {
+        "title": "Les modifications peuvent prendre une minute",
+        "body": "Si vous avez déjà fait vos modifications sur le site web, patientez un instant puis actualisez. Rien n'est perdu."
+      },
+      "handoffError": "Impossible d'ouvrir le site web. Vérifiez votre connexion et réessayez.",
+      "handoffUnavailable": "Le renouvellement depuis l'app n'est pas disponible pour le moment. Connectez-vous sur le site web pour continuer.",
+      "waiting": {
+        "title": "En attente de votre paiement…",
+        "body": "Terminez sur le site web, puis revenez. Votre offre se mettra à jour ici toute seule."
+      },
+      "slow": {
+        "title": "Le paiement peut prendre une minute",
+        "body": "Si vous avez déjà payé, patientez un instant puis actualisez. Rien n'est perdu."
+      },
+      "when": {
+        "today": "aujourd'hui",
+        "tomorrow": "demain",
+        "soon": "bientôt",
+        "inDays": "dans {{days}} jours",
+        "onDate": "le {{date}}"
+      },
       "paymentFailed": {
         "title": "Le paiement n'a pas abouti",
         "body": "Mettez à jour votre carte pour garder {{plan}}. Votre accès continue jusqu'au {{date}}."
       },
       "autopayFailed": {
         "title": "Nous n'avons pas pu renouveler votre offre",
-        "body": "Votre portefeuille n'avait pas assez de fonds pour {{plan}}. Ajoutez des fonds ou renouvelez autrement avant le {{date}}."
+        "body": "Votre portefeuille n'avait pas assez de fonds pour {{plan}}. Ajoutez des fonds ou renouvelez autrement. Votre offre se termine {{when}}."
       },
       "ending": {
-        "title": "Votre offre {{plan}} se termine le {{date}}",
+        "title": "Votre offre {{plan}} se termine {{when}}",
         "body": "Elle ne se renouvellera pas toute seule. Poursuivez-la pour conserver votre espace et les enregistrements de vos leçons."
       },
       "renewsSoon": {
-        "title": "{{plan}} se renouvelle le {{date}}",
+        "title": "{{plan}} se renouvelle {{when}}",
         "body": "Rien à faire. Le renouvellement est automatique et vous pouvez le désactiver à tout moment."
       },
       "ended": {
@@ -1603,7 +1669,7 @@
       "info": {
         "paymentFailed": "Il y a un problème de paiement avec votre offre {{plan}}.",
         "autopayFailed": "Votre offre {{plan}} n'a pas pu être renouvelée.",
-        "ending": "Votre offre {{plan}} se termine le {{date}}.",
+        "ending": "Votre offre {{plan}} se termine {{when}}.",
         "ended": "Votre offre {{plan}} est terminée. Vos vidéos sont en sécurité."
       }
     },

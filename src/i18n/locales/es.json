@@ -1676,7 +1676,46 @@
     "summary": {
       "a11y": "Tu plan del locker y almacenamiento",
       "upgrade": "Conseguir más espacio",
-      "manage": "Administrar"
+      "manage": "Administrar",
+      "manageOnWeb": "Los cambios de plan no están disponibles en la app."
+    },
+    "manage": {
+      "title": "Tu plan",
+      "plan": "Nombre del plan",
+      "storage": "Almacenamiento incluido",
+      "billing": "Facturación",
+      "oneTime": "Pago único",
+      "statusLabel": "Estado del plan",
+      "status": {
+        "active": "Activo",
+        "notRenewing": "Activo, no se renovará",
+        "paymentFailed": "Pago fallido",
+        "renewalFailed": "No se pudo renovar",
+        "ended": "Finalizado"
+      },
+      "renewsOn": "Se renueva el",
+      "endsOn": "Termina el",
+      "accessUntil": "Acceso hasta el",
+      "endedOn": "Terminó el",
+      "nextCharge": "Próximo cobro",
+      "paidWith": "Se paga con",
+      "card": "Tu tarjeta",
+      "wallet": "Tu monedero",
+      "on": "Activada",
+      "off": "Desactivada",
+      "turnOnAutoRenew": "Activar la renovación automática",
+      "changePlan": "Cambiar de plan",
+      "billingInvoices": "Facturación y facturas",
+      "scheduled": "Cambiarás a {{plan}} el {{date}}.",
+      "scheduledNextRenewal": "Cambiarás a {{plan}} en tu próxima renovación.",
+      "keepCurrent": "Mantener mi plan actual",
+      "actionError": "No se pudo completar la acción",
+      "turnOffAutoRenew": "Desactivar la renovación automática",
+      "cancelPlan": "Cancelar plan",
+      "cancelTitle": "¿Cancelar {{plan}}?",
+      "cancelBody": "Conservas {{plan}} hasta el {{date}}. Después pasarás a Free. Tus archivos se mantienen, pero no podrás añadir otros mientras superes el límite de Free, y la grabación se desactivará.",
+      "cancelBodyNoDate": "Conservas {{plan}} hasta el final de este periodo. Después pasarás a Free. Tus archivos se mantienen, pero no podrás añadir otros mientras superes el límite de Free, y la grabación se desactivará.",
+      "lockerFull": "Tu locker está lleno. Puedes seguir viendo todo. Libera espacio para añadir videos y grabaciones nuevos."
     },
     "success": {
       "title": "Todo listo",
@@ -1716,20 +1755,47 @@
       "choosePlan": "Elegir un plan",
       "manage": "Administrar la renovación automática",
       "autopayToggle": "Renovar automáticamente",
+      "refresh": "Actualizar",
+      "openWebAgain": "Abrir el sitio web de nuevo",
+      "waitingAutopay": {
+        "title": "Esperando tus cambios…",
+        "body": "Termina en el sitio web y vuelve. Tu plan se actualizará aquí solo."
+      },
+      "slowAutopay": {
+        "title": "Los cambios pueden tardar un minuto",
+        "body": "Si ya hiciste tus cambios en el sitio web, espera un momento y actualiza. No se pierde nada."
+      },
+      "handoffError": "No pudimos abrir el sitio web. Revisa tu conexión e inténtalo de nuevo.",
+      "handoffUnavailable": "Renovar desde la app no está disponible ahora. Inicia sesión en el sitio web para continuar.",
+      "waiting": {
+        "title": "Esperando tu pago…",
+        "body": "Termina en el sitio web y vuelve. Tu plan se actualizará aquí solo."
+      },
+      "slow": {
+        "title": "El pago puede tardar un minuto",
+        "body": "Si ya pagaste, espera un momento y actualiza. No se pierde nada."
+      },
+      "when": {
+        "today": "hoy",
+        "tomorrow": "mañana",
+        "soon": "pronto",
+        "inDays": "en {{days}} días",
+        "onDate": "el {{date}}"
+      },
       "paymentFailed": {
         "title": "El pago no se pudo completar",
         "body": "Actualiza tu tarjeta para conservar {{plan}}. Tu acceso continúa hasta el {{date}}."
       },
       "autopayFailed": {
         "title": "No pudimos renovar tu plan",
-        "body": "Tu monedero no tenía saldo suficiente para {{plan}}. Añade fondos o renueva de otra forma antes del {{date}}."
+        "body": "Tu monedero no tenía saldo suficiente para {{plan}}. Añade fondos o renueva de otra forma. Tu plan termina {{when}}."
       },
       "ending": {
-        "title": "Tu plan {{plan}} termina el {{date}}",
+        "title": "Tu plan {{plan}} termina {{when}}",
         "body": "No se renovará por sí solo. Continúalo para conservar tu espacio y las grabaciones de tus lecciones."
       },
       "renewsSoon": {
-        "title": "{{plan}} se renueva el {{date}}",
+        "title": "{{plan}} se renueva {{when}}",
         "body": "No tienes que hacer nada. Se renueva automáticamente y puedes desactivarlo cuando quieras."
       },
       "ended": {
@@ -1739,7 +1805,7 @@
       "info": {
         "paymentFailed": "Hay un problema con el pago de tu plan {{plan}}.",
         "autopayFailed": "No se pudo renovar tu plan {{plan}}.",
-        "ending": "Tu plan {{plan}} termina el {{date}}.",
+        "ending": "Tu plan {{plan}} termina {{when}}.",
         "ended": "Tu plan {{plan}} ha terminado. Tus clips están a salvo."
       }
     },

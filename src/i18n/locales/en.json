@@ -563,7 +563,46 @@
     "summary": {
       "a11y": "Your locker plan and storage",
       "upgrade": "Get more space",
-      "manage": "Manage"
+      "manage": "Manage",
+      "manageOnWeb": "Plan changes aren't available in the app."
+    },
+    "manage": {
+      "title": "Your plan",
+      "plan": "Plan name",
+      "storage": "Storage included",
+      "billing": "Billing",
+      "oneTime": "One-time payment",
+      "statusLabel": "Plan status",
+      "status": {
+        "active": "Active",
+        "notRenewing": "Active, won't renew",
+        "paymentFailed": "Payment failed",
+        "renewalFailed": "Couldn't renew",
+        "ended": "Ended"
+      },
+      "renewsOn": "Renews on",
+      "endsOn": "Ends on",
+      "accessUntil": "Access until",
+      "endedOn": "Ended on",
+      "nextCharge": "Next charge",
+      "paidWith": "Paid with",
+      "card": "Your card",
+      "wallet": "Your wallet",
+      "on": "On",
+      "off": "Off",
+      "turnOnAutoRenew": "Turn on auto-renew",
+      "changePlan": "Change plan",
+      "billingInvoices": "Billing and invoices",
+      "scheduled": "Moving to {{plan}} on {{date}}.",
+      "scheduledNextRenewal": "Moving to {{plan}} at your next renewal.",
+      "keepCurrent": "Keep my current plan",
+      "actionError": "Couldn't complete that",
+      "turnOffAutoRenew": "Turn off auto-renew",
+      "cancelPlan": "Cancel plan",
+      "cancelTitle": "Cancel {{plan}}?",
+      "cancelBody": "You keep {{plan}} until {{date}}. After that you move to Free. Your files stay, but you can't add new ones while you're over the Free limit, and recording turns off.",
+      "cancelBodyNoDate": "You keep {{plan}} until the end of this period. After that you move to Free. Your files stay, but you can't add new ones while you're over the Free limit, and recording turns off.",
+      "lockerFull": "Your locker is full. You can still watch everything. Free up space to add new videos and recordings."
     },
     "success": {
       "title": "You're all set",
@@ -603,20 +642,47 @@
       "choosePlan": "Choose a plan",
       "manage": "Manage auto-renew",
       "autopayToggle": "Renew automatically",
+      "refresh": "Refresh",
+      "openWebAgain": "Open the website again",
+      "waitingAutopay": {
+        "title": "Waiting for your changes…",
+        "body": "Finish on the website, then come back. Your plan updates here on its own."
+      },
+      "slowAutopay": {
+        "title": "Changes can take a minute",
+        "body": "If you've already made your changes on the website, give it a moment, then refresh. Nothing is lost."
+      },
+      "handoffError": "We couldn't open the website. Check your connection and try again.",
+      "handoffUnavailable": "Renewing from the app isn't available right now. Sign in on the website to continue.",
+      "waiting": {
+        "title": "Waiting for your payment…",
+        "body": "Finish on the website, then come back. Your plan updates here on its own."
+      },
+      "slow": {
+        "title": "Payment can take a minute",
+        "body": "If you've already paid, give it a moment, then refresh. Nothing is lost."
+      },
+      "when": {
+        "today": "today",
+        "tomorrow": "tomorrow",
+        "soon": "soon",
+        "inDays": "in {{days}} days",
+        "onDate": "on {{date}}"
+      },
       "paymentFailed": {
         "title": "Payment didn't go through",
         "body": "Update your card to keep {{plan}}. Your access continues until {{date}}."
       },
       "autopayFailed": {
         "title": "We couldn't renew your plan",
-        "body": "Your wallet didn't have enough for {{plan}}. Add funds or renew another way before {{date}}."
+        "body": "Your wallet didn't have enough for {{plan}}. Add funds or renew another way. Your plan ends {{when}}."
       },
       "ending": {
-        "title": "Your {{plan}} plan ends on {{date}}",
+        "title": "Your {{plan}} plan ends {{when}}",
         "body": "It won't renew on its own. Continue it to keep your space and lesson recordings."
       },
       "renewsSoon": {
-        "title": "{{plan}} renews on {{date}}",
+        "title": "{{plan}} renews {{when}}",
         "body": "Nothing to do. It renews automatically, and you can turn auto-renew off any time."
       },
       "ended": {
@@ -626,7 +692,7 @@
       "info": {
         "paymentFailed": "There's a payment problem with your {{plan}} plan.",
         "autopayFailed": "Your {{plan}} plan couldn't renew.",
-        "ending": "Your {{plan}} plan ends on {{date}}.",
+        "ending": "Your {{plan}} plan ends {{when}}.",
         "ended": "Your {{plan}} plan has ended. Your clips are safe."
       }
     },

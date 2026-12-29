@@ -4,8 +4,10 @@ import { Alert } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { queryKeys } from "../../../lib/queryKeys";
+import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { setStorageAutopay, type StoragePlanInfo } from "../../home/api/homeApi";
 import { PinVerifyModal } from "../../wallet/security/PinVerifyModal";
+import { formatPlanDate } from "../planPromptCopy";
 import { requireValidPinSession } from "../../wallet/security/useWalletPinSession";
 
 /** `$3.99` from the server's renewal price; falls back to the catalog price for the current interval. */
@@ -19,15 +21,16 @@ export function renewalAmountLabel(info: StoragePlanInfo | undefined): string {
 }
 
 export function autopayDateLabel(info: StoragePlanInfo | undefined): string {
-  const iso = info?.autopay?.nextChargeAt ?? info?.periodEnd;
-  const d = iso ? new Date(iso) : null;
-  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString() : "";
+  // After a failed payment access runs to the end of the grace window, not the billing period.
+  const graceEnd = info?.billingStatus === "past_due" ? info.graceEndsAt : null;
+  return formatPlanDate(graceEnd ?? info?.autopay?.nextChargeAt ?? info?.periodEnd);
 }
 
 /**
  * One Auto-renew switch for every plan. Card plans map to resume / cancel-at-period-end on the
  * server. Wallet plans are opt-in: the exact amount and date are confirmed first, and turning it
- * ON needs a verified wallet PIN session because it authorises future charges.
+ * ON needs a verified wallet PIN session because it authorises future charges. For the same reason
+ * ON does nothing where the app may not sell plans (store builds); OFF always works.
  * Render `pinModal` once next to the switch.
  */
 export function useAutopayToggle(info: StoragePlanInfo | undefined) {
@@ -64,6 +67,7 @@ export function useAutopayToggle(info: StoragePlanInfo | undefined) {
   const toggle = useCallback(
     (next: boolean) => {
       if (!info?.autopay?.canToggle || busy) return;
+      if (next && !canPurchaseLockerPlans()) return;
       const plan = info.planLabel || "";
       const date = autopayDateLabel(info);
       if (!next) {

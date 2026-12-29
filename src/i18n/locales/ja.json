@@ -1540,7 +1540,46 @@
     "summary": {
       "a11y": "ロッカーのプランと容量",
       "upgrade": "容量を増やす",
-      "manage": "管理"
+      "manage": "管理",
+      "manageOnWeb": "アプリではプランを変更できません。"
+    },
+    "manage": {
+      "title": "あなたのプラン",
+      "plan": "プラン名",
+      "storage": "利用できる容量",
+      "billing": "お支払い周期",
+      "oneTime": "1回払い",
+      "statusLabel": "プランの状態",
+      "status": {
+        "active": "有効",
+        "notRenewing": "有効(更新なし)",
+        "paymentFailed": "支払い失敗",
+        "renewalFailed": "更新できませんでした",
+        "ended": "終了"
+      },
+      "renewsOn": "更新日",
+      "endsOn": "終了日",
+      "accessUntil": "利用期限",
+      "endedOn": "終了した日",
+      "nextCharge": "次回の請求額",
+      "paidWith": "支払い方法",
+      "card": "カード",
+      "wallet": "ウォレット",
+      "on": "オン",
+      "off": "オフ",
+      "turnOnAutoRenew": "自動更新をオンにする",
+      "changePlan": "プランを変更",
+      "billingInvoices": "お支払いと請求書",
+      "scheduled": "{{date}}に{{plan}}へ切り替わります。",
+      "scheduledNextRenewal": "次回の更新時に{{plan}}へ切り替わります。",
+      "keepCurrent": "現在のプランを継続する",
+      "actionError": "操作を完了できませんでした",
+      "turnOffAutoRenew": "自動更新をオフにする",
+      "cancelPlan": "プランを解約",
+      "cancelTitle": "{{plan}}を解約しますか?",
+      "cancelBody": "{{plan}}は{{date}}までご利用いただけます。その後はFreeに切り替わります。ファイルは残りますが、Freeの上限を超えている間は新しく追加できず、録画もオフになります。",
+      "cancelBodyNoDate": "{{plan}}は現在の期間の終わりまでご利用いただけます。その後はFreeに切り替わります。ファイルは残りますが、Freeの上限を超えている間は新しく追加できず、録画もオフになります。",
+      "lockerFull": "ロッカーがいっぱいです。動画は引き続き視聴できます。新しい動画や録画を追加するには、空き容量を増やしてください。"
     },
     "success": {
       "title": "準備完了です",
@@ -1580,20 +1619,47 @@
       "choosePlan": "プランを選ぶ",
       "manage": "自動更新を管理",
       "autopayToggle": "自動で更新する",
+      "refresh": "更新",
+      "openWebAgain": "ウェブサイトをもう一度開く",
+      "waitingAutopay": {
+        "title": "変更を待っています…",
+        "body": "ウェブサイトで手続きを完了してから戻ってください。プランはここで自動的に更新されます。"
+      },
+      "slowAutopay": {
+        "title": "変更の反映に少し時間がかかります",
+        "body": "ウェブサイトですでに変更済みの場合は、少し待ってから更新してください。何も失われません。"
+      },
+      "handoffError": "ウェブサイトを開けませんでした。接続を確認してもう一度お試しください。",
+      "handoffUnavailable": "現在、アプリからの更新はご利用いただけません。ウェブサイトにサインインして続けてください。",
+      "waiting": {
+        "title": "お支払いを待っています…",
+        "body": "ウェブサイトで手続きを完了してから戻ってください。プランはここで自動的に更新されます。"
+      },
+      "slow": {
+        "title": "お支払いの反映に少し時間がかかります",
+        "body": "すでにお支払い済みの場合は、少し待ってから更新してください。何も失われません。"
+      },
+      "when": {
+        "today": "今日",
+        "tomorrow": "明日",
+        "soon": "まもなく",
+        "inDays": "{{days}}日後",
+        "onDate": "{{date}}に"
+      },
       "paymentFailed": {
         "title": "お支払いが完了しませんでした",
         "body": "{{plan}}を続けるには、カードを更新してください。{{date}}まではご利用いただけます。"
       },
       "autopayFailed": {
         "title": "プランを更新できませんでした",
-        "body": "ウォレットの残高が{{plan}}に足りませんでした。{{date}}までに入金するか、別の方法で更新してください。"
+        "body": "ウォレットの残高が{{plan}}に足りませんでした。入金するか、別の方法で更新してください。プランは{{when}}終了します。"
       },
       "ending": {
-        "title": "{{plan}}プランは{{date}}に終了します",
+        "title": "{{plan}}プランは{{when}}終了します",
         "body": "自動では更新されません。容量とレッスンの録画を保つには、継続してください。"
       },
       "renewsSoon": {
-        "title": "{{plan}}は{{date}}に更新されます",
+        "title": "{{plan}}は{{when}}更新されます",
         "body": "操作は不要です。自動で更新され、いつでも自動更新をオフにできます。"
       },
       "ended": {
@@ -1603,7 +1669,7 @@
       "info": {
         "paymentFailed": "{{plan}}プランのお支払いに問題があります。",
         "autopayFailed": "{{plan}}プランを更新できませんでした。",
-        "ending": "{{plan}}プランは{{date}}に終了します。",
+        "ending": "{{plan}}プランは{{when}}終了します。",
         "ended": "{{plan}}プランは終了しました。クリップは安全です。"
       }
     },

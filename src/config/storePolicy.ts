@@ -1,8 +1,10 @@
 /**
  * App Store Guideline 3.1.1 / Google Play Payments: digital subscriptions
  * (Locker storage plans) must use store billing (Apple IAP / Play Billing).
- * We don't ship those rails yet, so mobile store builds never sell, price, or
- * link to a locker-plan purchase — they only show current usage.
+ * We don't ship those rails yet, so mobile store builds never sell or price a
+ * locker plan in-app, and iOS never links to a purchase: it only shows current
+ * usage. Android is the exception for renewal: it hands off to the signed-in web
+ * renew/billing page through `canHandOffPlanToWeb` (owner decision 2026-12-28).
  * Lessons (1:1 human coaching) stay on Stripe under person-to-person / real-world
  * services exceptions.
  *
@@ -35,6 +37,16 @@ export type PurchaseProvider = "stripe" | "none";
 
 export function purchaseProvider(): PurchaseProvider {
   return canPurchaseLockerPlans() ? "stripe" : "none";
+}
+
+/**
+ * May this device open the signed-in web billing page (`POST /user/storage/web-handoff`)?
+ * Android keeps the link (owner decision 2026-12-28). iOS never gets a link, price or buy
+ * button until legal approves (Apple 3.1.1), whatever the purchase env flag says; the server
+ * refuses iOS clients too. Takes the OS so it stays pure and testable.
+ */
+export function canHandOffPlanToWeb(platformOs: string | null | undefined): boolean {
+  return platformOs === "android";
 }
 
 /**

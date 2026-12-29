@@ -1,216 +1,261 @@
 import { useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
-import { Alert, Linking, StyleSheet, Switch, View } from "react-native";
+import { Alert, Platform, StyleSheet, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
-import { canPurchaseLockerPlans } from "../../../../config/storePolicy";
-import { autopayDateLabel, renewalAmountLabel, useAutopayToggle } from "../../../plans/hooks/useAutopayToggle";
-import { AppText, Button, Card, StaggerIn } from "../../../../components/ui";
+import { AppText, Button, Card, Pill, StaggerIn, type ButtonVariant, type PillTone } from "../../../../components/ui";
 import { getApiErrorMessage } from "../../../../lib/http/getApiErrorMessage";
+import { formatCurrencyMinor } from "../../../../lib/intl/currency";
 import { queryKeys } from "../../../../lib/queryKeys";
+import { formatStorageGb } from "../../../../lib/storageLimits";
 import { radii, space, useThemeColors } from "../../../../theme";
 import {
-  cancelStoragePlan,
-  createStoragePortalSession,
-  resumeStoragePlan,
   cancelScheduledStorageChange,
+  cancelStoragePlan,
+  resumeStoragePlan,
   type StoragePlanInfo,
 } from "../../../home/api/homeApi";
+import { useAutopayToggle } from "../../../plans/hooks/useAutopayToggle";
+import { usePlanWebHandoff } from "../../../plans/hooks/usePlanWebHandoff";
+import { formatPlanDate } from "../../../plans/planPromptCopy";
+import type { PlanHandoffTarget } from "../../../plans/planHandoff";
+import {
+  CONTROL_LABEL,
+  managePlanActions,
+  managePlanControls,
+  managePlanInfo,
+  planWaitId,
+  settingsExpectsChange,
+  settingsWaitCopyKeys,
+  type ManagePlanControl,
+  type ManagePlanStatus,
+} from "../../lib/managePlanActions";
 
 type Props = { info: StoragePlanInfo | undefined };
 
-function fmtDate(value?: string | null): string | null {
-  if (!value) return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-}
+const STATUS_TONE: Record<ManagePlanStatus, PillTone> = {
+  active: "success",
+  notRenewing: "warning",
+  paymentFailed: "danger",
+  renewalFailed: "danger",
+  ended: "neutral",
+};
+
+const INTERVAL_LABEL = {
+  monthly: "storage.interval.monthly",
+  yearly: "storage.interval.yearly",
+  one_time: "plans.manage.oneTime",
+} as const;
 
 /**
- * Plan lifecycle in one place: what is happening to the plan right now and the one
- * action that fits (fix payment, resume, cancel, billing). Driven by the server's
- * `state` + `actions`, so app, web and admin always agree.
+ * Everything about the current plan in one place. Stopping or undoing something works right here
+ * on every platform; anything that leads to a payment opens the exact web page, on Android only
+ * (Apple 3.1.1). What to show and offer is decided in `managePlanActions.ts` (unit-tested).
  */
 export function ManagePlanCard({ info }: Props) {
   const c = useThemeColors();
-  const queryClient = useQueryClient();
-  const [busy, setBusy] = useState<null | "cancel" | "resume" | "portal" | "keep">(null);
   const { t } = useAppTranslation();
+  const queryClient = useQueryClient();
+  /** The button that is working, so only that one shows a spinner. */
+  const [pressed, setPressed] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
   const autopay = useAutopayToggle(info);
+  const web = usePlanWebHandoff((i) => (i ? planWaitId(i) : null), info ? planWaitId(info).periodKey : null);
 
-  const actions = info?.actions;
-  const state = info?.state;
-  if (!info || !actions) return null;
+  if (!info) return null;
 
-  const periodEnd = fmtDate(info.periodEnd);
-  const graceEnd = fmtDate(info.graceEndsAt);
-  const planLabel = info.planLabel || "your plan";
+  const plan = managePlanInfo(info);
+  const actions = managePlanActions(info, Platform.OS);
+  const controls = managePlanControls(info);
+  const change = info.scheduledChange;
+  const changeDate = formatPlanDate(change?.at);
+  const busy = running || autopay.busy || web.busy;
+  const { waitState } = web;
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
+  const rows: { label: string; value: string }[] = [
+    { label: t("plans.manage.plan"), value: plan.planLabel },
+    { label: t("plans.manage.storage"), value: formatStorageGb(plan.quotaBytes) },
+  ];
+  if (plan.interval) rows.push({ label: t("plans.manage.billing"), value: t(INTERVAL_LABEL[plan.interval]) });
+  if (plan.date) rows.push({ label: t(`plans.manage.${plan.date.kind}`), value: formatPlanDate(plan.date.iso) });
+  if (plan.nextCharge) {
+    rows.push({
+      label: t("plans.manage.nextCharge"),
+      value: formatCurrencyMinor(plan.nextCharge.amountCents, { currency: plan.nextCharge.currency }),
+    });
+  }
+  if (plan.paidWith) rows.push({ label: t("plans.manage.paidWith"), value: t(`plans.manage.${plan.paidWith}`) });
+  if (plan.autoRenew !== null) {
+    rows.push({ label: t("plans.autopay.label"), value: t(plan.autoRenew ? "plans.manage.on" : "plans.manage.off") });
+  }
 
-  const run = async (kind: "cancel" | "resume" | "portal" | "keep") => {
-    setBusy(kind);
+  const notes: string[] = [];
+  if (plan.status === "paymentFailed") notes.push(t("plans.continue.info.paymentFailed", { plan: plan.planLabel }));
+  if (plan.status === "renewalFailed") notes.push(t("plans.continue.info.autopayFailed", { plan: plan.planLabel }));
+  if (plan.status === "ended") {
+    const lapsed = info.plans.find((p) => p.id === info.lapsedPlan)?.label ?? "";
+    if (lapsed) notes.push(t("plans.continue.info.ended", { plan: lapsed }));
+  }
+  if (info.actions?.uploadsBlocked) notes.push(t("plans.manage.lockerFull"));
+
+  const openWeb = (id: string, target: PlanHandoffTarget) => {
+    setPressed(id);
+    void web.goToWeb(target, planWaitId(info), { expectsChange: settingsExpectsChange(target, info) });
+  };
+
+  const run = async (call: () => Promise<unknown>) => {
+    setRunning(true);
     try {
-      if (kind === "cancel") {
-        await cancelStoragePlan();
-        await refresh();
-      } else if (kind === "keep") {
-        await cancelScheduledStorageChange();
-        await refresh();
-      } else if (kind === "resume") {
-        await resumeStoragePlan();
-        await refresh();
-      } else {
-        const { url } = await createStoragePortalSession();
-        if (url) await Linking.openURL(url);
-      }
+      await call();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
     } catch (e) {
-      Alert.alert("Couldn't complete that", getApiErrorMessage(e));
+      Alert.alert(t("plans.manage.actionError"), getApiErrorMessage(e));
     } finally {
-      setBusy(null);
+      setRunning(false);
     }
   };
 
-  const confirmCancel = () =>
+  const confirmCancel = () => {
+    const date = formatPlanDate(info.periodEnd);
     Alert.alert(
-      `Cancel ${planLabel}?`,
-      `You keep ${planLabel} until ${periodEnd ?? "the end of this period"}. After that you move to Free (2 GB). Your files stay, but you won't be able to add new ones while you're over the Free limit, and recording turns off.`,
+      t("plans.manage.cancelTitle", { plan: plan.planLabel }),
+      date
+        ? t("plans.manage.cancelBody", { plan: plan.planLabel, date })
+        : t("plans.manage.cancelBodyNoDate", { plan: plan.planLabel }),
       [
-        { text: "Keep plan", style: "cancel" },
-        { text: "Cancel plan", style: "destructive", onPress: () => void run("cancel") },
+        { text: t("plans.continue.keepPlan"), style: "cancel" },
+        { text: t("plans.manage.cancelPlan"), style: "destructive", onPress: () => void run(cancelStoragePlan) },
       ]
     );
+  };
 
-  let headline: string | null = null;
-  let body: string | null = null;
-  let tone = c.textMuted;
-  if (state === "past_due") {
-    headline = "Payment didn't go through";
-    body = `Update your card to keep ${planLabel}.${graceEnd ? ` Access continues until ${graceEnd}.` : ""}`;
-    tone = c.danger;
-  } else if (state === "over_quota") {
-    headline = "Your locker is full";
-    body = "You can still watch everything. Free up space or add storage to upload new videos and recordings.";
-    tone = c.danger;
-  } else if (state === "canceling") {
-    headline = `${planLabel} ends ${periodEnd ?? "soon"}`;
-    body = "You'll move to Free after that. Changed your mind? You can resume any time before then.";
-    tone = c.warning;
+  const CONTROL_PRESS: Record<ManagePlanControl, () => void> = {
+    keepCurrentPlan: () => void run(cancelScheduledStorageChange),
+    resumePlan: () => void run(resumeStoragePlan),
+    // Only ever OFF: turning it on is a new charge and is not offered here. Confirms first.
+    turnOffAutoRenew: () => autopay.toggle(false),
+    cancelPlan: confirmCancel,
+  };
+
+  const control = (id: ManagePlanControl, variant: ButtonVariant) =>
+    controls.includes(id) ? (
+      <Button
+        label={t(CONTROL_LABEL[id])}
+        variant={variant}
+        loading={busy && pressed === id}
+        disabled={busy}
+        onPress={() => {
+          setPressed(id);
+          CONTROL_PRESS[id]();
+        }}
+      />
+    ) : null;
+
+  let footer: React.ReactNode = null;
+  if (waitState.phase !== "idle") {
+    const { phase, target } = waitState;
+    const copy = settingsWaitCopyKeys(phase, target, info);
+    footer = (
+      <View style={styles.actions}>
+        <View accessibilityLiveRegion="polite">
+          <AppText variant="bodyMdStrong" style={{ color: c.textHeading }}>
+            {t(copy.title)}
+          </AppText>
+          <AppText variant="caption" tone="muted">
+            {t(copy.body)}
+          </AppText>
+        </View>
+        <Button label={t("plans.continue.refresh")} disabled={busy} onPress={() => void web.checkAfterReturn()} />
+        {phase === "slow" ? (
+          <Button
+            label={t("plans.continue.openWebAgain")}
+            variant="secondary"
+            loading={web.busy && pressed === "again"}
+            disabled={busy}
+            onPress={() => openWeb("again", target)}
+          />
+        ) : null}
+        <Button label={t("common.cancel")} variant="ghost" disabled={busy} onPress={web.cancelWait} />
+      </View>
+    );
+  } else if (actions.length > 0) {
+    footer = (
+      <View style={styles.actions}>
+        {actions.map((a, i) => (
+          <Button
+            key={a.id}
+            label={t(a.labelKey)}
+            variant={i === 0 && !controls.includes("resumePlan") ? "primary" : "secondary"}
+            loading={web.busy && pressed === a.id}
+            disabled={busy}
+            onPress={() => openWeb(a.id, a.target)}
+          />
+        ))}
+      </View>
+    );
   }
-
-  // One Auto-renew switch replaces the separate Cancel / Resume buttons. Wallet auto-renew is a
-  // purchase mechanism, so it is not offered where plans can't be bought (iOS).
-  const ap = info.autopay;
-  const showAutopay = !!ap?.canToggle && (ap.method === "card" || canPurchaseLockerPlans());
-  const apDate = autopayDateLabel(info);
-  const apAmount = renewalAmountLabel(info);
-  const apSub = ap?.enabled
-    ? `${apAmount ? t("plans.autopay.renewsOnAmount", { date: apDate, amount: apAmount }) : t("plans.autopay.renewsOn", { date: apDate })} · ${
-        ap.method === "wallet" ? t("plans.autopay.fromWallet") : t("plans.autopay.toCard")
-      }`
-    : t("plans.autopay.endsOn", { date: apDate });
-
-  const hasAnything =
-    headline || info.scheduledChange || showAutopay || actions.canCancel || actions.canResume || (actions.canManageBilling && canPurchaseLockerPlans());
-  if (!hasAnything) return null;
 
   return (
     <StaggerIn index={2}>
       <Card variant="outlined" padding="md" style={styles.card}>
-        <AppText variant="bodyMdStrong" style={{ color: c.textHeading }}>
-          Manage plan
+        <AppText variant="bodyMdStrong" accessibilityRole="header" style={{ color: c.textHeading }}>
+          {t("plans.manage.title")}
         </AppText>
-        {headline ? (
-          <View style={{ marginTop: space.xs }}>
-            <AppText variant="captionStrong" style={{ color: tone }}>
-              {headline}
+
+        <View style={styles.rows}>
+          <View style={styles.row}>
+            <AppText variant="bodySm" tone="muted" style={styles.label}>
+              {t("plans.manage.statusLabel")}
             </AppText>
-            {body ? (
-              <AppText variant="caption" tone="muted" style={{ marginTop: 2 }}>
-                {body}
-              </AppText>
-            ) : null}
+            <Pill label={t(`plans.manage.status.${plan.status}`)} tone={STATUS_TONE[plan.status]} />
           </View>
-        ) : null}
-        {showAutopay ? (
-          <View style={[styles.autopayRow, { backgroundColor: c.surfaceMuted }]}>
-            <View style={{ flex: 1 }}>
-              <AppText variant="bodyMdStrong" style={{ color: c.textHeading }}>
-                {t("plans.autopay.label")}
+          {rows.map((r) => (
+            <View key={r.label} style={styles.row} accessible accessibilityLabel={`${r.label}: ${r.value}`}>
+              <AppText variant="bodySm" tone="muted" style={styles.label}>
+                {r.label}
               </AppText>
-              <AppText variant="caption" tone="muted">
-                {apSub}
+              <AppText variant="captionStrong" style={[styles.value, { color: c.textHeading }]}>
+                {r.value}
               </AppText>
             </View>
-            <Switch
-              value={!!ap?.enabled}
-              onValueChange={autopay.toggle}
-              disabled={autopay.busy || busy !== null}
-              accessibilityLabel={t("plans.autopay.a11y")}
-              accessibilityState={{ checked: !!ap?.enabled }}
-            />
-          </View>
-        ) : null}
-        {info.scheduledChange ? (
-          <View style={styles.actions}>
-            <AppText style={{ color: c.textMuted, flex: 1 }}>
-              {`Moving to ${info.scheduledChange.planLabel} on ${fmtDate(info.scheduledChange.at) ?? "your next renewal"}.`}
-            </AppText>
-            <Button
-              label="Keep my current plan"
-              size="sm"
-              variant="secondary"
-              loading={busy === "keep"}
-              disabled={busy !== null}
-              onPress={() => void run("keep")}
-            />
-          </View>
-        ) : null}
-        <View style={styles.actions}>
-          {actions.canResume && !showAutopay ? (
-            <Button
-              label="Resume plan"
-              size="sm"
-              loading={busy === "resume"}
-              disabled={busy !== null}
-              onPress={() => void run("resume")}
-            />
-          ) : null}
-          {actions.canManageBilling && canPurchaseLockerPlans() ? (
-            <Button
-              label={state === "past_due" ? "Update payment method" : "Billing & invoices"}
-              size="sm"
-              variant={state === "past_due" ? "primary" : "secondary"}
-              loading={busy === "portal"}
-              disabled={busy !== null}
-              onPress={() => void run("portal")}
-            />
-          ) : null}
-          {actions.canCancel && !showAutopay ? (
-            <Button
-              label="Cancel plan"
-              size="sm"
-              variant="ghost"
-              loading={busy === "cancel"}
-              disabled={busy !== null}
-              onPress={confirmCancel}
-            />
-          ) : null}
+          ))}
         </View>
+
+        {notes.map((note) => (
+          <AppText key={note} variant="caption" tone="muted" style={styles.note}>
+            {note}
+          </AppText>
+        ))}
+
+        {change ? (
+          <View style={styles.actions}>
+            <AppText variant="caption" tone="muted">
+              {changeDate
+                ? t("plans.manage.scheduled", { plan: change.planLabel, date: changeDate })
+                : t("plans.manage.scheduledNextRenewal", { plan: change.planLabel })}
+            </AppText>
+            {control("keepCurrentPlan", "secondary")}
+          </View>
+        ) : null}
+
+        {controls.includes("resumePlan") ? <View style={styles.actions}>{control("resumePlan", "primary")}</View> : null}
+        {footer}
+        {controls.includes("turnOffAutoRenew") || controls.includes("cancelPlan") ? (
+          <View style={styles.actions}>
+            {control("turnOffAutoRenew", "ghost")}
+            {control("cancelPlan", "ghost")}
+          </View>
+        ) : null}
       </Card>
-      {autopay.pinModal}
     </StaggerIn>
   );
 }
 
 const styles = StyleSheet.create({
   card: { borderRadius: radii.xl, marginBottom: space.md },
+  rows: { marginTop: space.smd, gap: space.sm },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
+  label: { flexShrink: 1 },
+  value: { flexShrink: 1, textAlign: "right" },
+  note: { marginTop: space.smd },
   actions: { marginTop: space.smd, gap: space.sm },
-  autopayRow: {
-    marginTop: space.smd,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radii.lg,
-  },
 });

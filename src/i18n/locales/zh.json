@@ -1540,7 +1540,46 @@
     "summary": {
       "a11y": "你的存储方案和用量",
       "upgrade": "获取更多空间",
-      "manage": "管理"
+      "manage": "管理",
+      "manageOnWeb": "无法在应用内更改方案。"
+    },
+    "manage": {
+      "title": "你的方案",
+      "plan": "方案名称",
+      "storage": "包含的存储空间",
+      "billing": "计费周期",
+      "oneTime": "一次性付款",
+      "statusLabel": "方案状态",
+      "status": {
+        "active": "有效",
+        "notRenewing": "有效，不会续订",
+        "paymentFailed": "付款失败",
+        "renewalFailed": "续订失败",
+        "ended": "已到期"
+      },
+      "renewsOn": "续订日期",
+      "endsOn": "到期日期",
+      "accessUntil": "可使用至",
+      "endedOn": "到期日",
+      "nextCharge": "下次扣款",
+      "paidWith": "付款方式",
+      "card": "你的银行卡",
+      "wallet": "你的钱包",
+      "on": "已开启",
+      "off": "已关闭",
+      "turnOnAutoRenew": "开启自动续订",
+      "changePlan": "更改方案",
+      "billingInvoices": "账单和发票",
+      "scheduled": "将于 {{date}} 转为 {{plan}}。",
+      "scheduledNextRenewal": "将在下次续订时转为 {{plan}}。",
+      "keepCurrent": "保留当前方案",
+      "actionError": "无法完成操作",
+      "turnOffAutoRenew": "关闭自动续订",
+      "cancelPlan": "取消方案",
+      "cancelTitle": "取消 {{plan}}？",
+      "cancelBody": "你可以使用 {{plan}} 至 {{date}}。之后将转为 Free。你的文件会保留，但超出 Free 上限时无法添加新文件，录制功能也会关闭。",
+      "cancelBodyNoDate": "你可以使用 {{plan}} 至本周期结束。之后将转为 Free。你的文件会保留，但超出 Free 上限时无法添加新文件，录制功能也会关闭。",
+      "lockerFull": "你的存储空间已满。你仍可观看所有内容。请释放空间以添加新的视频和录像。"
     },
     "success": {
       "title": "一切就绪",
@@ -1580,20 +1619,47 @@
       "choosePlan": "选择方案",
       "manage": "管理自动续订",
       "autopayToggle": "自动续订",
+      "refresh": "刷新",
+      "openWebAgain": "再次打开网站",
+      "waitingAutopay": {
+        "title": "正在等待你的更改…",
+        "body": "请在网站上完成更改后返回。你的方案会在这里自动更新。"
+      },
+      "slowAutopay": {
+        "title": "更改可能需要一分钟",
+        "body": "如果你已在网站上完成更改，请稍等片刻再刷新。不会有任何损失。"
+      },
+      "handoffError": "无法打开网站。请检查网络后重试。",
+      "handoffUnavailable": "目前无法在应用内续订。请登录网站继续。",
+      "waiting": {
+        "title": "正在等待你的付款…",
+        "body": "请在网站上完成付款后返回。你的方案会在这里自动更新。"
+      },
+      "slow": {
+        "title": "付款可能需要一分钟",
+        "body": "如果你已经付款，请稍等片刻再刷新。不会有任何损失。"
+      },
+      "when": {
+        "today": "今天",
+        "tomorrow": "明天",
+        "soon": "近期",
+        "inDays": "{{days}} 天后",
+        "onDate": "{{date}}"
+      },
       "paymentFailed": {
         "title": "付款未成功",
         "body": "请更新你的银行卡以保留 {{plan}}。你可以继续使用至 {{date}}。"
       },
       "autopayFailed": {
         "title": "我们未能续订你的方案",
-        "body": "你的钱包余额不足以支付 {{plan}}。请在 {{date}} 之前充值或用其他方式续订。"
+        "body": "你的钱包余额不足以支付 {{plan}}。请充值或用其他方式续订。你的方案将于{{when}}到期。"
       },
       "ending": {
-        "title": "你的 {{plan}} 方案将于 {{date}} 到期",
+        "title": "你的 {{plan}} 方案将于{{when}}到期",
         "body": "它不会自动续订。继续使用即可保留你的空间和课程录像。"
       },
       "renewsSoon": {
-        "title": "{{plan}} 将于 {{date}} 续订",
+        "title": "{{plan}} 将于{{when}}续订",
         "body": "无需操作。它会自动续订，你可以随时关闭自动续订。"
       },
       "ended": {
@@ -1603,7 +1669,7 @@
       "info": {
         "paymentFailed": "你的 {{plan}} 方案付款出现问题。",
         "autopayFailed": "你的 {{plan}} 方案未能续订。",
-        "ending": "你的 {{plan}} 方案将于 {{date}} 到期。",
+        "ending": "你的 {{plan}} 方案将于{{when}}到期。",
         "ended": "你的 {{plan}} 方案已到期。你的视频是安全的。"
       }
     },
