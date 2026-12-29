@@ -381,6 +381,7 @@ export function BookExpertScreen({ bookLessonTrainerId, preferredStart, preferre
         >
           {({ refreshControl, onScroll, scrollEventThrottle }) => (
         <FlashList
+          keyboardShouldPersistTaps="handled"
           data={mergedRows}
           keyExtractor={flatListKeyExtractor}
           renderItem={({ item, index }) => (

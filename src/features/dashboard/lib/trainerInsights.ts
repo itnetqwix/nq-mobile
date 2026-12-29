@@ -1,7 +1,19 @@
 import { apiClient } from "../../../api/client";
 import { API_ROUTES } from "../../../config/apiRoutes";
+import type { PlanChange } from "./insightsPlan";
 
 export type AnalyticsLevel = "basic" | "standard" | "advanced" | "full";
+
+export type InsightFeatureKey =
+  | "trend"
+  | "funnel"
+  | "fullLapsedList"
+  | "earningsSeries"
+  | "breakdown"
+  | "lessonValue"
+  | "topStudents"
+  | "csv"
+  | "outlook";
 
 type WindowStats = {
   profileViews: number;
@@ -33,6 +45,16 @@ export type TrainerInsights = {
     trend: boolean;
     breakdown: boolean;
     ranges: number[];
+    /* Newer server fields; optional so an older API still works. */
+    planLabel?: string;
+    planId?: string;
+    features?: Partial<Record<InsightFeatureKey, boolean>>;
+    /** `requiredPlan` is null when no plan in the catalog unlocks the feature: show no upgrade button. */
+    lockedFeatures?: Array<{ key: string; requiredPlan: string | null; requiredPlanId: string | null }>;
+    /** Null when there is no higher plan to offer. */
+    nextPlan?: { label: string; planId: string } | null;
+    /** A pending or recent plan change (cancelled, scheduled downgrade, lapsed). */
+    change?: PlanChange | null;
   };
   current: WindowStats;
   previous: WindowStats;
@@ -86,29 +108,28 @@ export async function fetchTrainerInsights(days: number): Promise<TrainerInsight
 
 export const ALL_RANGES = [7, 30, 90, 180, 365] as const;
 
-/** Locker plans in order, with what each adds on the Insights screen (i18n keys under `trainerInsights.ladder`). */
-export const PLAN_LADDER: Array<{ level: AnalyticsLevel; plan: string; maxDays: number; adds: string[] }> = [
-  { level: "basic", plan: "Free", maxDays: 30, adds: ["snapshot", "tips"] },
-  { level: "standard", plan: "Plus", maxDays: 90, adds: ["funnel", "trend"] },
-  { level: "advanced", plan: "Pro", maxDays: 180, adds: ["busiest", "topEnthusiasts"] },
-  { level: "full", plan: "Max", maxDays: 365, adds: ["yearHistory"] },
-];
+/** Finite number or 0, so a bad value from the server never prints as NaN. */
+export const finiteOr0 = (n: unknown): number => (typeof n === "number" && Number.isFinite(n) ? n : 0);
 
-/** Cheapest plan that unlocks a feature or a history length. */
-export function planFor(need: "funnel" | "trend" | "breakdown" | number): string {
-  if (need === "funnel" || need === "trend") return "Plus";
-  if (need === "breakdown") return "Pro";
-  return PLAN_LADDER.find((p) => p.maxDays >= need)?.plan ?? "Max";
+/** Bar height as a percentage of the tallest bar; negative, missing or NaN values draw no bar. */
+export function barPct(value: unknown, max: number): number {
+  const v = finiteOr0(value);
+  if (v <= 0 || !(max > 0)) return 0;
+  return Math.min(100, Math.max(4, (v / max) * 100));
 }
 
-export const pct = (v: number | null) => (v == null ? "—" : `${Math.round(v * 100)}%`);
-/** `$120`, `$120.50`, `₹120`: whole amounts drop the decimals. */
-export const money = (minor: number, currency = "USD") => {
+/** Share as a whole percent, clamped to 0-100; "—" when there is nothing to show. */
+export const pct = (v: number | null | undefined) =>
+  v == null || !Number.isFinite(v) ? "—" : `${Math.round(Math.min(1, Math.max(0, v)) * 100)}%`;
+/** `$120`, `$120.50`, `-$40`, `₹120`: whole amounts drop the decimals; NaN or Infinity read as zero. */
+export const money = (minorRaw: number, currency = "USD") => {
+  const minor = finiteOr0(minorRaw);
   const digits = minor % 100 === 0 ? 0 : 2;
-  const amount = (minor / 100).toFixed(digits).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const code = currency.toUpperCase();
+  const amount = (Math.abs(minor) / 100).toFixed(digits).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const code = (currency || "USD").toUpperCase();
   const symbol = ({ USD: "$", EUR: "€", GBP: "£", INR: "₹" } as Record<string, string>)[code];
-  return symbol ? `${minor < 0 ? "-" : ""}${symbol}${amount.replace("-", "")}` : `${code} ${amount}`;
+  const sign = minor < 0 ? "-" : "";
+  return symbol ? `${sign}${symbol}${amount}` : `${sign}${code} ${amount}`;
 };
 
 export type DeltaKind = "up" | "down" | "flat" | "none";
@@ -126,27 +147,29 @@ export function relChange(current: number, previous: number): number | null {
   return (current - previous) / previous;
 }
 
-/** Compact money for chart labels: $950, $1.2k, $12k. */
-export function moneyCompact(minor: number, currency = "USD"): string {
-  const units = minor / 100;
+/** Compact money for chart labels: $950, $1.2k, $12k, -$40. */
+export function moneyCompact(minorRaw: number, currency = "USD"): string {
+  const minor = finiteOr0(minorRaw);
+  const units = Math.abs(minor) / 100;
+  const sign = minor < 0 && Math.round(units) > 0 ? "-" : "";
   const symbol = money(0, currency).replace(/0$/, "");
-  if (units < 1000) return `${symbol}${Math.round(units)}`;
+  if (units < 1000) return `${sign}${symbol}${Math.round(units)}`;
   const k = units / 1000;
-  return `${symbol}${k >= 10 ? Math.round(k) : Math.round(k * 10) / 10}k`;
+  return `${sign}${symbol}${k >= 10 ? Math.round(k) : Math.round(k * 10) / 10}k`;
 }
 
 /** Time-of-day bands for the phone heat grid: morning, afternoon, evening, night. */
 export function bandGrid(byWeekdayHour: number[][]): number[][] {
   const band = (h: number) => (h >= 5 && h < 12 ? 0 : h >= 12 && h < 17 ? 1 : h >= 17 && h < 21 ? 2 : 3);
-  return byWeekdayHour.map((hours) => {
+  return (byWeekdayHour ?? []).map((hours) => {
     const out = [0, 0, 0, 0];
-    hours.forEach((n, h) => (out[band(h)] += n));
+    (hours ?? []).forEach((n, h) => (out[band(h)] += Math.max(0, finiteOr0(n))));
     return out;
   });
 }
 
 export function replyTime(minutes: number | null): string {
-  if (minutes == null) return "—";
+  if (minutes == null || !Number.isFinite(minutes) || minutes < 0) return "—";
   if (minutes < 60) return `${Math.max(1, minutes)} min`;
   if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`;
   return `${Math.round(minutes / 1440)} d`;
@@ -172,6 +195,8 @@ export function isEmptyWindow(w: {
   ratingCount: number;
 }): boolean {
   return (
-    w.profileViews + w.checkoutStarts + w.bookings + w.completed + w.cancelled + w.earningsMinor + w.ratingCount === 0
+    [w.profileViews, w.checkoutStarts, w.bookings, w.completed, w.cancelled, w.earningsMinor, w.ratingCount].every(
+      (n) => finiteOr0(n) === 0
+    )
   );
 }

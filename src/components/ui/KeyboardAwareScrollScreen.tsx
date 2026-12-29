@@ -10,6 +10,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   computeScrollKeyboardPadding,
@@ -43,11 +44,13 @@ export function KeyboardAwareScrollScreen({
   style,
   dismissKeyboardOnTap = false,
   closedBottomInset,
-  keyboardVerticalOffset = 0,
+  keyboardVerticalOffset,
   keyboardShouldPersistTaps = "handled",
   showsVerticalScrollIndicator = true,
 }: Props) {
   const insets = useSafeAreaInsets();
+  // Undefined outside a screen with a header.
+  const headerHeight = React.useContext(HeaderHeightContext) ?? 0;
   const { keyboardOpen, keyboardHeight } = useKeyboardSheetInsets();
   const tabBarPad = useFloatingTabBarBottomInset(space.sm);
   const closedPad = closedBottomInset ?? tabBarPad;
@@ -81,7 +84,8 @@ export function KeyboardAwareScrollScreen({
   return (
     <KeyboardLiftView
       style={[styles.flex, style]}
-      keyboardVerticalOffset={keyboardVerticalOffset}
+      // As in ScreenContainer: without the header's height a pinned footer stays behind the keyboard.
+      keyboardVerticalOffset={keyboardVerticalOffset ?? (footer ? headerHeight : 0)}
     >
       {dismissKeyboardOnTap ? (
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>

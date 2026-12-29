@@ -15,11 +15,12 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../../../components/ui";
+import { KeyboardLiftView } from "../../../components/ui/KeyboardLiftView";
 import { getS3ImageUrl } from "../../../lib/imageUtils";
 import { queryKeys } from "../../../lib/queryKeys";
 import { useDebouncedValue, SEARCH_API_DEBOUNCE_MS, SEARCH_LOCAL_DEBOUNCE_MS } from "../../../lib/timing";
 import { flatListKeyExtractor } from "../../../lib/lists/trainerListUtils";
-import { pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
+import { pageSheetKeyboardOffset, pageSheetPaddingTop } from "../../../lib/ui/useOverlaySheetStyles";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { fetchFriends } from "../../home/api/homeApi";
 import {
@@ -240,113 +241,119 @@ export function GroupMembersSheet({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.root, { paddingTop: pageSheetPaddingTop(insets) }]}>
-        <View style={styles.header}>
-          <Pressable onPress={onClose} hitSlop={12}>
-            <Icon name="close" size={26} color={c.text} />
+      <View style={styles.root}>
+        {/* The footer stays outside: lifted, it would cover the search results. */}
+        <KeyboardLiftView
+          style={[styles.lifted, { paddingTop: pageSheetPaddingTop(insets) }]}
+          keyboardVerticalOffset={pageSheetKeyboardOffset(insets)}
+        >
+          <View style={styles.header}>
+            <Pressable onPress={onClose} hitSlop={12}>
+              <Icon name="close" size={26} color={c.text} />
+            </Pressable>
+            <Text style={styles.title} numberOfLines={1}>
+              {groupName}
+            </Text>
+            <View style={{ width: 26 }} />
+          </View>
+
+          <Pressable style={styles.avatarBlock} onPress={pickGroupPhoto} disabled={uploadingAvatar}>
+            {groupAvatarUrl ? (
+              <Image source={{ uri: groupAvatarUrl }} style={styles.groupAvatar} />
+            ) : (
+              <View style={[styles.groupAvatar, styles.groupAvatarFb]}>
+                <Icon name="people" size={28} color={c.brandTextOn} />
+              </View>
+            )}
+            {isAdmin ? (
+              <View style={styles.avatarBadge}>
+                {uploadingAvatar ? (
+                  <ActivityIndicator size="small" color={c.brandTextOn} />
+                ) : (
+                  <Icon name="camera" size={14} color={c.brandTextOn} />
+                )}
+              </View>
+            ) : null}
           </Pressable>
-          <Text style={styles.title} numberOfLines={1}>
-            {groupName}
+          <Text style={styles.avatarHint}>
+            {isAdmin ? "Tap photo to change group image" : groupName}
           </Text>
-          <View style={{ width: 26 }} />
-        </View>
 
-        <Pressable style={styles.avatarBlock} onPress={pickGroupPhoto} disabled={uploadingAvatar}>
-          {groupAvatarUrl ? (
-            <Image source={{ uri: groupAvatarUrl }} style={styles.groupAvatar} />
-          ) : (
-            <View style={[styles.groupAvatar, styles.groupAvatarFb]}>
-              <Icon name="people" size={28} color={c.brandTextOn} />
-            </View>
+          {!!groupDescription && (
+            <Text style={styles.description}>{groupDescription}</Text>
           )}
-          {isAdmin ? (
-            <View style={styles.avatarBadge}>
-              {uploadingAvatar ? (
-                <ActivityIndicator size="small" color={c.brandTextOn} />
-              ) : (
-                <Icon name="camera" size={14} color={c.brandTextOn} />
-              )}
-            </View>
-          ) : null}
-        </Pressable>
-        <Text style={styles.avatarHint}>
-          {isAdmin ? "Tap photo to change group image" : groupName}
-        </Text>
 
-        {!!groupDescription && (
-          <Text style={styles.description}>{groupDescription}</Text>
-        )}
+          <View style={styles.actionsRow}>
+            <Pressable style={styles.actionChip} onPress={() => setShowInvite(true)}>
+              <Icon name="person-add-outline" size={18} color={c.brandNavy} />
+              <Text style={styles.actionChipText}>Add members</Text>
+            </Pressable>
+            <Pressable style={styles.actionChip} onPress={confirmClear}>
+              <Icon name="trash-outline" size={18} color={c.textMuted} />
+              <Text style={[styles.actionChipText, { color: c.textMuted }]}>Clear chat</Text>
+            </Pressable>
+          </View>
 
-        <View style={styles.actionsRow}>
-          <Pressable style={styles.actionChip} onPress={() => setShowInvite(true)}>
-            <Icon name="person-add-outline" size={18} color={c.brandNavy} />
-            <Text style={styles.actionChipText}>Add members</Text>
-          </Pressable>
-          <Pressable style={styles.actionChip} onPress={confirmClear}>
-            <Icon name="trash-outline" size={18} color={c.textMuted} />
-            <Text style={[styles.actionChipText, { color: c.textMuted }]}>Clear chat</Text>
-          </Pressable>
-        </View>
+          <View style={styles.searchBar}>
+            <Icon name="search-outline" size={18} color={c.textMuted} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search members..."
+              placeholderTextColor={c.textMuted}
+              value={search}
+              onChangeText={setSearch}
+            />
+          </View>
 
-        <View style={styles.searchBar}>
-          <Icon name="search-outline" size={18} color={c.textMuted} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search members..."
-            placeholderTextColor={c.textMuted}
-            value={search}
-            onChangeText={setSearch}
-          />
-        </View>
-
-        {isLoading ? (
-          <ActivityIndicator style={{ marginTop: 24 }} color={c.brandNavy} />
-        ) : (
-          <FlatList
-            keyboardShouldPersistTaps="handled"
-            data={members}
-            keyExtractor={flatListKeyExtractor}
-            contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}
-            ListEmptyComponent={
-              <EmptyState
-                title="No members"
-                description="Invite friends to join."
-              />
-            }
-            renderItem={({ item }) => {
-              const avatar = getS3ImageUrl(item.profile_picture);
-              const canRemove =
-                isAdmin && String(item._id) !== String(currentUserId);
-              return (
-                <View style={styles.memberRow}>
-                  {avatar ? (
-                    <Image source={{ uri: avatar }} style={styles.avatar} />
-                  ) : (
-                    <View style={[styles.avatar, styles.avatarFb]}>
-                      <Text style={styles.avatarInitial}>
-                        {(item.fullname ?? "?")[0]?.toUpperCase()}
+          {isLoading ? (
+            <ActivityIndicator style={{ marginTop: 24 }} color={c.brandNavy} />
+          ) : (
+            <FlatList
+              keyboardShouldPersistTaps="handled"
+              data={members}
+              keyExtractor={flatListKeyExtractor}
+              contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}
+              ListEmptyComponent={
+                <EmptyState
+                  title="No members"
+                  description="Invite friends to join."
+                />
+              }
+              renderItem={({ item }) => {
+                const avatar = getS3ImageUrl(item.profile_picture);
+                const canRemove =
+                  isAdmin && String(item._id) !== String(currentUserId);
+                return (
+                  <View style={styles.memberRow}>
+                    {avatar ? (
+                      <Image source={{ uri: avatar }} style={styles.avatar} />
+                    ) : (
+                      <View style={[styles.avatar, styles.avatarFb]}>
+                        <Text style={styles.avatarInitial}>
+                          {(item.fullname ?? "?")[0]?.toUpperCase()}
+                        </Text>
+                      </View>
+                    )}
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.memberName} numberOfLines={1}>
+                        {item.fullname ?? "Member"}
+                        {String(item._id) === String(currentUserId) ? " (You)" : ""}
                       </Text>
+                      {item.isAdmin ? (
+                        <Text style={styles.memberSub}>Admin</Text>
+                      ) : null}
                     </View>
-                  )}
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.memberName} numberOfLines={1}>
-                      {item.fullname ?? "Member"}
-                      {String(item._id) === String(currentUserId) ? " (You)" : ""}
-                    </Text>
-                    {item.isAdmin ? (
-                      <Text style={styles.memberSub}>Admin</Text>
+                    {canRemove ? (
+                      <Pressable onPress={() => confirmRemove(item)} hitSlop={8}>
+                        <Icon name="remove-circle-outline" size={24} color={c.danger} />
+                      </Pressable>
                     ) : null}
                   </View>
-                  {canRemove ? (
-                    <Pressable onPress={() => confirmRemove(item)} hitSlop={8}>
-                      <Icon name="remove-circle-outline" size={24} color={c.danger} />
-                    </Pressable>
-                  ) : null}
-                </View>
-              );
-            }}
-          />
-        )}
+                );
+              }}
+            />
+          )}
+        </KeyboardLiftView>
 
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
           <Pressable style={styles.footerBtn} onPress={confirmExit}>
@@ -360,8 +367,16 @@ export function GroupMembersSheet({
         </View>
       </View>
 
-      <Modal visible={showInvite} animationType="slide" presentationStyle="pageSheet">
-        <View style={[styles.root, { paddingTop: pageSheetPaddingTop(insets) }]}>
+      <Modal
+        visible={showInvite}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowInvite(false)}
+      >
+        <KeyboardLiftView
+          style={[styles.root, { paddingTop: pageSheetPaddingTop(insets) }]}
+          keyboardVerticalOffset={pageSheetKeyboardOffset(insets)}
+        >
           <View style={styles.header}>
             <Pressable onPress={() => setShowInvite(false)} hitSlop={12}>
               <Icon name="arrow-back" size={26} color={c.text} />
@@ -420,7 +435,7 @@ export function GroupMembersSheet({
               );
             }}
           />
-        </View>
+        </KeyboardLiftView>
       </Modal>
     </Modal>
   );
@@ -430,6 +445,7 @@ function useSheetStyles() {
   return useThemedStyles((palette) =>
     StyleSheet.create({
       root: { flex: 1, backgroundColor: palette.surfaceElevated },
+      lifted: { flex: 1 },
       header: {
         flexDirection: "row",
         alignItems: "center",

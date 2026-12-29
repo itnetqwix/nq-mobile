@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Banner, EmptyState, Header, ScreenContainer, Skeleton } from "../../../components/ui";
@@ -12,10 +12,23 @@ import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { openHomeStackScreen, openShellSurface } from "../../../navigation/openShellSurface";
 import type { HomeStackParamList } from "../../../navigation/types";
 import { radii, space, useThemeColors } from "../../../theme";
+import { useAuthStore } from "../../auth/context/AuthContext";
+import { fetchStorageInfo, type StoragePlanInfo } from "../../home/api/homeApi";
+import { useRefreshOnFocusAndForeground } from "../../../lib/useRefreshOnFocusAndForeground";
 import { sendTraineeNudge } from "../api/trainerNotesApi";
 import { RangeBar } from "../insights/RangeBar";
 import { InsightsBody, type InsightsTarget } from "../insights/InsightsBody";
-import { ALL_RANGES, fetchTrainerInsights, planFor } from "../lib/trainerInsights";
+import { ALL_RANGES, fetchTrainerInsights } from "../lib/trainerInsights";
+import {
+  clampRange,
+  insightsErrorKind,
+  isFinalPlanError,
+  isWrongAccountType,
+  planTargetForRange,
+  shownRange,
+  upgradeAvailable,
+  upgradeCta,
+} from "../lib/insightsPlan";
 
 type Nav = NativeStackNavigationProp<HomeStackParamList>;
 
@@ -31,14 +44,48 @@ export function TrainerInsightsScreen() {
   const [lockedHint, setLockedHint] = useState<number | null>(null);
   const [nudged, setNudged] = useState<ReadonlySet<string>>(new Set());
   const canBuy = canPurchaseLockerPlans();
+  const queryClient = useQueryClient();
+  const { accountType } = useAuthStore();
+  const wrongAccount = isWrongAccountType(accountType);
 
   const q = useQuery({
     queryKey: [...queryKeys.trainer.insights, days],
     queryFn: () => fetchTrainerInsights(days),
+    enabled: !wrongAccount,
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
+    // The cache is persisted and the app default skips refetch on mount: ask for fresh numbers when stale.
+    refetchOnMount: true,
+    // A plan gate or a wrong account will not change by asking again.
+    retry: (count, err) => !isFinalPlanError(err) && count < 1,
   });
   const d = q.data;
+  // Catalog labels for "which plan unlocks this range". Unknown until loaded (or on an older server).
+  const storageQ = useQuery({ queryKey: queryKeys.storage.info, queryFn: fetchStorageInfo, staleTime: 60_000, enabled: !wrongAccount });
+  const catalog = storageQ.data?.plans;
+  const errorKind = q.error ? insightsErrorKind(q.error) : null;
+
+  // The plan can change outside the app (web checkout, another device): look again on focus and foreground.
+  useRefreshOnFocusAndForeground(() => {
+    if (wrongAccount) return;
+    void queryClient.invalidateQueries({ queryKey: queryKeys.storage.info });
+    if (!q.isFetching) void q.refetch();
+  });
+
+  // After a downgrade or expiry the remembered range can be longer than the plan allows. The server
+  // clamps `days`; follow it so the highlight matches the data and the next fetch asks for a valid range.
+  useEffect(() => {
+    if (!d || q.isPlaceholderData) return;
+    const next = clampRange(d.days, d.plan.ranges);
+    if (next === days) return;
+    if (next === d.days) queryClient.setQueryData([...queryKeys.trainer.insights, next], d);
+    setDays(next);
+  }, [d, q.isPlaceholderData, days, queryClient]);
+
+  // A range that was locked a moment ago may be open now (plan bought elsewhere).
+  useEffect(() => {
+    if (lockedHint && d?.plan.ranges.includes(lockedHint)) setLockedHint(null);
+  }, [d, lockedHint]);
 
   const rangeLabel = (n: number) =>
     n === 365
@@ -88,7 +135,24 @@ export function TrainerInsightsScreen() {
     <ScreenContainer scroll={false} padding={0}>
       <Header title={t("trainerInsights.screenTitle", { defaultValue: "Insights" })} onBack={() => navigation.goBack()} />
       {!d ? (
-        q.isError || q.isSuccess ? (
+        wrongAccount || errorKind === "wrong_account" ? (
+          <EmptyState
+            icon="person-outline"
+            title={t("trainerInsights.v2.wrongAccountTitle", { defaultValue: "Insights are for expert accounts" })}
+            description={t("trainerInsights.v2.wrongAccountBody", {
+              defaultValue: "Switch to your expert account to see profile views, bookings and earnings.",
+            })}
+          />
+        ) : errorKind === "plan_lookup" ? (
+          // Not the same as Free: the server could not tell which plan this is, so show no locks and no upsell.
+          <EmptyState
+            icon="refresh-outline"
+            title={t("trainerInsights.v2.planCheckFailedTitle", { defaultValue: "We couldn't check your plan right now" })}
+            description={t("trainerInsights.v2.planCheckFailedBody", { defaultValue: "Your numbers are safe. Try again in a moment." })}
+            actionLabel={t("common.retry", { defaultValue: "Retry" })}
+            onAction={() => void q.refetch()}
+          />
+        ) : q.isError || q.isSuccess ? (
           <EmptyState
             icon="cloud-offline-outline"
             title={t("trainerInsights.errorTitle", { defaultValue: "Couldn't load your insights" })}
@@ -114,14 +178,23 @@ export function TrainerInsightsScreen() {
         >
           <View style={[styles.sticky, { backgroundColor: c.surface }]}>
             <RangeBar
-              value={days}
-              options={ALL_RANGES.map((n) => ({
-                key: n,
-                label: t(`trainerInsights.rangeShort.${RANGE_SHORT_KEY[n]}`, { defaultValue: RANGE_SHORT_DEFAULT[n] }),
-                locked: !d.plan.ranges.includes(n),
-              }))}
+              value={shownRange(d, days)}
+              options={ALL_RANGES.map((n) => {
+                const locked = !d.plan.ranges.includes(n);
+                const label = t(`trainerInsights.rangeShort.${RANGE_SHORT_KEY[n]}`, { defaultValue: RANGE_SHORT_DEFAULT[n] }) as string;
+                const target = planTargetForRange(n, catalog);
+                const state = !locked
+                  ? null
+                  : target.state === "plan"
+                    ? (t("trainerInsights.v2.includedIn", { defaultValue: "Included in {{plan}}", plan: target.label }) as string)
+                    : target.state === "none"
+                      ? (t("trainerInsights.v2.notOnPlan", { defaultValue: "Not available on your plan" }) as string)
+                      : null;
+                return { key: n, label, locked, a11yLabel: state ? `${label}, ${state}` : label };
+              })}
               onChange={(n) => {
                 haptics.select();
+                // Locked: explain, and leave the current range (and its data) exactly as it is.
                 if (!d.plan.ranges.includes(n)) return setLockedHint(n);
                 setLockedHint(null);
                 setDays(n);
@@ -132,25 +205,26 @@ export function TrainerInsightsScreen() {
           {q.isError ? (
             <Banner
               tone="warning"
-              title={t("trainerInsights.refreshFailedTitle", { defaultValue: "Couldn't refresh: showing your last numbers" })}
+              title={
+                errorKind === "plan_lookup"
+                  ? (t("trainerInsights.v2.refreshPlanFailedTitle", {
+                      defaultValue: "Couldn't check your plan: showing your last numbers",
+                    }) as string)
+                  : (t("trainerInsights.refreshFailedTitle", { defaultValue: "Couldn't refresh: showing your last numbers" }) as string)
+              }
               action={{ label: t("common.retry", { defaultValue: "Retry" }), onPress: () => void q.refetch() }}
             />
           ) : null}
 
           {lockedHint ? (
-            <Banner
-              tone="info"
-              title={t("trainerInsights.rangeLockedTitle", {
-                defaultValue: "{{range}} of history is part of {{plan}}",
-                range: rangeLabel(lockedHint),
-                plan: planFor(lockedHint),
-              })}
+            <LockedRangeBanner
+              range={lockedHint}
+              rangeLabel={rangeLabel(lockedHint)}
+              catalog={catalog}
+              canBuy={canBuy}
+              hasNextPlan={upgradeAvailable(d.plan.nextPlan, true)}
               onDismiss={() => setLockedHint(null)}
-              action={
-                canBuy
-                  ? { label: t("trainerInsights.actions.plans", { defaultValue: "See plans" }), onPress: () => open("plans") }
-                  : undefined
-              }
+              onSeePlans={() => open("plans")}
             />
           ) : null}
 
@@ -167,6 +241,52 @@ export function TrainerInsightsScreen() {
         </ScrollView>
       )}
     </ScreenContainer>
+  );
+}
+
+/** Why a range is locked: names the plan from the catalog, or says no plan has it. No button without a plan to buy. */
+function LockedRangeBanner({
+  range,
+  rangeLabel,
+  catalog,
+  canBuy,
+  hasNextPlan,
+  onDismiss,
+  onSeePlans,
+}: {
+  range: number;
+  rangeLabel: string;
+  catalog: StoragePlanInfo["plans"] | undefined;
+  canBuy: boolean;
+  hasNextPlan: boolean;
+  onDismiss: () => void;
+  onSeePlans: () => void;
+}) {
+  const { t } = useAppTranslation();
+  const target = planTargetForRange(range, catalog);
+  const title =
+    target.state === "plan"
+      ? (t("trainerInsights.v2.rangeLocked", { defaultValue: "{{range}} of history is part of {{plan}}", range: rangeLabel, plan: target.label }) as string)
+      : target.state === "none"
+        ? (t("trainerInsights.v2.rangeLockedNone", { defaultValue: "{{range}} of history isn't available on your plan", range: rangeLabel }) as string)
+        : (t("trainerInsights.v2.rangeLockedGeneric", { defaultValue: "{{range}} of history needs a bigger plan", range: rangeLabel }) as string);
+  const cta = upgradeCta(canBuy, target.state !== "none" && hasNextPlan);
+  return (
+    <Banner
+      tone="info"
+      title={title}
+      description={
+        cta === "web_line"
+          ? (t("plans.manageOnWebLine", { defaultValue: "Manage your plan on the NetQwix website" }) as string)
+          : undefined
+      }
+      onDismiss={onDismiss}
+      action={
+        cta === "button"
+          ? { label: t("trainerInsights.actions.plans", { defaultValue: "See plans" }) as string, onPress: onSeePlans }
+          : undefined
+      }
+    />
   );
 }
 

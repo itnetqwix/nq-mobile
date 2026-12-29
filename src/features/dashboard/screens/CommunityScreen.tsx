@@ -779,6 +779,7 @@ export function CommunityScreen() {
       >
         {({ refreshControl, onScroll, scrollEventThrottle }) => (
           <FlashList
+            keyboardShouldPersistTaps="handled"
             data={filteredMembers}
             keyExtractor={flatListKeyExtractor}
             renderItem={({ item, index }) => {

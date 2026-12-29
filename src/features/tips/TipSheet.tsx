@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { useStripe } from "@stripe/stripe-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Icon } from "../../components/ui";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { newIdempotencyKey } from "../../lib/idempotency";
@@ -43,6 +44,7 @@ export function TipSheet({ visible, sessionId, trainerName, onClose, onTipped }:
   const c = useThemeColors();
   const overlay = useOverlaySheetStyles();
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const { data: balance } = useWalletBalance(visible);
 
@@ -157,7 +159,10 @@ export function TipSheet({ visible, sessionId, trainerName, onClose, onTipped }:
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardLiftView style={{ flex: 1 }}>
         <Pressable style={overlay.backdrop} onPress={onClose}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <Pressable
+            style={[styles.sheet, { paddingBottom: Math.max(space.lg, insets.bottom + space.sm) }]}
+            onPress={(e) => e.stopPropagation()}
+          >
             <View style={styles.header}>
               <Text style={styles.title}>Send a tip</Text>
               <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close">
@@ -215,7 +220,7 @@ export function TipSheet({ visible, sessionId, trainerName, onClose, onTipped }:
                       style={[styles.chip, method === "card" && styles.chipOn]}
                     >
                       <Text style={[styles.chipText, method === "card" && styles.chipTextOn]}>
-                        Card · Apple Pay · Google Pay
+                        {Platform.OS === "ios" ? "Card · Apple Pay" : "Card · Google Pay"}
                       </Text>
                     </Pressable>
                     <Pressable

@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { Icon } from "@/components/ui";
@@ -38,6 +39,7 @@ export function PhoneCountryInput({
 }: Props) {
   const { t } = useAppTranslation();
   const c = useThemeColors();
+  const insets = useSafeAreaInsets();
   const styles = useStyles();
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -94,7 +96,10 @@ export function PhoneCountryInput({
       <Modal visible={pickerOpen} transparent animationType="slide" onRequestClose={() => setPickerOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setPickerOpen(false)} accessible={false}>
           <Pressable
-            style={[styles.sheet, { backgroundColor: c.surface }]}
+            style={[
+              styles.sheet,
+              { backgroundColor: c.surface, paddingBottom: Math.max(space.md, insets.bottom + space.sm) },
+            ]}
             onPress={(e) => e.stopPropagation()}
             accessible={false}
             onAccessibilityEscape={() => setPickerOpen(false)}

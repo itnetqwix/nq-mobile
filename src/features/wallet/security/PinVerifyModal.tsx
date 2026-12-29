@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Alert, Modal, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../../components/ui";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { requireBiometricForWallet } from "../../../lib/security/biometricGate";
@@ -22,6 +23,7 @@ export function PinVerifyModal({
   onVerified,
 }: Props) {
   const c = useThemeColors();
+  const insets = useSafeAreaInsets();
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const styles = useThemedStyles((palette) =>
@@ -55,21 +57,27 @@ export function PinVerifyModal({
       setPin("");
       onVerified(token);
     } catch (e) {
+      setPin("");
       Alert.alert("PIN verification failed", getApiErrorMessage(e));
     } finally {
       setBusy(false);
     }
   };
 
+  const cancel = () => {
+    setPin("");
+    onClose();
+  };
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={cancel}>
       <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(space.xl, insets.bottom + space.sm) }]}>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.sub}>Payments over your step-up limit require your PIN.</Text>
           <PinPad value={pin} onChange={setPin} disabled={busy} />
           <Button label="Confirm PIN" onPress={submit} loading={busy} fullWidth />
-          <Button label="Cancel" variant="ghost" onPress={onClose} fullWidth style={{ marginTop: space.sm }} />
+          <Button label="Cancel" variant="ghost" onPress={cancel} fullWidth style={{ marginTop: space.sm }} />
         </View>
       </View>
     </Modal>

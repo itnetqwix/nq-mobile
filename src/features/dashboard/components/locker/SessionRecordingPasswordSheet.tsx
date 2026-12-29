@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../../theme";
 import { KeyboardLiftView } from "../../../../components/ui/KeyboardLiftView";
 
@@ -32,6 +33,7 @@ export function SessionRecordingPasswordSheet({
   onSubmit,
 }: Props) {
   const c = useThemeColors();
+  const insets = useSafeAreaInsets();
   const styles = useThemedStyles((palette) =>
     StyleSheet.create({
       backdrop: {
@@ -77,7 +79,10 @@ export function SessionRecordingPasswordSheet({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardLiftView style={{ flex: 1 }}>
         <Pressable style={styles.backdrop} onPress={onClose}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <Pressable
+            style={[styles.sheet, { paddingBottom: Math.max(space.xl, insets.bottom + space.sm) }]}
+            onPress={(e) => e.stopPropagation()}
+          >
             <Text style={[typography.titleSm, { color: c.brandNavy }]}>
               {isOpen ? "Password required" : "Share with password?"}
             </Text>

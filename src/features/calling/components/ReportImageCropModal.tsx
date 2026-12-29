@@ -234,7 +234,7 @@ export function ReportImageCropModal({ visible, imageUri, onClose, onCropped }: 
   const dimBottom = crop ? displayHeight - crop.y - crop.height : 0;
 
   return (
-    <Modal visible animationType="slide" presentationStyle="pageSheet">
+    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={styles.root}>
         <View style={[styles.header, Platform.OS === "android" && { marginTop: insets.top }]}>
           <Text style={styles.title}>Crop frame</Text>

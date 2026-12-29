@@ -10,7 +10,9 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Icon } from "../../components/ui";
+import { ErrorState } from "../../components/ui/ErrorState";
 import { AI_PROVIDER_NAME, ensureAiConsent } from "../ai/aiConsent";
 import { getApiErrorMessage } from "../../lib/http/getApiErrorMessage";
 import { useOverlaySheetStyles } from "../../lib/ui/useOverlaySheetStyles";
@@ -35,21 +37,28 @@ export function TranscriptSheet({ visible, bookingId, peerName, onClose }: Props
   const c = useThemeColors();
   const overlay = useOverlaySheetStyles();
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const [info, setInfo] = useState<SessionTranscriptInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     try {
       setInfo(await fetchTranscript(bookingId));
+      setLoadFailed(false);
     } catch (e) {
+      setLoadFailed(true);
       Alert.alert("Transcript", getApiErrorMessage(e, "Could not load transcript."));
     }
   }, [bookingId]);
 
   useEffect(() => {
     if (visible) void load();
-    else setInfo(null);
+    else {
+      setInfo(null);
+      setLoadFailed(false);
+    }
   }, [visible, load]);
 
   useEffect(() => {
@@ -80,14 +89,25 @@ export function TranscriptSheet({ visible, bookingId, peerName, onClose }: Props
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardLiftView style={{ flex: 1 }}>
         <Pressable style={overlay.backdrop} onPress={onClose}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <Pressable
+            style={[styles.sheet, { paddingBottom: Math.max(space.lg, insets.bottom + space.sm) }]}
+            onPress={(e) => e.stopPropagation()}
+          >
             <View style={styles.header}>
               <Text style={styles.title}>Lesson transcript</Text>
               <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close">
                 <Icon name="close" size={24} color={c.textMuted} />
               </Pressable>
             </View>
-            {!info ? (
+            {!info && loadFailed ? (
+              <ErrorState
+                title="Couldn't load the transcript"
+                onRetry={() => {
+                  setLoadFailed(false);
+                  void load();
+                }}
+              />
+            ) : !info ? (
               <ActivityIndicator color={c.brandNavy} />
             ) : info.transcript ? (
               <>

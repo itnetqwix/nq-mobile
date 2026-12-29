@@ -9,7 +9,7 @@ export function RangeBar({
   value,
   onChange,
 }: {
-  options: Array<{ key: number; label: string; locked: boolean }>;
+  options: Array<{ key: number; label: string; locked: boolean; /** Spoken label; defaults to `label`. */ a11yLabel?: string }>;
   value: number;
   onChange: (key: number) => void;
 }) {
@@ -26,7 +26,7 @@ export function RangeBar({
             hitSlop={{ top: 6, bottom: 6 }}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={o.label}
+            accessibilityLabel={o.a11yLabel ?? o.label}
             style={[styles.item, active && { backgroundColor: c.brandHero }]}
           >
             <Text style={[typography.label, { color }]}>{o.label}</Text>

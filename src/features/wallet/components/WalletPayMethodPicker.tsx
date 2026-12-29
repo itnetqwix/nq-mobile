@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { Icon, PressableScale } from "../../../components/ui";
 import { radii, space, typography, useThemeColors, useThemedStyles } from "../../../theme";
 import { useCurrencyFormatter } from "../../../lib/intl";
@@ -101,7 +101,7 @@ export function WalletPayMethodPicker({
               </Text>
             </View>
             <Text style={[styles.optionMeta, method === "card" && styles.optionCardSelectedMeta]}>
-              Debit, credit, Apple Pay, and Google Pay
+              {Platform.OS === "ios" ? "Debit, credit, and Apple Pay" : "Debit, credit, and Google Pay"}
             </Text>
           </View>
           <View style={[styles.badge, method === "card" ? styles.badgeOnCardSelected : styles.badgeRecommended]}>

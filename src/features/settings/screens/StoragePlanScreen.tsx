@@ -129,7 +129,7 @@ export function StoragePlanScreen() {
 
         {/* iOS: usage only. No prices, plan cards, or purchase path (Guideline 3.1.1). */}
         {canBuy && allPlans.length > 0 ? (
-          <PlanComparisonTable plans={allPlans} currentPlanId={info?.planId} interval={interval} />
+          <PlanComparisonTable plans={allPlans} currentPlanId={info?.planId} interval={interval} isTrainer={displayRole === "trainer"} />
         ) : null}
 
         {canBuy ? (

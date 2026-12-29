@@ -456,7 +456,7 @@ function WithdrawControls({ showPreference = true, onNavigateConnect }: Props) {
         <Text style={styles.body}>
           {t("wallet.payoutConnectedBody", {
             defaultValue:
-              "New lesson earnings follow your preference above. Manual withdraw from wallet may be limited in this environment, bank-preference earnings still settle via Stripe on release.",
+              "New lesson earnings follow your choice above. Withdrawing from your wallet balance may be limited. Earnings set to go to your bank are still paid through Stripe when they are released.",
           })}
         </Text>
         <Button

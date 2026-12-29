@@ -32,7 +32,7 @@ it("lets the first tap through on every list of a screen with a text field", () 
   const swallowing: string[] = [];
   for (const file of sources(root)) {
     const text = readFileSync(file, "utf8");
-    if (!/<TextInput|<FormField/.test(text)) continue;
+    if (!/<TextInput|<FormField|<SearchBar/.test(text)) continue;
     for (const match of text.matchAll(LIST)) {
       const tag = openingTag(text, match.index + match[0].length);
       if (/keyboardShouldPersistTaps|\bhorizontal\b/.test(tag)) continue;

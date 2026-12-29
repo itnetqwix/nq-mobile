@@ -34,12 +34,17 @@ jest.mock("../../../navigation/TabBarScrollContext", () => ({ useTabBarOverlayIn
 jest.mock("../MorphRefreshHeader", () => ({ MorphRefreshHeader: () => null }));
 
 import { HeaderHeightContext } from "@react-navigation/elements";
+import { KeyboardAwareScrollScreen } from "../KeyboardAwareScrollScreen";
 import { ScreenContainer } from "../ScreenContainer";
 
 const footer = React.createElement("Footer");
 
-function keyboardOffset(props: object, headerHeight?: number): unknown {
-  const screen = React.createElement(ScreenContainer, props);
+function keyboardOffset(
+  props: object,
+  headerHeight?: number,
+  Component: React.ComponentType<any> = ScreenContainer
+): unknown {
+  const screen = React.createElement(Component, props);
   const tree =
     headerHeight === undefined
       ? screen
@@ -62,5 +67,27 @@ describe("ScreenContainer pinned footer and the keyboard", () => {
 
   it("leaves screens without a pinned footer as they were", () => {
     expect(keyboardOffset({}, 103)).toBe(0);
+  });
+});
+
+describe("KeyboardAwareScrollScreen pinned footer and the keyboard", () => {
+  const offset = (props: object, headerHeight?: number) =>
+    keyboardOffset(props, headerHeight, KeyboardAwareScrollScreen);
+
+  it("lifts the footer by the header's height as well", () => {
+    expect(offset({ footer }, 103)).toBe(103);
+  });
+
+  it("adds nothing on a screen without a header", () => {
+    expect(offset({ footer })).toBe(0);
+  });
+
+  it("leaves screens without a pinned footer as they were", () => {
+    expect(offset({}, 103)).toBe(0);
+  });
+
+  it("keeps the offset a caller passes, zero included", () => {
+    expect(offset({ footer, keyboardVerticalOffset: 115 }, 103)).toBe(115);
+    expect(offset({ footer, keyboardVerticalOffset: 0 }, 103)).toBe(0);
   });
 });

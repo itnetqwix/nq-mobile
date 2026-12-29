@@ -1087,7 +1087,16 @@ export function SessionGamePlanModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      // Android back: the same as the close button, which is disabled while saving.
+      onRequestClose={() => {
+        if (saving) return;
+        return postCallFlow ? handleDiscard() : handleClose();
+      }}
+    >
       <View
         ref={rootRef}
         onLayout={onLayout}
