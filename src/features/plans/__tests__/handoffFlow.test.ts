@@ -7,7 +7,7 @@ import ja from "../../../i18n/locales/ja.json";
 import ko from "../../../i18n/locales/ko.json";
 import ru from "../../../i18n/locales/ru.json";
 import zh from "../../../i18n/locales/zh.json";
-import { handoffTargetFor, IDLE_WAIT, waitCopyKeys, waitReducer, type WaitPromptId, type WaitState } from "../handoffFlow";
+import { autopayControlFor, handoffTargetFor, IDLE_WAIT, waitCopyKeys, waitReducer, type WaitPromptId, type WaitState } from "../handoffFlow";
 
 describe("handoffTargetFor", () => {
   it("maps each prompt kind to its web page", () => {
@@ -29,6 +29,37 @@ describe("handoffTargetFor", () => {
 const P: WaitPromptId = { kind: "ending", periodKey: "ending:1", autopay: false };
 const opened = (target: "renew" | "billing" | "plans" | "autopay" = "renew", prompt = P): WaitState =>
   waitReducer(IDLE_WAIT, { type: "opened", target, prompt });
+
+describe("autopayControlFor (auto-renew in the continue sheet)", () => {
+  const wallet = (enabled: boolean) => ({ enabled, method: "wallet" as const, canToggle: true });
+  const ANDROID_STORE = { canPurchase: false, canHandOff: true };
+  const ANDROID_FLAG = { canPurchase: true, canHandOff: true };
+  const IOS_STORE = { canPurchase: false, canHandOff: false };
+
+  it("android store build: turning on is offered on the website only, never in the app", () => {
+    expect(autopayControlFor("ending", wallet(false), ANDROID_STORE)).toBe("web");
+    expect(autopayControlFor("autopay_failed", wallet(false), ANDROID_STORE)).toBe("web");
+  });
+  it("purchase flag set: the in-app switch, as before", () => {
+    expect(autopayControlFor("ending", wallet(false), ANDROID_FLAG)).toBe("switch");
+  });
+  it("ios store build: no way to turn it on", () => {
+    expect(autopayControlFor("ending", wallet(false), IOS_STORE)).toBeNull();
+  });
+  it("turning it off is not a purchase: in the app on every platform", () => {
+    for (const env of [ANDROID_STORE, ANDROID_FLAG, IOS_STORE]) {
+      expect(autopayControlFor("autopay_failed", wallet(true), env)).toBe("switch");
+    }
+  });
+  it("only wallet plans that can toggle, on an ending or failed renewal", () => {
+    for (const kind of ["payment_failed", "renews_soon", "ended"] as const) {
+      expect(autopayControlFor(kind, wallet(false), ANDROID_FLAG)).toBeNull();
+    }
+    expect(autopayControlFor("ending", { ...wallet(false), canToggle: false }, ANDROID_STORE)).toBeNull();
+    expect(autopayControlFor("ending", { ...wallet(false), method: "card" }, ANDROID_STORE)).toBeNull();
+    expect(autopayControlFor("ending", undefined, ANDROID_STORE)).toBeNull();
+  });
+});
 
 describe("waitReducer", () => {
   it("opened: waiting, remembers target and the prompt it started from", () => {

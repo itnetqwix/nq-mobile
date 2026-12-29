@@ -1,4 +1,4 @@
-import type { ContinuePromptKind, StorageContinuePrompt } from "../home/api/homeApi";
+import type { ContinuePromptKind, StorageAutopay, StorageContinuePrompt } from "../home/api/homeApi";
 import type { PlanHandoffTarget } from "./planHandoff";
 import { promptUnchanged } from "./planPromptCopy";
 
@@ -15,6 +15,22 @@ export function handoffTargetFor(kind: ContinuePromptKind, canResume: boolean): 
     case "renews_soon":
       return "autopay";
   }
+}
+
+/**
+ * How the continue sheet offers auto-renew on a wallet plan. Turning it ON authorises future
+ * charges, so without in-app purchase it happens on the website (`web`) or not at all (`null`).
+ * Turning it OFF is not a purchase and stays in the app (`switch`) on every platform.
+ */
+export function autopayControlFor(
+  kind: ContinuePromptKind,
+  autopay: Pick<StorageAutopay, "enabled" | "method" | "canToggle"> | null | undefined,
+  env: { canPurchase: boolean; canHandOff: boolean }
+): "switch" | "web" | null {
+  if (kind !== "ending" && kind !== "autopay_failed") return null;
+  if (!autopay?.canToggle || autopay.method !== "wallet") return null;
+  if (autopay.enabled || env.canPurchase) return "switch";
+  return env.canHandOff ? "web" : null;
 }
 
 export type WaitPromptId = Pick<StorageContinuePrompt, "kind" | "periodKey" | "autopay">;

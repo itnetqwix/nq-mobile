@@ -47,9 +47,22 @@ describe("openPlanOnWeb", () => {
   });
 
   it("403 handoff_not_available: reports unavailable, never opens a url", async () => {
-    mockPost.mockRejectedValue({ response: { status: 403, data: { code: "handoff_not_available" } } });
+    // The server's real body (nq-backend-main planHandoffService.test.ts): the reason is in `error`.
+    const data = {
+      status: "FAIL",
+      success: 0,
+      code: "forbidden",
+      error: "handoff_not_available",
+      message: "handoff_not_available",
+    };
+    mockPost.mockRejectedValue({ response: { status: 403, data } });
     await expect(openPlanOnWeb("renew")).rejects.toMatchObject({ code: "unavailable" });
     expect(mockOpenURL).not.toHaveBeenCalled();
+  });
+
+  it("another 403 stays a retryable error", async () => {
+    mockPost.mockRejectedValue({ response: { status: 403, data: { code: "forbidden", error: "Sign in again" } } });
+    await expect(openPlanOnWeb("renew")).rejects.toMatchObject({ code: "failed" });
   });
 
   it("rejects a missing or non-http(s) url without opening anything", async () => {

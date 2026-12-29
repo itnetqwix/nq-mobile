@@ -20,7 +20,7 @@ import { usePlanWebHandoff } from "../hooks/usePlanWebHandoff";
 import { usePlanSheet } from "../PlanSheetContext";
 import { canHandOffPlanToWeb, canPurchaseLockerPlans } from "../../../config/storePolicy";
 import type { PlanHandoffTarget } from "../planHandoff";
-import { handoffTargetFor, waitCopyKeys } from "../handoffFlow";
+import { autopayControlFor, handoffTargetFor, waitCopyKeys } from "../handoffFlow";
 import { formatPlanDate, whenText } from "../planPromptCopy";
 
 const COPY_KEY: Record<ContinuePromptKind, string> = {
@@ -176,19 +176,20 @@ export function PlanContinueSheet() {
     primary = { label: t("plans.continue.gotIt"), onPress: () => finish("ack") };
   }
 
-  // Wallet plans can opt in to auto-renew right here; card plans use "Keep my plan".
-  const showSwitch =
-    !isInfo &&
-    wait === "idle" &&
-    (prompt.kind === "ending" || prompt.kind === "autopay_failed") &&
-    info.autopay?.canToggle &&
-    info.autopay.method === "wallet";
+  // Wallet plans only; card plans use "Keep my plan". Without in-app purchase, turning it on opens the website.
+  const autopayControl =
+    isInfo || wait !== "idle"
+      ? null
+      : autopayControlFor(prompt.kind, info.autopay, { canPurchase: canPurchaseLockerPlans(), canHandOff: handoff });
+  if (autopayControl === "web") {
+    secondary = { label: t("plans.manage.turnOnAutoRenew"), onPress: () => void goToWeb("autopay") };
+  }
 
   return (
     <>
       <Sheet visible onClose={snooze} title={title} description={body} showClose>
         <View style={styles.body}>
-          {showSwitch ? (
+          {autopayControl === "switch" ? (
             <View style={[styles.switchRow, { backgroundColor: c.surfaceMuted }]}>
               <AppText variant="bodyMdStrong" style={{ color: c.textHeading, flex: 1 }}>
                 {t("plans.continue.autopayToggle")}

@@ -4,6 +4,7 @@ import { Alert } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { getApiErrorMessage } from "../../../lib/http/getApiErrorMessage";
 import { queryKeys } from "../../../lib/queryKeys";
+import { canPurchaseLockerPlans } from "../../../config/storePolicy";
 import { setStorageAutopay, type StoragePlanInfo } from "../../home/api/homeApi";
 import { PinVerifyModal } from "../../wallet/security/PinVerifyModal";
 import { formatPlanDate } from "../planPromptCopy";
@@ -28,7 +29,8 @@ export function autopayDateLabel(info: StoragePlanInfo | undefined): string {
 /**
  * One Auto-renew switch for every plan. Card plans map to resume / cancel-at-period-end on the
  * server. Wallet plans are opt-in: the exact amount and date are confirmed first, and turning it
- * ON needs a verified wallet PIN session because it authorises future charges.
+ * ON needs a verified wallet PIN session because it authorises future charges. For the same reason
+ * ON does nothing where the app may not sell plans (store builds); OFF always works.
  * Render `pinModal` once next to the switch.
  */
 export function useAutopayToggle(info: StoragePlanInfo | undefined) {
@@ -65,6 +67,7 @@ export function useAutopayToggle(info: StoragePlanInfo | undefined) {
   const toggle = useCallback(
     (next: boolean) => {
       if (!info?.autopay?.canToggle || busy) return;
+      if (next && !canPurchaseLockerPlans()) return;
       const plan = info.planLabel || "";
       const date = autopayDateLabel(info);
       if (!next) {

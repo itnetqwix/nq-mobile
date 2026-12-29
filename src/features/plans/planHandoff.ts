@@ -18,11 +18,13 @@ export class PlanHandoffError extends Error {
   }
 }
 
-type ErrorLike = { response?: { status?: number; data?: { code?: string; data?: { code?: string } } } };
+type ErrorLike = { response?: { status?: number; data?: { code?: string; error?: unknown; message?: unknown } } };
 
 function isNotAvailable(e: unknown): boolean {
   const r = (e as ErrorLike)?.response;
-  return r?.status === 403 && (r.data?.code === "handoff_not_available" || r.data?.data?.code === "handoff_not_available");
+  if (r?.status !== 403) return false;
+  // The server puts the reason in `error` and `message`; its `code` is the generic "forbidden".
+  return [r.data?.error, r.data?.message, r.data?.code].includes("handoff_not_available");
 }
 
 function readUrl(body: unknown): string | null {
