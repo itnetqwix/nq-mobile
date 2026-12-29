@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { haptics } from "../../../lib/haptics";
+import { barPct, finiteOr0 } from "../lib/trainerInsights";
 import { radii, space, typography, useThemeColors } from "../../../theme";
 
 /** Bars with one readout line; tap a bar to read it. */
 export function BarTrend({
-  values,
+  values: rawValues,
   labels,
   format,
 }: {
@@ -15,13 +16,16 @@ export function BarTrend({
 }) {
   const c = useThemeColors();
   const [picked, setPicked] = useState<number | null>(null);
+  // NaN or missing amounts draw as zero; a net-negative bucket (refunds) draws no bar but keeps its sign in the readout.
+  const values = (rawValues ?? []).map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
+  if (!values.length) return null;
   const i = picked != null && picked < values.length ? picked : values.length - 1;
   const max = Math.max(1, ...values);
-  const every = Math.ceil(values.length / 5);
+  const every = Math.max(1, Math.ceil(values.length / 5));
   return (
     <View style={styles.gap}>
       <Text style={[typography.caption, { color: c.textMuted }]} accessibilityLiveRegion="polite">
-        {labels[i]}: <Text style={[typography.captionStrong, { color: c.textHeading }]}>{format(values[i] ?? 0)}</Text>
+        {labels[i] ?? ""}: <Text style={[typography.captionStrong, { color: c.textHeading }]}>{format(values[i])}</Text>
       </Text>
       <View style={[styles.bars, { borderBottomColor: c.inputBorder }]}>
         {values.map((v, n) => (
@@ -33,13 +37,13 @@ export function BarTrend({
               setPicked(n);
             }}
             accessibilityRole="button"
-            accessibilityLabel={`${labels[n]}: ${format(v)}`}
+            accessibilityLabel={`${labels[n] ?? ""}: ${format(v)}`}
           >
             <View
               style={[
                 styles.bar,
                 {
-                  height: v > 0 ? `${Math.max(4, (v / max) * 100)}%` : 2,
+                  height: v > 0 ? `${barPct(v, max)}%` : 2,
                   backgroundColor: v > 0 ? (n === i ? c.brand : c.brandAccent) : c.inputBorder,
                   opacity: v > 0 && n !== i ? 0.4 : 1,
                 },
@@ -62,7 +66,8 @@ export function BarTrend({
 /** Weekday rows by time of day; darker means more lessons, and the count is printed. */
 export function TimeGrid({ grid, days, bands }: { grid: number[][]; days: string[]; bands: string[] }) {
   const c = useThemeColors();
-  const max = Math.max(1, ...grid.flat());
+  const safe = (grid ?? []).map((row) => (row ?? []).map((n) => Math.max(0, finiteOr0(n))));
+  const max = Math.max(1, ...safe.flat());
   return (
     <View style={styles.gap}>
       <View style={styles.gridRow}>
@@ -73,11 +78,11 @@ export function TimeGrid({ grid, days, bands }: { grid: number[][]; days: string
           </Text>
         ))}
       </View>
-      {grid.map((row, d) => (
-        <View key={days[d]} style={styles.gridRow}>
-          <Text style={[typography.caption, styles.day, { color: c.textMuted }]}>{days[d]}</Text>
+      {safe.map((row, d) => (
+        <View key={days[d] ?? d} style={styles.gridRow}>
+          <Text style={[typography.caption, styles.day, { color: c.textMuted }]}>{days[d] ?? ""}</Text>
           {row.map((n, b) => (
-            <View key={bands[b]} style={styles.cell} accessible accessibilityLabel={`${days[d]} ${bands[b]}: ${n}`}>
+            <View key={bands[b] ?? b} style={styles.cell} accessible accessibilityLabel={`${days[d] ?? ""} ${bands[b] ?? ""}: ${n}`}>
               <View
                 style={[
                   StyleSheet.absoluteFill,

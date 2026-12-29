@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { space, typography, useThemeColors } from "../../../theme";
 
-export type Stat = { label: string; value: string };
+export type Stat = { label: string; value: string; /** Stable key when labels can repeat (two people with one name). */ key?: string };
 
 /** Up to three figures side by side. */
 export function StatStrip({ stats, divided }: { stats: Stat[]; divided?: boolean }) {
@@ -10,7 +10,7 @@ export function StatStrip({ stats, divided }: { stats: Stat[]; divided?: boolean
   return (
     <View style={[styles.strip, divided && [styles.divided, { borderTopColor: c.inputBorder }]]}>
       {stats.map((s) => (
-        <View key={s.label} style={styles.cell} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
+        <View key={s.key ?? s.label} style={styles.cell} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
           <Text style={[typography.amountMd, { color: c.textHeading }]} numberOfLines={1} adjustsFontSizeToFit>
             {s.value}
           </Text>
@@ -28,7 +28,7 @@ export function StatRows({ stats }: { stats: Stat[] }) {
     <View>
       {stats.map((s, i) => (
         <View
-          key={s.label}
+          key={s.key ?? s.label}
           style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.inputBorder }]}
           accessible
           accessibilityLabel={`${s.label}: ${s.value}`}

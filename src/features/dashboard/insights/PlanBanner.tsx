@@ -8,11 +8,14 @@ export function PlanBanner({
   title,
   detail,
   actionLabel,
+  actionA11yLabel,
   onAction,
 }: {
   title: string;
   detail: string;
   actionLabel?: string;
+  /** Spoken name of the action, e.g. "Upgrade to Pro". */
+  actionA11yLabel?: string;
   onAction?: () => void;
 }) {
   const c = useThemeColors();
@@ -21,6 +24,7 @@ export function PlanBanner({
       onPress={onAction}
       disabled={!onAction}
       accessibilityRole={onAction ? "button" : undefined}
+      accessibilityLabel={[title, detail, onAction ? actionA11yLabel ?? actionLabel : null].filter(Boolean).join(". ")}
       style={({ pressed }) => [styles.box, { backgroundColor: c.brandHero }, pressed && { opacity: 0.9 }]}
     >
       <Icon name="sparkles-outline" size={20} color={c.brandTextOn} />

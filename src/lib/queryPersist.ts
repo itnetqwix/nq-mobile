@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { watchPlanChanges } from "./planChangeSync";
 import { mmkvAsyncStorageAdapter, mmkvHotStorage, hydrateHotStorageFallback } from "./storage/mmkvHotStorage";
 
 const PERSIST_KEY = "nq-react-query";
@@ -42,7 +43,7 @@ export function createPersistedQueryClient(): QueryClient {
    *    *do* want a fresh pull (the network banner already signaled
    *    that we were stale).
    */
-  return new QueryClient({
+  const client = new QueryClient({
     defaultOptions: {
       queries: {
         retry: 1,
@@ -54,6 +55,9 @@ export function createPersistedQueryClient(): QueryClient {
       },
     },
   });
+  // A plan change (purchase, cancel, web checkout, other device) must refresh Insights and earnings.
+  watchPlanChanges(client);
+  return client;
 }
 
 export { persister, PERSIST_MAX_AGE_MS, PersistQueryClientProvider };
