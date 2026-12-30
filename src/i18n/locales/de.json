@@ -1867,7 +1867,7 @@
       },
       "renewsSoon": {
         "title": "{{plan}} verlängert sich {{when}}",
-        "body": "Nichts zu tun. Die Verlängerung erfolgt automatisch, und du kannst sie jederzeit ausschalten."
+        "body": "Die Verlängerung erfolgt automatisch, und du kannst sie jederzeit ausschalten."
       },
       "ended": {
         "title": "Dein Tarif {{plan}} ist abgelaufen",

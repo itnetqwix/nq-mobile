@@ -2003,7 +2003,7 @@
       },
       "renewsSoon": {
         "title": "{{plan}} se renueva {{when}}",
-        "body": "No tienes que hacer nada. Se renueva automáticamente y puedes desactivarlo cuando quieras."
+        "body": "Se renueva automáticamente y puedes desactivarlo cuando quieras."
       },
       "ended": {
         "title": "Tu plan {{plan}} ha terminado",

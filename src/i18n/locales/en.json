@@ -705,7 +705,7 @@
       },
       "renewsSoon": {
         "title": "{{plan}} renews {{when}}",
-        "body": "Nothing to do. It renews automatically, and you can turn auto-renew off any time."
+        "body": "It renews automatically, and you can turn auto-renew off any time."
       },
       "ended": {
         "title": "Your {{plan}} plan has ended",

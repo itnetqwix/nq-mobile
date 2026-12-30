@@ -1867,7 +1867,7 @@
       },
       "renewsSoon": {
         "title": "{{plan}} se renouvelle {{when}}",
-        "body": "Rien à faire. Le renouvellement est automatique et vous pouvez le désactiver à tout moment."
+        "body": "Le renouvellement est automatique et vous pouvez le désactiver à tout moment."
       },
       "ended": {
         "title": "Votre offre {{plan}} est terminée",
