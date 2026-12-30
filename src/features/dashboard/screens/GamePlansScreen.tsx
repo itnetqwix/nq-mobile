@@ -103,7 +103,7 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
     queryFn: ({ pageParam }) =>
       postReportsGetAll({
         page: pageParam,
-        limit: 20,
+        limit: 50,
         recordings_only: mode === "recordings" ? true : undefined,
       }),
     getNextPageParam: (last) =>
@@ -127,6 +127,15 @@ export function GamePlansScreen({ mode = "plans" }: GamePlansScreenProps) {
       return hasPending ? 40_000 : false;
     },
   });
+
+  // Search, sort, filters and the header count all run on loaded rows, and the server page also
+  // holds non-PDF reports that are filtered out here. Keep loading until every page is in, so the
+  // list never stops at the first page's survivors ("15 game plans" while the account has 50+).
+  useEffect(() => {
+    if (reportsQ.hasNextPage && !reportsQ.isFetchingNextPage && !reportsQ.isError) {
+      void reportsQ.fetchNextPage();
+    }
+  }, [reportsQ.hasNextPage, reportsQ.isFetchingNextPage, reportsQ.isError, reportsQ.data, reportsQ.fetchNextPage]);
 
   useEffect(() => {
     if (!socket) return;
