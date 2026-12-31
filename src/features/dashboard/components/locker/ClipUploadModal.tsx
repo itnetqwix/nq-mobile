@@ -2024,7 +2024,8 @@ export function ClipUploadModal({
           if (!perm.granted) return;
           const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ["videos"],
-            allowsEditing: Platform.OS === "ios",
+            // iOS edit mode re-encodes the video through the system trim UI; keep the original bytes.
+            allowsEditing: false,
             videoMaxDuration: 300,
             quality: 1,
           });
