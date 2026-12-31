@@ -279,7 +279,9 @@
       "recordings": "録画",
       "uploadA11y": "動画アップロードを開く",
       "gamePlansA11y": "ゲームプランを開く",
-      "recordingsA11y": "セッション録画を開く"
+      "recordingsA11y": "セッション録画を開く",
+      "learn": "Learn",
+      "learnA11y": "Open the coach learning library"
     },
     "clipTooLargeTitle": "ファイルが大きすぎます",
     "clipTooLargeBody": "動画は1本あたり最大{{max}}までです。もっと短い動画、または解像度の低い動画を選んでください。",
@@ -1140,7 +1142,8 @@
     "transactions": "Transactions",
     "trainerSchedule": "My schedule",
     "editProfile": "Edit profile",
-    "reportIssue": "Report an issue"
+    "reportIssue": "Report an issue",
+    "education": "Learn"
   },
   "schedule": {
     "title": "Sessions",
@@ -2214,5 +2217,21 @@
       "storageFull": "ストレージがいっぱいです",
       "storageFullBody": "保存容量の上限に達しました。「設定 → ストレージプラン」でアップグレードできます。"
     }
+  },
+  "education": {
+    "title": "Learn",
+    "subtitle": "Guides, PDFs and how-to videos to help you get the most from NetQwix.",
+    "emptyTitle": "Nothing here yet",
+    "emptyBody": "Guides and videos will show up here as soon as they're ready.",
+    "errorTitle": "Couldn't load the library",
+    "errorBody": "Check your connection and try again.",
+    "retry": "Try again",
+    "typePdf": "PDF",
+    "typeVideo": "Video",
+    "typeLink": "Link",
+    "openA11y": "Open {{title}}",
+    "openFailedTitle": "Couldn't open this",
+    "openFailedBody": "The link didn't open. Please try again in a moment.",
+    "uncategorized": "General"
   }
 }

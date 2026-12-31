@@ -28,6 +28,7 @@ export const UTILITY_SURFACE_IDS = [
   "trainerReviews",
   "trainerInsights",
   "trainerPromoCodes",
+  "education",
 ] as const;
 export type UtilitySurfaceId = (typeof UTILITY_SURFACE_IDS)[number];
 
@@ -179,6 +180,14 @@ export const SHELL_SURFACES: readonly ShellSurfaceMeta[] = [
     title: "Your reviews",
     subtitle: "Ratings and written feedback from trainees after sessions.",
     webContext: "Mobile-only: GET /trainer/my-stats reviews list.",
+    allowedRoles: [AccountType.TRAINER],
+    hasOwnHeader: true,
+  },
+  {
+    id: "education",
+    title: "Learn",
+    subtitle: "Guides, PDFs and how-to videos for coaches.",
+    webContext: "Coach education library: GET /education/resources (managed in nq-admin).",
     allowedRoles: [AccountType.TRAINER],
     hasOwnHeader: true,
   },

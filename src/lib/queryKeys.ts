@@ -156,6 +156,7 @@ export const queryKeys = {
     partnerStats: (days: number) => ["affiliatePartnerStats", days] as const,
     partnerReferrals: ["affiliatePartnerReferrals"] as const,
     partnerEarnings: ["affiliatePartnerEarnings"] as const,
+    partnerMessageTemplates: ["affiliatePartnerMessageTemplates"] as const,
     checkoutPreview: (
       bookingType: string,
       amount: number,
@@ -189,6 +190,7 @@ export const queryKeys = {
     cmsManifest: ["content", "cmsManifest"] as const,
     banners: ["content", "banners"] as const,
     tips: ["content", "tips"] as const,
+    education: ["content", "education"] as const,
     faq: ["content", "faq"] as const,
     legal: (slug: string) => ["content", "legal", slug] as const,
     blogs: (guest: boolean) => ["content", "blogs", guest ? "guest" : "auth"] as const,

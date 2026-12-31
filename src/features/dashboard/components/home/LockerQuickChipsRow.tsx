@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTranslation } from "@/i18n/useAppTranslation";
 import { canPurchaseLockerPlans } from "../../../../config/storePolicy";
+import { AccountType } from "../../../../constants/accountType";
 import { track } from "../../../../lib/analytics";
 import { fetchStorageInfo } from "../../../home/api/homeApi";
 import { usePlanSheet } from "../../../plans/PlanSheetContext";
@@ -102,6 +103,20 @@ export function LockerQuickChipsRow({ accountType, onOpenSurface }: Props) {
             },
           ]
         : []),
+    ...(accountType === AccountType.TRAINER
+      ? [
+          {
+            id: "learn",
+            tour: "locker.learn",
+            icon: "school-outline" as IconName,
+            label: t("locker.chips.learn", { defaultValue: "Learn" }),
+            a11y: t("locker.chips.learnA11y", {
+              defaultValue: "Open the coach learning library",
+            }),
+            onPress: () => onOpenSurface("education"),
+          },
+        ]
+      : []),
   ];
 
   return (

@@ -103,3 +103,14 @@ export const createPartnerLink = async () => {
 export const setPartnerLinkStatus = async (id: string, status: "active" | "paused") => {
   await apiClient.patch(`/affiliate/me/links/${encodeURIComponent(id)}/status`, { status });
 };
+
+export type PartnerMessageTemplate = {
+  id: string;
+  label: string;
+  channel: "text" | "social" | "email";
+  subject?: string;
+  /** Contains {{link}}; the app swaps in the member's own link. */
+  body: string;
+};
+export const fetchPartnerMessageTemplates = async () =>
+  inner<{ templates: PartnerMessageTemplate[] }>(await apiClient.get("/affiliate/me/message-templates")).templates ?? [];

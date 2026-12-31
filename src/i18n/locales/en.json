@@ -1268,7 +1268,9 @@
       "recordings": "Recordings",
       "uploadA11y": "Open video upload",
       "gamePlansA11y": "Open game plans",
-      "recordingsA11y": "Open session recordings"
+      "recordingsA11y": "Open session recordings",
+      "learn": "Learn",
+      "learnA11y": "Open the coach learning library"
     },
     "storageFullInfo": "There isn't enough space for this upload. Videos and game plans share your storage. Delete some to free up space.",
     "limit": {
@@ -4078,7 +4080,8 @@
     "trainerPromoCodes": "Promo codes",
     "editProfile": "Edit profile",
     "reportIssue": "Report an issue",
-    "supportChat": "Chat with support"
+    "supportChat": "Chat with support",
+    "education": "Learn"
   },
   "trainerPromo": {
     "lead": "Create codes enthusiasts can use when booking you. The discount is taken from your session earnings, not NetQwix commission.",
@@ -5060,5 +5063,21 @@
   "pendingReview": {
     "stepApprovedHint": "You can start coaching",
     "stepApprovedHintLearner": "You can start booking lessons"
+  },
+  "education": {
+    "title": "Learn",
+    "subtitle": "Guides, PDFs and how-to videos to help you get the most from NetQwix.",
+    "emptyTitle": "Nothing here yet",
+    "emptyBody": "Guides and videos will show up here as soon as they're ready.",
+    "errorTitle": "Couldn't load the library",
+    "errorBody": "Check your connection and try again.",
+    "retry": "Try again",
+    "typePdf": "PDF",
+    "typeVideo": "Video",
+    "typeLink": "Link",
+    "openA11y": "Open {{title}}",
+    "openFailedTitle": "Couldn't open this",
+    "openFailedBody": "The link didn't open. Please try again in a moment.",
+    "uncategorized": "General"
   }
 }

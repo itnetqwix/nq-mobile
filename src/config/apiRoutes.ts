@@ -201,6 +201,9 @@ export const API_ROUTES = {
   tips: {
     list: "/tips",
   },
+  education: {
+    resources: "/education/resources",
+  },
   banners: {
     list: "/banners",
   },

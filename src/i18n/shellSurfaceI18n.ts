@@ -16,6 +16,7 @@ const SHELL_KEYS: Record<string, string> = {
   editProfile: "shell.editProfile",
   reportIssue: "shell.reportIssue",
   supportChat: "shell.supportChat",
+  education: "shell.education",
 };
 
 export function localizedShellTitle(t: TFunction, meta: Pick<ShellSurfaceMeta, "id" | "title">): string {

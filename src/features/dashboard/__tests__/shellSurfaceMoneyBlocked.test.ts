@@ -38,6 +38,7 @@ jest.mock("../../support/SupportChatScreen", () => mockStub("SupportChatScreen")
 jest.mock("../../account-lifecycle/screens/DeleteAccountScreen", () => mockStub("DeleteAccountScreen"));
 jest.mock("../../account-lifecycle/screens/HibernateAccountScreen", () => mockStub("HibernateAccountScreen"));
 jest.mock("../screens/TrainerReviewsScreen", () => mockStub("TrainerReviewsScreen"));
+jest.mock("../../education/screens/EducationScreen", () => mockStub("EducationScreen"));
 jest.mock("../screens/TrainerInsightsScreen", () => mockStub("TrainerInsightsScreen"));
 jest.mock("../../promo/screens/TrainerPromoCodesScreen", () => mockStub("TrainerPromoCodesScreen"));
 jest.mock("../../auth/screens/GuestTabGateScreen", () => mockStub("GuestTabGateScreen"));

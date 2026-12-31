@@ -279,7 +279,9 @@
       "recordings": "التسجيلات",
       "uploadA11y": "فتح رفع الفيديو",
       "gamePlansA11y": "فتح خطط اللعب",
-      "recordingsA11y": "فتح تسجيلات الجلسات"
+      "recordingsA11y": "فتح تسجيلات الجلسات",
+      "learn": "Learn",
+      "learnA11y": "Open the coach learning library"
     },
     "clipTooLargeTitle": "الملف كبير جدًا",
     "clipTooLargeBody": "يمكن أن يصل حجم كل فيديو إلى {{max}}. اختر فيديو أقصر أو بدقة أقل.",
@@ -1148,7 +1150,8 @@
     "transactions": "Transactions",
     "trainerSchedule": "My schedule",
     "editProfile": "Edit profile",
-    "reportIssue": "Report an issue"
+    "reportIssue": "Report an issue",
+    "education": "Learn"
   },
   "schedule": {
     "title": "Sessions",
@@ -2242,5 +2245,21 @@
       "storageFull": "مساحة التخزين ممتلئة",
       "storageFullBody": "وصلت إلى حد التخزين. قم بالترقية من الإعدادات ← خطة التخزين."
     }
+  },
+  "education": {
+    "title": "Learn",
+    "subtitle": "Guides, PDFs and how-to videos to help you get the most from NetQwix.",
+    "emptyTitle": "Nothing here yet",
+    "emptyBody": "Guides and videos will show up here as soon as they're ready.",
+    "errorTitle": "Couldn't load the library",
+    "errorBody": "Check your connection and try again.",
+    "retry": "Try again",
+    "typePdf": "PDF",
+    "typeVideo": "Video",
+    "typeLink": "Link",
+    "openA11y": "Open {{title}}",
+    "openFailedTitle": "Couldn't open this",
+    "openFailedBody": "The link didn't open. Please try again in a moment.",
+    "uncategorized": "General"
   }
 }

@@ -9,12 +9,14 @@ import { queryKeys } from "../../lib/queryKeys";
 import {
   createPartnerLink,
   fetchPartnerEarnings,
+  fetchPartnerMessageTemplates,
   fetchPartnerMe,
   fetchPartnerReferrals,
   fetchPartnerStats,
   partnerErrorMessage,
   setPartnerLinkStatus,
   type HowItWorks,
+  type PartnerMessageTemplate,
   type PartnerMe,
 } from "./api/affiliateMemberApi";
 import { KeyboardLiftView } from "../../components/ui/KeyboardLiftView";
@@ -23,6 +25,8 @@ const usd = (minor: number) => `$${((minor || 0) / 100).toFixed(2)}`;
 const WINDOWS = [7, 30, 90, 365];
 const REFERRAL_STATUS = { signed_up: "Signed up", pending_reward: "Reward pending", approved: "Approved", paid: "Credited" } as const;
 const EARNING_STATUS = { pending: "Pending", approved: "Approved", credited: "In your wallet" } as const;
+const FALLBACK_MESSAGE = (url: string) => `Join me on NetQwix for live lessons: ${url}`;
+const CHANNEL_LABEL = { text: "Text / DM", social: "Social post", email: "Email" } as const;
 
 async function copy(text: string) {
   try {
@@ -42,6 +46,40 @@ function HowItWorksBlock({ h, styles }: { h?: HowItWorks; styles: ReturnType<typ
       <Text style={styles.muted}>{h.frequency}</Text>
       {h.discount ? <Text style={styles.muted}>{h.discount}</Text> : null}
       <Text style={styles.muted}>Rewards go to your NetQwix wallet. Wallet credit can be spent on lessons but not withdrawn.</Text>
+    </View>
+  );
+}
+
+function MessagesCard({ link, paused }: { link?: string; paused: boolean }) {
+  const styles = useStyles();
+  const q = useQuery({ queryKey: queryKeys.referral.partnerMessageTemplates, queryFn: fetchPartnerMessageTemplates, staleTime: 5 * 60_000 });
+  if (!link) return null;
+  // If the list cannot load, fall back to the one line the app always had.
+  const templates: PartnerMessageTemplate[] = q.isError || (q.isSuccess && q.data.length === 0)
+    ? [{ id: "fallback", label: "Quick invite", channel: "text", body: FALLBACK_MESSAGE("{{link}}") }]
+    : q.data ?? [];
+  const fill = (t: PartnerMessageTemplate) => t.body.split("{{link}}").join(link);
+  const full = (t: PartnerMessageTemplate) => (t.subject ? `Subject: ${t.subject}\n\n${fill(t)}` : fill(t));
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>Messages</Text>
+      <Text style={styles.muted}>Ready-to-send messages with your link in them. Fill in anything in [brackets] before you send.</Text>
+      {paused ? <Text style={styles.muted}>Your account is paused, so new sign-ups through your link are not counted for now.</Text> : null}
+      {!q.data && !q.isError ? <Skeleton width="100%" height={96} radius={radii.sm} /> : null}
+      {templates.map((t) => (
+        <View key={t.id} style={styles.msgBox}>
+          <View style={styles.row}>
+            <Text style={[styles.body, { flex: 1, fontWeight: "600" }]}>{t.label}</Text>
+            <Text style={styles.muted}>{CHANNEL_LABEL[t.channel]}</Text>
+          </View>
+          {t.subject ? <Text style={styles.muted}>Subject: {t.subject}</Text> : null}
+          <Text style={styles.body} numberOfLines={5}>{fill(t)}</Text>
+          <View style={styles.row}>
+            <Pressable onPress={() => copy(full(t))} accessibilityLabel={`Copy message: ${t.label}`}><Text style={styles.action}>Copy</Text></Pressable>
+            <Pressable onPress={() => void Share.share({ message: full(t), ...(t.subject ? { title: t.subject } : {}) })} accessibilityLabel={`Share message: ${t.label}`}><Text style={styles.action}>Share</Text></Pressable>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -92,7 +130,7 @@ function Dashboard({ me, reload }: { me: PartnerMe; reload: () => void }) {
     }
   };
   const share = (url: string) => {
-    void Share.share({ message: `Join me on NetQwix for live lessons: ${url}`, url });
+    void Share.share({ message: FALLBACK_MESSAGE(url), url });
   };
 
   const s = stats.data;
@@ -121,6 +159,8 @@ function Dashboard({ me, reload }: { me: PartnerMe; reload: () => void }) {
         ))}
         <Button label="New link" variant="secondary" onPress={addLink} disabled={paused || links.length >= (me.max_links ?? 5)} />
       </View>
+
+      <MessagesCard link={links.find((l) => l.status === "active")?.short_url ?? links[0]?.short_url} paused={paused} />
 
       <View style={styles.card}>
         <Text style={styles.title}>Your results</Text>
@@ -266,6 +306,7 @@ function useStyles() {
       chip: { paddingHorizontal: space.sm, paddingVertical: 6, borderRadius: radii.md, borderWidth: 1, borderColor: p.borderSubtle },
       chipOn: { backgroundColor: p.primary },
       chipOnText: { color: p.background },
+      msgBox: { borderWidth: 1, borderColor: p.borderSubtle, borderRadius: radii.sm, padding: space.sm, gap: space.xs },
       grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
       stat: { width: "47%", borderWidth: 1, borderColor: p.borderSubtle, borderRadius: radii.sm, padding: space.sm },
       statValue: { ...typography.titleSm, color: p.text },
