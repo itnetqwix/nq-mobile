@@ -6,7 +6,7 @@
 
 **Why:** TestFlight reported `couldn't establish signal connection: room connection has timed out!` while both parties sat in the meeting UI with no media. The Retry CTA only matched `/livekit/i`, so that exact SDK message left users stuck. Capture-before-connect also delayed the signal handshake.
 
-**Ops check if retries still fail:** confirm `LIVEKIT_URL=wss://livekit.netqwix.com` on production API, DNS-only (grey cloud) A record, SG 443/7881/7882/3478/5349 open — see backend `docs/LIVEKIT_HOST_SETUP.md`.
+**Ops check if retries still fail:** confirm `LIVEKIT_URL=wss://livekit.netqwix.com` on production API, DNS-only (grey cloud) A record, SG 443/7881/7882/3478/5349 open — see backend `docs/runbooks-and-ops/LIVEKIT_HOST_SETUP.md`.
 
 **Affects:** `LiveKitCallEngine`, `CallContext`, `MeetingInlineBanners`, `index.ts`.
 
@@ -211,7 +211,7 @@ Typography migration beyond the exact-match tokens; real navigator screens for t
 
 **Cloud** `npm run deploy:testflight` only when under the Expo free monthly iOS build limit.
 
-**Preflight:** `store:preflight` + `store:preflight:ios-local` (Xcode, patches, clean git, typecheck, lint). See `docs/STORE_RELEASE.md`.
+**Preflight:** `store:preflight` + `store:preflight:ios-local` (Xcode, patches, clean git, typecheck, lint). See `docs/store-and-release/STORE_RELEASE.md`.
 
 ## 2026-10 — Scroll, sticky and icon rules (mobile UI)
 
@@ -248,7 +248,7 @@ Applied across tab roots and stack screens. `SettingsPageHero` and `LockerScreen
 
 **Why:** Build 117 was uploaded via `deploy:testflight:local` on this Mac’s **Xcode 26.6**, so App Store Connect emailed ITMS-90725 again even after the SDK 58 upgrade. Cloud `auto` would have been fine; local builds ignore the EAS image pin. Until the Mac is on Xcode 27+, use cloud TestFlight deploy.
 
-**Affects:** `eas.json`, `scripts/ios-local-preflight.sh`, `docs/STORE_RELEASE.md`.
+**Affects:** `eas.json`, `scripts/ios-local-preflight.sh`, `docs/store-and-release/STORE_RELEASE.md`.
 
 ## 2026-11-21 — Expo SDK 55 → 58 (App Store ITMS-90725, iOS 27 SDK)
 
@@ -268,4 +268,4 @@ Applied across tab roots and stack screens. `SettingsPageHero` and `LockerScreen
 
 **Why:** The App Review notes said there were no session-replay SDKs, but PostHog replay defaulted on and LogRocket was compiled in (off at runtime). A reviewer finding screen recording after reading that is a 5.1 rejection risk. Phone number was also made optional at sign-up (5.1.1(v)).
 
-**Affects:** `app.json`, `eas.json`, `package.json`, `AppRoot.tsx`, `api/client.ts`, `sentry.ts`, `docs/APP_PRIVACY_ANSWERS.md`, review notes in `store.config.json` (gitignored; push with `eas metadata:push`). Needs a new native build.
+**Affects:** `app.json`, `eas.json`, `package.json`, `AppRoot.tsx`, `api/client.ts`, `sentry.ts`, `docs/store-and-release/APP_PRIVACY_ANSWERS.md`, review notes in `store.config.json` (gitignored; push with `eas metadata:push`). Needs a new native build.

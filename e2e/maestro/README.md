@@ -71,7 +71,7 @@ Flows fall back to visible English labels where `testID` is not wired. Set devic
 | `maestro-smoke` | Manual / weekly schedule | Full simulator run on macOS |
 | Mobile unit tests | Every PR | `test:phase4` + `store:preflight` + payment coverage |
 
-Critical-path map: [`docs/MAESTRO_CRITICAL_PATHS.md`](../../docs/MAESTRO_CRITICAL_PATHS.md).
+Critical-path map: [`docs/qa-and-testing/MAESTRO_CRITICAL_PATHS.md`](../../docs/qa-and-testing/MAESTRO_CRITICAL_PATHS.md).
 
 Enable full device E2E in GitHub:
 

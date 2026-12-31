@@ -31,7 +31,7 @@ export function canPurchaseLockerPlans(): boolean {
  * `canPurchaseLockerPlans()` is true and `none` otherwise. It is the single seam
  * for Google Play Billing / Apple IAP: adding a provider means returning it here
  * and handling it in the checkout flow, not rewriting plan logic.
- * See nq-backend-main/docs/STORE_BILLING_COMPLIANCE.md.
+ * See nq-backend-main/docs/compliance-and-legal/STORE_BILLING_COMPLIANCE.md.
  */
 export type PurchaseProvider = "stripe" | "none";
 

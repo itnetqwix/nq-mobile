@@ -47,8 +47,8 @@ check_file() {
 check_file "src/features/account-lifecycle/screens/DeleteAccountScreen.tsx" "In-app account deletion UI"
 check_file "src/features/settings/screens/BlockedUsersScreen.tsx" "Blocked users UI"
 check_file "src/features/settings/api/privacyApi.ts" "Block/report API client"
-check_file "docs/app-review-notes.template.txt" "App Review notes template"
-check_file "docs/APP_STORE_REVIEW.md" "App Review runbook"
+check_file "docs/store-and-release/app-review-notes.template.txt" "App Review notes template"
+check_file "docs/store-and-release/APP_STORE_REVIEW.md" "App Review runbook"
 
 ASC_ID=$(node -pe "JSON.parse(require('fs').readFileSync('eas.json','utf8')).submit.production.ios.ascAppId")
 BUNDLE=$(node -pe "JSON.parse(require('fs').readFileSync('app.json','utf8')).expo.ios.bundleIdentifier")
@@ -66,5 +66,5 @@ echo "  [ ] Physical-device screen recording URL in App Review Notes"
 echo "  [ ] App Privacy + screenshots show real in-app UI"
 echo "  [ ] Stripe secret key IP allowlist includes prod API egress"
 echo ""
-echo "Next: fill docs/app-review-notes.template.txt → App Store Connect → Resubmit"
-echo "Guide: docs/APP_STORE_REVIEW.md"
+echo "Next: fill docs/store-and-release/app-review-notes.template.txt → App Store Connect → Resubmit"
+echo "Guide: docs/store-and-release/APP_STORE_REVIEW.md"

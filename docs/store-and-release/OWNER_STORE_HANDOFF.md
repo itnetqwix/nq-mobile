@@ -7,7 +7,7 @@ Agent-completed prep is done. Finish these items in Connect / Play / EAS — sec
 1. Open [App Store Connect → NetQwix](https://appstoreconnect.apple.com/apps/6778370988) → version **1.0.0**.
 2. **Select build 129** (EAS `8661613b-0155-48ff-bf0f-b2c3acc26afa`) if not already attached.
 3. App Review Information:
-   - Paste notes from `docs/app-review-notes.ready.txt` with placeholders filled.
+   - Paste notes from `docs/store-and-release/app-review-notes.ready.txt` with placeholders filled.
    - **demoAccountName** + **demoAccountPassword** (Enthusiast login).
    - Unlisted **demo video URL** for physical-device flows.
 4. Confirm Privacy Policy URL `https://www.netqwix.com/privacy-policy`, age rating, screenshots.

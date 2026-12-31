@@ -212,8 +212,8 @@ If Apple rejects with **Guideline 2.1 — Information Needed**, you usually **do
 | Step | Command / doc |
 |------|----------------|
 | Compliance preflight | `npm run store:preflight:app-review` |
-| Full resubmission runbook | `docs/APP_STORE_REVIEW.md` |
-| Notes to paste in Connect | `docs/app-review-notes.template.txt` |
+| Full resubmission runbook | `docs/store-and-release/APP_STORE_REVIEW.md` |
+| Notes to paste in Connect | `docs/store-and-release/app-review-notes.template.txt` |
 | Submit IPA to ASC (new build) | `npm run submit:ios` (after `npm run build:ios` or local deploy) |
 
 Promote a TestFlight build to the App Store version in App Store Connect, or upload via EAS Submit with `ascAppId` **6778370988** (see `eas.json`).

@@ -8,4 +8,4 @@ After `eas build` or a local Gradle release build, copy the artifact here for yo
 
 - `NetQwix-1.0.0-vc8.aab`
 
-See `docs/STORE_RELEASE.md` for the full release checklist.
+See `docs/store-and-release/STORE_RELEASE.md` for the full release checklist.

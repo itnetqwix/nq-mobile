@@ -42,4 +42,4 @@ npm run test:e2e
 | `preview` | Internal APK / ad-hoc |
 | `production` | Store (`autoIncrement`) |
 
-See `eas.json` + `docs/STORE_RELEASE.md`.
+See `eas.json` + `docs/store-and-release/STORE_RELEASE.md`.

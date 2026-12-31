@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const flowsDir = path.join(root, "e2e", "maestro");
 const requiredEnv = ["APP_ID", "TRAINEE_EMAIL", "TRAINEE_PASSWORD"];
 
-/** Critical money/trust paths — must exist (see docs/MAESTRO_CRITICAL_PATHS.md). */
+/** Critical money/trust paths — must exist (see docs/qa-and-testing/MAESTRO_CRITICAL_PATHS.md). */
 const CRITICAL_PATHS = [
   "flows/login-trainee.yaml",
   "flows/open-auth.yaml",

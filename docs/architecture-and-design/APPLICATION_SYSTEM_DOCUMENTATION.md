@@ -48,7 +48,7 @@ Authorization is enforced in backend route middleware. A client-side role switch
 - Transport: `src/api/client.ts` attaches bearer/session headers, refreshes eligible 401 requests once, emits session-expiry events, and marks maintenance responses.
 - Native services: Expo notifications, SecureStore, biometric authentication, Stripe React Native, WebRTC/CallKeep, media/camera/file APIs.
 
-The detailed mobile module reference remains [PROJECT_DOCUMENTATION.md](../PROJECT_DOCUMENTATION.md). It is intentionally retained as the screen-and-feature inventory; this document is the cross-repository system contract.
+The detailed mobile module reference remains [PROJECT_DOCUMENTATION.md](../../PROJECT_DOCUMENTATION.md). It is intentionally retained as the screen-and-feature inventory; this document is the cross-repository system contract.
 
 ### Backend (`nq-backend`)
 
@@ -174,8 +174,8 @@ When changing a feature, update the repository-specific document and this file i
 | `npm run store:preflight` | Every PR + before store builds |
 | Maestro E2E workflow | Weekly / manual device smoke |
 
-- Critical paths: `docs/MAESTRO_CRITICAL_PATHS.md`
-- Store / EAS: `docs/STORE_RELEASE.md`, `eas.json` (`development` / `preview` / `production`)
-- Push prefs parity: `docs/PUSH_PREFS_PARITY.md` (VAPID: backend `docs/VAPID_ROTATION.md`)
-- Motion: `docs/UX_MOTION.md`
+- Critical paths: `docs/qa-and-testing/MAESTRO_CRITICAL_PATHS.md`
+- Store / EAS: `docs/store-and-release/STORE_RELEASE.md`, `eas.json` (`development` / `preview` / `production`)
+- Push prefs parity: `docs/architecture-and-design/PUSH_PREFS_PARITY.md` (VAPID: backend `docs/VAPID_ROTATION.md`)
+- Motion: `docs/ux-and-accessibility/UX_MOTION.md`
 

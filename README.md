@@ -131,7 +131,7 @@ Login body is `{ "email", "password" }` to `POST /auth/login`. Tokens are read f
 | **Refresh once** | A 401 retries a single refresh. A second failure ends the session, with the grace window the auth code already documents. |
 | **Public env only** | `EXPO_PUBLIC_*` is in the binary. Do not put a secret behind that prefix. |
 | **OTA is not a native release** | `eas update` for JS. EAS build when native dependencies change. |
-| **Payments follow the store rules** | Digital goods and billing notes are in [docs/STORE_RELEASE.md](docs/STORE_RELEASE.md) and the backend's `docs/STORE_BILLING_COMPLIANCE.md`. |
+| **Payments follow the store rules** | Digital goods and billing notes are in [docs/store-and-release/STORE_RELEASE.md](docs/store-and-release/STORE_RELEASE.md) and the backend's `docs/compliance-and-legal/STORE_BILLING_COMPLIANCE.md`. |
 
 ## Stack
 
@@ -152,14 +152,14 @@ App display name is NetQwix (`app.json`, version 1.0.0 in the Expo config, packa
 
 ## Documentation
 
-- [Application system](docs/APPLICATION_SYSTEM_DOCUMENTATION.md) — roles and cross-repo flows. Some repo names in that file predate the current folders (`nq-backend-main`, `netqwix_frontend_v2`, `nq-admin`).
+- [Application system](docs/architecture-and-design/APPLICATION_SYSTEM_DOCUMENTATION.md) — roles and cross-repo flows. Some repo names in that file predate the current folders (`nq-backend-main`, `netqwix_frontend_v2`, `nq-admin`).
 - [Screen and feature inventory](PROJECT_DOCUMENTATION.md)
-- [Critical flows](docs/CRITICAL_FLOWS_E2E.md) and [Maestro paths](docs/MAESTRO_CRITICAL_PATHS.md)
-- [Payment guide](docs/PAYMENT_FLOW_SIMPLE_GUIDE.md)
-- [Store release](docs/STORE_RELEASE.md) and [app review](docs/APP_STORE_REVIEW.md)
-- [Privacy answers](docs/APP_PRIVACY_ANSWERS.md)
-- [Trainer verification](docs/TRAINER_VERIFICATION.md)
-- [Push prefs parity](docs/PUSH_PREFS_PARITY.md)
+- [Critical flows](docs/qa-and-testing/CRITICAL_FLOWS_E2E.md) and [Maestro paths](docs/qa-and-testing/MAESTRO_CRITICAL_PATHS.md)
+- [Payment guide](docs/architecture-and-design/PAYMENT_FLOW_SIMPLE_GUIDE.md)
+- [Store release](docs/store-and-release/STORE_RELEASE.md) and [app review](docs/store-and-release/APP_STORE_REVIEW.md)
+- [Privacy answers](docs/store-and-release/APP_PRIVACY_ANSWERS.md)
+- [Trainer verification](docs/architecture-and-design/TRAINER_VERIFICATION.md)
+- [Push prefs parity](docs/architecture-and-design/PUSH_PREFS_PARITY.md)
 - [Decisions](docs/decisions.md)
 - Maestro notes: [e2e/maestro/README.md](e2e/maestro/README.md)
 

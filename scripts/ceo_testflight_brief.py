@@ -7,7 +7,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
-OUT = "/Users/kumarsatyam/Desktop/netqwix/nq-mobile/docs/NetQwix_TestFlight_CEO_Brief.pdf"
+OUT = "/Users/kumarsatyam/Desktop/netqwix/nq-mobile/docs/store-and-release/NetQwix_TestFlight_CEO_Brief.pdf"
 
 NAVY = (0, 0, 0.502)
 NAVY_DEEP = (0, 0, 0.376)

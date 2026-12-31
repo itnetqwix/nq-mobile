@@ -180,6 +180,6 @@ Run on iOS + Android (light + dark) before release. Code paths are wired; boxes 
 - [ ] Logout clears local tokens
 
 ### Accessibility
-- [x] Auth + pay/booking baseline — see `docs/A11Y_BASELINE.md` (FormField labels/errors, Dynamic Type clamp, payment CTA labels)
+- [x] Auth + pay/booking baseline — see `docs/ux-and-accessibility/A11Y_BASELINE.md` (FormField labels/errors, Dynamic Type clamp, payment CTA labels)
 - [x] Marketplace Dynamic Type — Discover name wraps (2 lines); hero title/body use `useScaledTypography` + clamp
 - [ ] iPhone SE + large Dynamic Type — marketplace lists/cards device QA
